@@ -1,0 +1,2833 @@
+{
+  "api_call_contract": {
+    "editorial_calls": 1,
+    "retries": 0
+  },
+  "artifact_version": "4.0.0",
+  "attempt_id": "20261201T035507199593Z_ba17cab7_74a61832",
+  "bootstrap": false,
+  "candidate_domains": [
+    "market",
+    "finance",
+    "compute",
+    "data_center",
+    "power",
+    "economic_impact"
+  ],
+  "editorial_briefing": {
+    "assignment": "Write a current AI Macro update from the briefing. Update only domain Reads that materially improve on the prior publication.",
+    "briefing_version": "1.1.0",
+    "candidate_domains": [
+      "market",
+      "finance",
+      "compute",
+      "data_center",
+      "power",
+      "economic_impact"
+    ],
+    "findings": [
+      {
+        "domain": "market",
+        "facts": [
+          {
+            "change": "increased materially",
+            "fact_id": "market.aei",
+            "finding": "AI Equity Index: 35.7"
+          },
+          {
+            "change": "increased materially",
+            "fact_id": "market.pressure",
+            "finding": "Average sector trading pressure: 43.3"
+          },
+          {
+            "change": "increased materially",
+            "fact_id": "market.positive_breadth",
+            "finding": "Covered companies with positive one-year returns: 62.3%"
+          },
+          {
+            "change": "increased materially",
+            "fact_id": "market.median_return",
+            "finding": "Median one-year return: 8.6%"
+          }
+        ],
+        "label": "Market",
+        "update_candidate": true
+      },
+      {
+        "domain": "finance",
+        "facts": [
+          {
+            "change": "decreased materially",
+            "fact_id": "finance.lender_strain",
+            "finding": "Lender strain: 16.4"
+          },
+          {
+            "fact_id": "finance.borrower_strain",
+            "finding": "Borrower strain: 25.8"
+          },
+          {
+            "fact_id": "finance.internal_funding_coverage",
+            "finding": "Operating cash flow coverage of current CapEx: 1.23x"
+          },
+          {
+            "fact_id": "finance.cash_reserve_coverage_years",
+            "finding": "Cash reserves relative to current CapEx: 0.85 years"
+          }
+        ],
+        "label": "Finance",
+        "update_candidate": true
+      },
+      {
+        "domain": "compute",
+        "facts": [
+          {
+            "fact_id": "compute.computer_output_growth",
+            "finding": "Computer and peripheral equipment output growth: 22.9%"
+          },
+          {
+            "fact_id": "compute.semiconductor_output_growth",
+            "finding": "Semiconductor and electronic component output growth: 13.5%"
+          },
+          {
+            "fact_id": "compute.computer_utilization",
+            "finding": "Computer and peripheral equipment capacity utilization: 80.6%"
+          },
+          {
+            "fact_id": "compute.semiconductor_utilization",
+            "finding": "Semiconductor capacity utilization: 80.3%"
+          }
+        ],
+        "label": "Compute",
+        "update_candidate": true
+      },
+      {
+        "domain": "data_center",
+        "facts": [
+          {
+            "fact_id": "data_center.operating_sites",
+            "finding": "Operating sites in available project records: 3,068"
+          },
+          {
+            "fact_id": "data_center.development_sites",
+            "finding": "Sites in development in available project records: 1,556"
+          },
+          {
+            "fact_id": "data_center.development_to_operating",
+            "finding": "Development sites relative to operating sites: 0.51x"
+          },
+          {
+            "fact_id": "data_center.tracked_pipeline_sites",
+            "finding": "Tracked active pipeline sites: 894"
+          }
+        ],
+        "label": "Data Centers",
+        "update_candidate": true
+      },
+      {
+        "domain": "connectivity",
+        "facts": [
+          {
+            "fact_id": "connectivity.active_ixps",
+            "finding": "Active U.S. internet exchange points: 168"
+          },
+          {
+            "fact_id": "connectivity.combined_ixp_members",
+            "finding": "Combined reported IXP members: 2,805"
+          },
+          {
+            "fact_id": "connectivity.international_submarine_cable_systems",
+            "finding": "U.S. international submarine cable systems: 90"
+          },
+          {
+            "fact_id": "connectivity.us_connected_cable_catalog_entries",
+            "finding": "U.S.-connected cable catalog entries: 115"
+          }
+        ],
+        "label": "Connectivity",
+        "update_candidate": false
+      },
+      {
+        "domain": "power",
+        "facts": [
+          {
+            "change": "increased materially",
+            "fact_id": "power.demand_growth",
+            "finding": "Total retail electricity demand growth: 2.5%"
+          },
+          {
+            "change": "increased materially",
+            "fact_id": "power.commercial_growth",
+            "finding": "Commercial electricity demand growth: 4.1%"
+          },
+          {
+            "change": "decreased materially",
+            "fact_id": "power.retail_price_growth",
+            "finding": "Retail electricity price growth: 3.5%"
+          },
+          {
+            "fact_id": "power.planned_net_gw",
+            "finding": "Net planned generation additions through the pipeline horizon: 227.1 GW"
+          }
+        ],
+        "label": "Power",
+        "update_candidate": true
+      },
+      {
+        "domain": "grid_storage",
+        "facts": [
+          {
+            "fact_id": "grid_storage.queue_gw",
+            "finding": "Active interconnection queue: 2061 GW"
+          },
+          {
+            "fact_id": "grid_storage.advanced_share",
+            "finding": "Queue share in executed-agreement or construction stages: 24.2%"
+          },
+          {
+            "fact_id": "grid_storage.storage_queue_gw",
+            "finding": "Storage capacity in the active queue: 552.7 GW"
+          },
+          {
+            "fact_id": "grid_storage.historical_operational_pct",
+            "finding": "2000\u20132020 queue cohort that reached operation: 13%"
+          }
+        ],
+        "label": "Grid & Storage",
+        "update_candidate": false
+      },
+      {
+        "domain": "water",
+        "facts": [
+          {
+            "fact_id": "water.campuses",
+            "finding": "Data-center campuses: 1,542"
+          },
+          {
+            "fact_id": "water.campuses_with_county_drought_data",
+            "finding": "Campuses with current county drought data: 1,490"
+          },
+          {
+            "fact_id": "water.county_drought_coverage_share_pct",
+            "finding": "Share of campuses with current county drought data: 96.6%"
+          },
+          {
+            "fact_id": "water.campuses_in_counties_with_d2_area",
+            "finding": "Campuses in counties with some D2-or-worse drought area: 231"
+          }
+        ],
+        "label": "Water",
+        "update_candidate": false
+      },
+      {
+        "domain": "adoption",
+        "facts": [
+          {
+            "fact_id": "adoption.current_business_use_pct",
+            "finding": "Businesses reporting current AI use: 24.6%"
+          },
+          {
+            "fact_id": "adoption.expected_business_use_pct",
+            "finding": "Businesses expecting AI use within six months: 28.6%"
+          },
+          {
+            "fact_id": "adoption.expected_adoption_gap_ppts",
+            "finding": "Expected-minus-current business AI-use gap: 4.0 percentage points"
+          },
+          {
+            "fact_id": "adoption.consumer_overall_pct",
+            "finding": "Adults age 18\u201364 reporting some generative-AI use: 60.8%"
+          }
+        ],
+        "label": "Adoption",
+        "update_candidate": false
+      },
+      {
+        "domain": "workforce",
+        "facts": [
+          {
+            "fact_id": "workforce.employment_breadth",
+            "finding": "Tracked AI-linked labor channels with positive employment growth: 2"
+          },
+          {
+            "fact_id": "workforce.real_earnings_breadth",
+            "finding": "Tracked AI-linked labor channels with positive real-earnings growth: 2"
+          },
+          {
+            "fact_id": "workforce.strongest_channel",
+            "finding": "Tracked channel with the strongest employment growth: Semiconductor manufacturing"
+          },
+          {
+            "fact_id": "workforce.strongest_channel_growth",
+            "finding": "Strongest tracked-channel employment growth: 2.0%"
+          }
+        ],
+        "label": "Workforce",
+        "update_candidate": false
+      },
+      {
+        "domain": "economic_impact",
+        "facts": [
+          {
+            "fact_id": "economic_impact.productivity_growth",
+            "finding": "Nonfarm-business productivity growth: 2.1%"
+          },
+          {
+            "fact_id": "economic_impact.real_output_growth",
+            "finding": "Nonfarm-business real output growth: 2.3%"
+          },
+          {
+            "fact_id": "economic_impact.real_compensation_growth",
+            "finding": "Real hourly compensation growth: 0.6%"
+          },
+          {
+            "fact_id": "economic_impact.unit_labor_cost_growth",
+            "finding": "Unit labor cost growth: 2.4%"
+          }
+        ],
+        "label": "Economic Outcomes",
+        "update_candidate": true
+      }
+    ],
+    "prior_publication": {
+      "compute": {
+        "body": "Information-processing investment growth rose materially to 22.7%, almost matching 22.9% growth in computer and peripheral-equipment output. Semiconductor and electronic-component output grew 13.5%, a slower rate, while computer-equipment capacity utilization stood at 80.6%. The expansion is therefore visible in both capital formation and equipment production.",
+        "headline": "Information-processing investment and computer output are expanding at nearly the same pace"
+      },
+      "data_center": {
+        "body": "Available records list 1,556 data-center sites in development, equal to 0.51 times the 3,068 operating sites; 894 sites are in the tracked active pipeline. Recent reports show individual large projects moving forward: Fluidstack began construction on a 99-acre campus in Virginia, and Fluor won the engineering, procurement and construction contract for a $4 billion Kentucky campus. These projects show activity reaching the construction and contracting stages, but they do not measure the conversion rate of the national pipeline.",
+        "headline": "Campus projects move into contracting and construction while 1,556 sites remain in development"
+      },
+      "economic_impact": {
+        "body": "Information-processing investment growth accelerated materially to 22.7%. Across the nonfarm business sector, productivity grew 2.1% and real output 2.3%, while real hourly compensation rose 0.6%. Spending on information-processing assets is expanding rapidly, but the broader results remain more modest and do not establish how much, if any, came from AI.",
+        "headline": "Information-processing investment accelerates as productivity continues to outpace real pay"
+      },
+      "finance": {
+        "body": "Operating cash flow is 1.23 times current CapEx, while cash reserves equal 0.85 years of spending at the current pace. Borrower strain, at 25.8, is above lender strain at 21.0. Bloomberg reported that BBVA is considering a risk-transfer transaction to hedge about $500 million of data-center loans. The report concerns one lender and does not establish system-wide credit stress, but it shows explicit risk management around data-center exposure.",
+        "headline": "Current cash flow covers capital spending, but reserves provide less than a year of coverage"
+      },
+      "macro": {
+        "body": "Capital formation is running alongside a large physical development pipeline. Information-processing investment growth rose materially to 22.7%, almost matching 22.9% growth in computer and peripheral-equipment output. Available records list 1,556 data-center sites in development, equal to 0.51 times the 3,068 sites already operating. The expansion is visible in measured investment, equipment output and site-development records. Internal cash generation supports the current spending rate, but the reserve margin is limited. Operating cash flow is 1.23 times current CapEx, while cash reserves equal 0.85 years of CapEx at the current pace. Bloomberg reported that BBVA is weighing a risk-transfer transaction for about $500 million of data-center loans. That is not evidence of broad credit deterioration, but it shows how at least one lender is considering explicit protection against data-center exposure. Grid delivery remains the harder part of execution. The active interconnection queue totals 2,061 GW, but only 24.2% has reached executed-agreement or construction stages, and just 13% of the 2000\u20132020 queue cohort reached operation. Data Center Dynamics reported that Cheyenne Light applied to build transmission infrastructure for three Microsoft data centers in Wyoming. The filing illustrates project-specific planning around large loads, but an application remains short of a working grid connection. The scale of investment is clearer than the timing of usable capacity.",
+        "headline": "Investment momentum is strong, while funding depth and grid delivery remain the execution tests"
+      },
+      "market": {
+        "body": "The AI Equity Index slipped to 33.4, while average sector trading pressure rose slightly to 40.0. Median and equal-weight one-year returns also edged down, to 7.3% and 8.1%. CNBC reported that Palo Alto Networks shares surged after an earnings beat, higher guidance and a $4.5 billion AI deal. That response shows that concrete company news can still produce sharp gains even as broader measures soften.",
+        "headline": "Broad AI equity measures soften despite a sharp company-specific gain"
+      },
+      "power": {
+        "body": "Commercial electricity demand is growing 3.5%, nearly twice the 1.8% increase in total retail demand, while retail electricity prices are up 5.1%. Net planned generation additions total 227.1 GW through the pipeline horizon, but planned supply is not delivered capacity. Utility Dive reported that TVA touted a $1.7 billion data-center deal under a new large-load tariff. The agreement is a concrete sign of utility contracting for a major load, but one deal does not resolve the timing of the broader generation pipeline.",
+        "headline": "Commercial power demand outpaces the total as TVA reports a tariff-backed data-center deal"
+      }
+    },
+    "recent_developments": [
+      {
+        "date": "2026-11-24",
+        "development": "Best Buy Raises Guidance on Demand for Computing, AI Glasses.",
+        "domain": "market",
+        "event_id": "auto-2026-11-24-fc7f270ea514",
+        "new_since_prior_publication": false,
+        "priority": 161.0,
+        "source": "Bloomberg"
+      },
+      {
+        "date": "2026-11-30",
+        "development": "Coarse-Grained Data Access In 3D-Stacked HBM-On-GPU With Fine-Pitch TSVs (imec, SK hynix).",
+        "domain": "compute",
+        "event_id": "auto-2026-11-30-516d024be861",
+        "new_since_prior_publication": true,
+        "priority": 140.5,
+        "source": "Semiconductor Engineering"
+      },
+      {
+        "date": "2026-11-29",
+        "development": "\u2018Get on the AI train or get hit by it\u2019: The chase is on for a UK productivity revival.",
+        "domain": "economic_impact",
+        "event_id": "auto-2026-11-29-c84b30ea7b4e",
+        "new_since_prior_publication": true,
+        "priority": 133.5,
+        "source": "Financial Times"
+      },
+      {
+        "date": "2026-11-26",
+        "development": "BBVA Weighs SRT to Hedge About $500 Million of Data Center Loans.",
+        "domain": "finance",
+        "event_id": "auto-2026-11-26-151c911e31dc",
+        "new_since_prior_publication": false,
+        "priority": 130.5,
+        "source": "Bloomberg"
+      },
+      {
+        "date": "2026-11-30",
+        "development": "Nvidia strengthens AI chip export controls as Jensen Huang heads to Congress.",
+        "domain": "compute",
+        "event_id": "auto-2026-11-30-4acf7628994d",
+        "new_since_prior_publication": true,
+        "priority": 129.0,
+        "source": "CNBC"
+      },
+      {
+        "date": "2026-11-25",
+        "development": "Dell Earnings: Record Quarter Lifts Estimates, but We Cut Fair Value on AI Cycle Risk.",
+        "domain": "market",
+        "event_id": "auto-2026-11-25-7156ae627968",
+        "new_since_prior_publication": false,
+        "priority": 128.0,
+        "source": "Morningstar"
+      },
+      {
+        "date": "2026-11-24",
+        "development": "TVA touts $1.7B data center deal under new large-load tariff.",
+        "domain": "power",
+        "event_id": "auto-2026-11-24-6d40bf9a68f9",
+        "new_since_prior_publication": false,
+        "priority": 128.0,
+        "source": "Utility Dive"
+      },
+      {
+        "date": "2026-11-25",
+        "development": "Autodesk CEO Andrew Anagnost weighs in on company earnings, AI productivity impacts.",
+        "domain": "economic_impact",
+        "event_id": "auto-2026-11-25-da830b31c552",
+        "new_since_prior_publication": false,
+        "priority": 126.5,
+        "source": "CNBC"
+      },
+      {
+        "date": "2026-11-25",
+        "development": "DoubleLine\u2019s Cohen Turns AI Debt Lover From Hater After Selloff.",
+        "domain": "finance",
+        "event_id": "auto-2026-11-25-d1c56439fbbf",
+        "new_since_prior_publication": false,
+        "priority": 124.5,
+        "source": "Bloomberg"
+      },
+      {
+        "date": "2026-11-27",
+        "development": "Galaxy Digital files for next phase of development at Helios data center campus in Texas.",
+        "domain": "data_center",
+        "event_id": "auto-2026-11-27-ff5aabe8f93e",
+        "new_since_prior_publication": true,
+        "priority": 123.5,
+        "source": "Data Center Dynamics"
+      },
+      {
+        "date": "2026-11-26",
+        "development": "Fortitude Capital plans 202MW AI data center campus in Sines, Portugal.",
+        "domain": "data_center",
+        "event_id": "auto-2026-11-26-34005d7c42c6",
+        "new_since_prior_publication": false,
+        "priority": 123.5,
+        "source": "Data Center Dynamics"
+      },
+      {
+        "date": "2026-11-26",
+        "development": "Cheyenne Light applies to build transmission infrastructure for three Microsoft data centers in Wyoming.",
+        "domain": "grid_storage",
+        "event_id": "auto-2026-11-26-f9be3d88f48d",
+        "new_since_prior_publication": false,
+        "priority": 122.5,
+        "source": "Data Center Dynamics"
+      },
+      {
+        "date": "2026-11-25",
+        "development": "350MW data center campus proposed in New South Wales, Australia.",
+        "domain": "data_center",
+        "event_id": "auto-2026-11-25-25930e7068af",
+        "new_since_prior_publication": false,
+        "priority": 122.5,
+        "source": "Data Center Dynamics"
+      },
+      {
+        "date": "2026-11-25",
+        "development": "Digital Realty buys vacant office outside Chicago, plans 156MW data center campus.",
+        "domain": "data_center",
+        "event_id": "auto-2026-11-25-47bbae3063a4",
+        "new_since_prior_publication": false,
+        "priority": 122.5,
+        "source": "Data Center Dynamics"
+      },
+      {
+        "date": "2026-11-23",
+        "development": "FERC approves MISO plan to speed legacy interconnection study process.",
+        "domain": "grid_storage",
+        "event_id": "auto-2026-11-23-cad309ce6845",
+        "new_since_prior_publication": false,
+        "priority": 121.0,
+        "source": "Utility Dive"
+      }
+    ],
+    "style_reference": "AI Macro is a research platform that examines the development of the U.S. AI economy from capital investment and physical construction through deployment, adoption, and economic results. It uses publicly available data to relate corporate and market activity to the physical systems required to support the buildout. It evaluates the extent to which that investment produces durable economic value and how its effects are transmitted through the broader U.S. economy."
+  },
+  "evidence_packets": {
+    "adoption": {
+      "boundaries": [
+        "Expected business use represents stated six-month intent.",
+        "Provider subscriber counts are platform-specific reach measures.",
+        "The implied OpenAI subscriber share divides separately disclosed subscriber and weekly-user floors; it is not a national adoption rate or a cohort conversion measure.",
+        "The Census AI supplement covers November 17, 2025 through February 8, 2026 and is a dated structural benchmark, not a time series of adoption depth."
+      ],
+      "domain": "adoption",
+      "facts": [
+        {
+          "context": "",
+          "display": "24.6%",
+          "id": "adoption.current_business_use_pct",
+          "label": "Businesses reporting current AI use",
+          "value": 24.6
+        },
+        {
+          "context": "",
+          "display": "28.6%",
+          "id": "adoption.expected_business_use_pct",
+          "label": "Businesses expecting AI use within six months",
+          "value": 28.6
+        },
+        {
+          "context": "",
+          "display": "4.0 percentage points",
+          "id": "adoption.expected_adoption_gap_ppts",
+          "label": "Expected-minus-current business AI-use gap",
+          "value": 4.0
+        },
+        {
+          "context": "",
+          "display": "60.8%",
+          "id": "adoption.consumer_overall_pct",
+          "label": "Adults age 18\u201364 reporting some generative-AI use",
+          "value": 60.8064849529
+        },
+        {
+          "context": "",
+          "display": "49.5%",
+          "id": "adoption.consumer_personal_pct",
+          "label": "Adults reporting personal generative-AI use",
+          "value": 49.4921731977
+        },
+        {
+          "context": "",
+          "display": "40.5%",
+          "id": "adoption.consumer_work_pct",
+          "label": "Adults reporting generative-AI use for work",
+          "value": 40.5455002479
+        },
+        {
+          "context": "",
+          "display": "53.8%",
+          "id": "adoption.consumer_active_pct",
+          "label": "Adults reporting generative-AI use in the prior week",
+          "value": 53.843422367
+        },
+        {
+          "context": "",
+          "display": "14.4%",
+          "id": "adoption.consumer_daily_pct",
+          "label": "Adults reporting daily generative-AI use",
+          "value": 14.3805907637
+        },
+        {
+          "context": "",
+          "display": "12.8 percentage points",
+          "id": "adoption.consumer_change_ppts",
+          "label": "Change in overall consumer use across the retained series",
+          "value": 12.830932105599999
+        },
+        {
+          "context": "",
+          "display": "100.0%",
+          "id": "adoption.sector_coverage",
+          "label": "Share of BTOS sectors with a current-use reading",
+          "value": 1.0
+        },
+        {
+          "context": "",
+          "display": "Information",
+          "id": "adoption.leading_sector",
+          "label": "BTOS sector with the highest current AI-use reading",
+          "value": "Information"
+        },
+        {
+          "context": "",
+          "display": "46.4%",
+          "id": "adoption.leading_sector_use_pct",
+          "label": "Highest BTOS sector current AI-use reading",
+          "value": 46.4
+        },
+        {
+          "context": "",
+          "display": "22.6%",
+          "id": "adoption.worker_ai_use_pct",
+          "label": "Businesses reporting employee AI use for work tasks",
+          "value": 22.6
+        },
+        {
+          "context": "",
+          "display": "20.8%",
+          "id": "adoption.worker_genai_use_pct",
+          "label": "Businesses reporting employee Generative AI use for work tasks",
+          "value": 20.8
+        },
+        {
+          "context": "",
+          "display": "57.0%",
+          "id": "adoption.function_le3_share_pct",
+          "label": "Functional AI adopters using three or fewer business functions",
+          "value": 57.0
+        },
+        {
+          "context": "",
+          "display": "65.0%",
+          "id": "adoption.task_le3_share_pct",
+          "label": "Businesses reporting employee Generative AI use across three or fewer task categories",
+          "value": 65.0
+        },
+        {
+          "context": "",
+          "display": "Sales and marketing",
+          "id": "adoption.top_function",
+          "label": "Most common six-month AI business-function deployment among functional adopters",
+          "value": "Sales and marketing"
+        },
+        {
+          "context": "",
+          "display": "51.6%",
+          "id": "adoption.top_function_use_pct",
+          "label": "Functional adopters reporting AI deployment in the leading business function",
+          "value": 51.624548736462096
+        },
+        {
+          "context": "",
+          "display": "Writing or editing documents, emails, or communications",
+          "id": "adoption.top_task",
+          "label": "Most common employee Generative AI task among businesses reporting employee Generative AI use",
+          "value": "Writing or editing documents, emails, or communications"
+        },
+        {
+          "context": "",
+          "display": "85.4%",
+          "id": "adoption.top_task_use_pct",
+          "label": "Businesses reporting employee Generative AI use in the leading task category",
+          "value": 85.4
+        },
+        {
+          "context": "",
+          "display": "35.7%",
+          "id": "adoption.organizational_change_share_pct",
+          "label": "AI-using businesses reporting an organizational adjustment",
+          "value": 35.7
+        },
+        {
+          "context": "",
+          "display": "43.7%",
+          "id": "adoption.task_augmentation_pct",
+          "label": "AI-using businesses reporting task augmentation",
+          "value": 43.7
+        },
+        {
+          "context": "",
+          "display": "10.1%",
+          "id": "adoption.task_substitution_pct",
+          "label": "AI-using businesses reporting task substitution",
+          "value": 10.1
+        },
+        {
+          "context": "",
+          "display": "10.6%",
+          "id": "adoption.task_creation_pct",
+          "label": "AI-using businesses reporting new task creation",
+          "value": 10.6
+        },
+        {
+          "context": "",
+          "display": "2.0%",
+          "id": "adoption.employment_decrease_pct",
+          "label": "Businesses reporting an AI-related employment decrease",
+          "value": 2.0
+        },
+        {
+          "context": "",
+          "display": "95.7%",
+          "id": "adoption.employment_unchanged_pct",
+          "label": "AI-using businesses reporting no AI-related employment change",
+          "value": 95.7
+        },
+        {
+          "context": "",
+          "display": "50.0 million",
+          "id": "adoption.chatgpt_subscribers_m",
+          "label": "OpenAI reported ChatGPT subscribers",
+          "value": 50.0
+        },
+        {
+          "context": "",
+          "display": "5.6%",
+          "id": "adoption.implied_subscriber_share_pct",
+          "label": "Implied OpenAI subscriber share of reported ChatGPT weekly users",
+          "value": 5.555555555555555
+        },
+        {
+          "context": "",
+          "display": "9.0 million",
+          "id": "adoption.openai_paying_business_users_m",
+          "label": "OpenAI reported paying business users",
+          "value": 9.0
+        },
+        {
+          "context": "",
+          "display": "8.0 million",
+          "id": "adoption.gemini_enterprise_paid_seats_m",
+          "label": "Alphabet reported paid Gemini enterprise seats",
+          "value": 8.0
+        }
+      ],
+      "importance": 64.154660528,
+      "label": "Adoption",
+      "references": [
+        {
+          "source_label": "Real-Time Population Survey via FRED",
+          "source_url": "https://fred.stlouisfed.org/release?rid=524"
+        },
+        {
+          "source_label": "U.S. Census BTOS",
+          "source_url": "https://www.census.gov/hfp/btos/"
+        },
+        {
+          "source_label": "OpenAI business scale disclosure",
+          "source_url": "https://openai.com/index/a-business-that-scales-with-the-value-of-intelligence/"
+        },
+        {
+          "source_label": "Alphabet Q2 2026 AI and Cloud disclosure",
+          "source_url": "https://abc.xyz/investor/events/event-details/2026/2026-Q2-Earnings-Call-2026-GgTAq7Is0z/default.aspx"
+        }
+      ],
+      "version": "1.3.0"
+    },
+    "compute": {
+      "boundaries": [
+        "Announced projects represent investment commitments; operating capacity requires in-service evidence.",
+        "Provider serving-cost disclosures apply to the reporting provider and disclosed workload scope."
+      ],
+      "domain": "compute",
+      "facts": [
+        {
+          "context": "",
+          "display": "22.9%",
+          "id": "compute.computer_output_growth",
+          "label": "Computer and peripheral equipment output growth",
+          "value": 0.22913936571835491
+        },
+        {
+          "context": "",
+          "display": "13.5%",
+          "id": "compute.semiconductor_output_growth",
+          "label": "Semiconductor and electronic component output growth",
+          "value": 0.13495661992660501
+        },
+        {
+          "context": "",
+          "display": "80.6%",
+          "id": "compute.computer_utilization",
+          "label": "Computer and peripheral equipment capacity utilization",
+          "value": 80.5602
+        },
+        {
+          "context": "",
+          "display": "80.3%",
+          "id": "compute.semiconductor_utilization",
+          "label": "Semiconductor capacity utilization",
+          "value": 80.3482
+        },
+        {
+          "context": "",
+          "display": "22.7%",
+          "id": "compute.information_processing_investment_growth",
+          "label": "Information-processing investment growth",
+          "value": 0.2265581830358625
+        },
+        {
+          "context": "",
+          "display": "$362.0B",
+          "id": "compute.project_capex_b",
+          "label": "Expected investment in announced U.S. compute-manufacturing projects",
+          "value": 362.026
+        },
+        {
+          "context": "",
+          "display": "17",
+          "id": "compute.project_sites",
+          "label": "Announced U.S. compute-manufacturing project sites",
+          "value": 17.0
+        },
+        {
+          "context": "",
+          "display": "4",
+          "id": "compute.critical_layers_covered",
+          "label": "Tracked AI supply-chain layers with announced domestic projects",
+          "value": 4.0
+        },
+        {
+          "context": "",
+          "display": "4",
+          "id": "compute.critical_layers_total",
+          "label": "Tracked critical AI supply-chain layers",
+          "value": 4.0
+        },
+        {
+          "context": "",
+          "display": "11",
+          "id": "compute.core_ai_sites",
+          "label": "Core-AI manufacturing project sites",
+          "value": 11.0
+        },
+        {
+          "context": "",
+          "display": "$348.0B",
+          "id": "compute.core_ai_capex_b",
+          "label": "Expected investment in core-AI manufacturing projects",
+          "value": 348.026
+        },
+        {
+          "context": "",
+          "display": "1.9 GW",
+          "id": "compute.available_compute_gw",
+          "label": "OpenAI reported available compute",
+          "value": 1.9
+        },
+        {
+          "context": "",
+          "display": "78.0%",
+          "id": "compute.serving_cost_reduction_pct",
+          "label": "Alphabet reported serving unit-cost reduction",
+          "value": 78.0
+        }
+      ],
+      "importance": 35.0,
+      "label": "Compute",
+      "references": [
+        {
+          "source_label": "Federal Reserve G.17",
+          "source_url": "https://www.federalreserve.gov/releases/g17/current/"
+        },
+        {
+          "source_label": "BEA Fixed Assets",
+          "source_url": "https://www.bea.gov/data/investment-fixed-assets"
+        },
+        {
+          "source_label": "Census Construction Spending",
+          "source_url": "https://www.census.gov/constructionspending"
+        },
+        {
+          "source_label": "Primary project disclosures",
+          "source_url": ""
+        },
+        {
+          "source_label": "OpenAI business scale disclosure",
+          "source_url": "https://openai.com/index/a-business-that-scales-with-the-value-of-intelligence/"
+        },
+        {
+          "source_label": "Alphabet AI serving economics",
+          "source_url": "https://abc.xyz/investor/events/event-details/2026/2025-Q4-Earnings-Call-2026-Dr_C033hS6/default.aspx"
+        }
+      ],
+      "version": "1.3.0"
+    },
+    "connectivity": {
+      "boundaries": [
+        "Public IXP and cable records measure visible interconnection and route infrastructure.",
+        "Campus-level capacity requires route, service, and deliverability evidence tied to the site."
+      ],
+      "domain": "connectivity",
+      "facts": [
+        {
+          "context": "",
+          "display": "168",
+          "id": "connectivity.active_ixps",
+          "label": "Active U.S. internet exchange points",
+          "value": 168.0
+        },
+        {
+          "context": "",
+          "display": "2,805",
+          "id": "connectivity.combined_ixp_members",
+          "label": "Combined reported IXP members",
+          "value": 2805.0
+        },
+        {
+          "context": "",
+          "display": "90",
+          "id": "connectivity.international_submarine_cable_systems",
+          "label": "U.S. international submarine cable systems",
+          "value": 90.0
+        },
+        {
+          "context": "",
+          "display": "115",
+          "id": "connectivity.us_connected_cable_catalog_entries",
+          "label": "U.S.-connected cable catalog entries",
+          "value": 115.0
+        },
+        {
+          "context": "",
+          "display": "24",
+          "id": "connectivity.future_or_current_year_cable_entries",
+          "label": "Future or current-year cable entries",
+          "value": 24.0
+        },
+        {
+          "context": "",
+          "display": "1,382",
+          "id": "connectivity.interconnection_facilities_or_floor",
+          "label": "PeeringDB interconnection facilities or coverage floor",
+          "value": 1382.0
+        },
+        {
+          "context": "",
+          "display": "12,500 miles",
+          "id": "connectivity.middle_mile_new_fiber_miles",
+          "label": "Federally supported middle-mile new fiber",
+          "value": 12500.0
+        },
+        {
+          "context": "",
+          "display": "19",
+          "id": "connectivity.high_capacity_low_public_connectivity_states",
+          "label": "States with data-center development but limited visible public interconnection depth",
+          "value": 19.0
+        },
+        {
+          "context": "",
+          "display": "224",
+          "id": "connectivity.campuses_screened",
+          "label": "Data-center campuses screened for connectivity context",
+          "value": 224.0
+        },
+        {
+          "context": "",
+          "display": "40",
+          "id": "connectivity.population_centers_with_ixp",
+          "label": "Population centers over 300k with an IXP",
+          "value": 40.0
+        },
+        {
+          "context": "",
+          "display": "75",
+          "id": "connectivity.population_centers_total",
+          "label": "Population centers over 300k assessed",
+          "value": 75.0
+        }
+      ],
+      "importance": 94.0,
+      "label": "Connectivity",
+      "references": [
+        {
+          "source_label": "FCC submarine cable records",
+          "source_url": "https://www.fcc.gov/research-reports/guides/submarine-cable-landing-licenses"
+        },
+        {
+          "source_label": "Internet Society Pulse / PeeringDB",
+          "source_url": "https://pulse.internetsociety.org/en/ixp-tracker/country/US/"
+        },
+        {
+          "source_label": "PeeringDB facility registry",
+          "source_url": "https://www.peeringdb.com/advanced_search?country__in=US&reftag=fac"
+        },
+        {
+          "source_label": "TeleGeography Submarine Cable Map",
+          "source_url": "https://www.submarinecablemap.com/country/united-states"
+        },
+        {
+          "source_label": "NTIA Middle Mile Program",
+          "source_url": "https://broadbandusa.ntia.gov/news/latest-news/constructing-digital-landscape-highlights-ntias-middle-mile-program"
+        }
+      ],
+      "version": "1.3.0"
+    },
+    "data_center": {
+      "boundaries": [
+        "The project registry is a curated research universe of observed U.S. data-center campuses and projects.",
+        "Published MW represents disclosed project scale; energized load requires explicit operating evidence."
+      ],
+      "domain": "data_center",
+      "facts": [
+        {
+          "context": "",
+          "display": "3,068",
+          "id": "data_center.operating_sites",
+          "label": "Operating sites in available project records",
+          "value": 3068.0
+        },
+        {
+          "context": "",
+          "display": "1,556",
+          "id": "data_center.development_sites",
+          "label": "Sites in development in available project records",
+          "value": 1556.0
+        },
+        {
+          "context": "",
+          "display": "0.51x",
+          "id": "data_center.development_to_operating",
+          "label": "Development sites relative to operating sites",
+          "value": 0.5071707953063885
+        },
+        {
+          "context": "",
+          "display": "894",
+          "id": "data_center.tracked_pipeline_sites",
+          "label": "Tracked active pipeline sites",
+          "value": 894.0
+        },
+        {
+          "context": "",
+          "display": "287.2 GW",
+          "id": "data_center.pipeline_capacity_gw",
+          "label": "Published capacity associated with development sites",
+          "value": 287.155
+        },
+        {
+          "context": "",
+          "display": "22.9 GW",
+          "id": "data_center.operating_capacity_gw",
+          "label": "Published capacity associated with operating sites",
+          "value": 22.9025
+        },
+        {
+          "context": "",
+          "display": "41.3%",
+          "id": "data_center.published_capacity_coverage",
+          "label": "Share of active campus records with published capacity",
+          "value": 0.4134948096885813
+        }
+      ],
+      "importance": 57.82268578878748,
+      "label": "Data Centers",
+      "references": [
+        {
+          "source_label": "Pew / Data Center Map",
+          "source_url": "https://www.pewresearch.org/short-reads/2026/04/13/most-new-data-centers-in-the-us-are-coming-to-rural-areas/"
+        },
+        {
+          "source_label": "FracTracker Alliance",
+          "source_url": "https://fractracker.org/2026/04/open-u-s-data-centers-tracker/"
+        },
+        {
+          "source_label": "Deduplicated campus records",
+          "source_url": ""
+        },
+        {
+          "source_label": "Gigawatt Map",
+          "source_url": "https://gigawattmap.com/"
+        },
+        {
+          "source_label": "Primary project disclosures",
+          "source_url": ""
+        }
+      ],
+      "version": "1.3.0"
+    },
+    "economic_impact": {
+      "boundaries": [
+        "Economy-wide productivity and output measure aggregate economic performance.",
+        "Provider revenue measures commercialization at the reporting provider."
+      ],
+      "domain": "economic_impact",
+      "facts": [
+        {
+          "context": "",
+          "display": "2.1%",
+          "id": "economic_impact.productivity_growth",
+          "label": "Nonfarm-business productivity growth",
+          "value": 2.1
+        },
+        {
+          "context": "",
+          "display": "2.3%",
+          "id": "economic_impact.real_output_growth",
+          "label": "Nonfarm-business real output growth",
+          "value": 2.3
+        },
+        {
+          "context": "",
+          "display": "0.6%",
+          "id": "economic_impact.real_compensation_growth",
+          "label": "Real hourly compensation growth",
+          "value": 0.5837482300278696
+        },
+        {
+          "context": "",
+          "display": "2.4%",
+          "id": "economic_impact.unit_labor_cost_growth",
+          "label": "Unit labor cost growth",
+          "value": 2.4
+        },
+        {
+          "context": "",
+          "display": "22.7%",
+          "id": "economic_impact.information_investment_growth",
+          "label": "Information-processing investment growth",
+          "value": 22.65581830358625
+        },
+        {
+          "context": "",
+          "display": "14.1%",
+          "id": "economic_impact.productivity_since_2020",
+          "label": "Productivity change since 2020",
+          "value": 14.098338730786498
+        },
+        {
+          "context": "",
+          "display": "4.5%",
+          "id": "economic_impact.real_compensation_since_2020",
+          "label": "Real hourly compensation change since 2020",
+          "value": 4.475884122330087
+        },
+        {
+          "context": "",
+          "display": "9.6 percentage points",
+          "id": "economic_impact.productivity_real_comp_gap",
+          "label": "Productivity minus real-compensation change since 2020",
+          "value": 9.622454608456412
+        },
+        {
+          "context": "",
+          "display": "-8.3%",
+          "id": "economic_impact.labor_share_since_2020",
+          "label": "Labor-share index change since 2020",
+          "value": -8.25184271576661
+        },
+        {
+          "context": "",
+          "display": "0.1%",
+          "id": "economic_impact.median_real_earnings_growth",
+          "label": "Median real weekly earnings growth",
+          "value": 0.06671114076051143
+        },
+        {
+          "context": "",
+          "display": "3.0 percentage points",
+          "id": "economic_impact.group_growth_spread_ppts",
+          "label": "Cross-group real-earnings growth spread",
+          "value": 3.044594149124702
+        },
+        {
+          "context": "",
+          "display": "$37.0B",
+          "id": "economic_impact.microsoft_ai_arr_b",
+          "label": "Microsoft reported AI annual revenue run rate",
+          "value": 37.0
+        },
+        {
+          "context": "",
+          "display": "$20.0B",
+          "id": "economic_impact.openai_arr_b",
+          "label": "OpenAI reported annualized revenue run rate",
+          "value": 20.0
+        },
+        {
+          "context": "",
+          "display": "82.0%",
+          "id": "economic_impact.alphabet_cloud_growth_pct",
+          "label": "Alphabet Cloud revenue growth",
+          "value": 82.0
+        },
+        {
+          "context": "",
+          "display": "40.0%",
+          "id": "economic_impact.openai_enterprise_share_pct",
+          "label": "OpenAI enterprise share of revenue",
+          "value": 40.0
+        }
+      ],
+      "importance": 48.112273042282055,
+      "label": "Economic Outcomes",
+      "references": [
+        {
+          "source_label": "BLS Labor Productivity and Costs",
+          "source_url": "https://www.bls.gov/productivity/"
+        },
+        {
+          "source_label": "BLS Current Population Survey",
+          "source_url": "https://www.bls.gov/cps/earnings.htm"
+        },
+        {
+          "source_label": "BEA Investment Accounts",
+          "source_url": "https://www.bea.gov/data/investment-fixed-assets"
+        },
+        {
+          "source_label": "FRED",
+          "source_url": "https://fred.stlouisfed.org/"
+        },
+        {
+          "source_label": "Microsoft FY2026 Q3 AI disclosure",
+          "source_url": "https://www.microsoft.com/en-us/investor/earnings/FY-2026-Q3/press-release-webcast"
+        },
+        {
+          "source_label": "OpenAI business scale disclosure",
+          "source_url": "https://openai.com/index/a-business-that-scales-with-the-value-of-intelligence/"
+        },
+        {
+          "source_label": "Alphabet Q2 2026 AI and Cloud disclosure",
+          "source_url": "https://abc.xyz/investor/events/event-details/2026/2026-Q2-Earnings-Call-2026-GgTAq7Is0z/default.aspx"
+        }
+      ],
+      "version": "1.3.0"
+    },
+    "finance": {
+      "boundaries": [
+        "Company funding metrics describe the covered issuers.",
+        "LP benchmarks, U.S. exit transactions and middle-market entry pricing cover distinct populations and reporting periods.",
+        "Provider revenue measures paid demand at the reporting provider."
+      ],
+      "domain": "finance",
+      "facts": [
+        {
+          "context": "",
+          "display": "25.8",
+          "id": "finance.borrower_strain",
+          "label": "Borrower strain",
+          "value": 25.84981098385157
+        },
+        {
+          "context": "",
+          "display": "16.4",
+          "id": "finance.lender_strain",
+          "label": "Lender strain",
+          "value": 16.42309358907695
+        },
+        {
+          "context": "",
+          "display": "1.23x",
+          "id": "finance.internal_funding_coverage",
+          "label": "Operating cash flow coverage of current CapEx",
+          "value": 1.2307539474762172
+        },
+        {
+          "context": "",
+          "display": "0.85 years",
+          "id": "finance.cash_reserve_coverage_years",
+          "label": "Cash reserves relative to current CapEx",
+          "value": 0.8454337811296596
+        },
+        {
+          "context": "",
+          "display": "4.12x",
+          "id": "finance.forward_commitment_load",
+          "label": "Forward commitments relative to current CapEx",
+          "value": 4.120346491620215
+        },
+        {
+          "context": "",
+          "display": "0.5",
+          "id": "finance.debt_financing_pulse",
+          "label": "Definition-matched debt financing pulse",
+          "value": 0.4783832816361673
+        },
+        {
+          "context": "",
+          "display": "-0.44",
+          "id": "finance.nfci",
+          "label": "Chicago Fed NFCI",
+          "value": -0.444
+        },
+        {
+          "context": "",
+          "display": "0.10",
+          "id": "finance.nfci_change",
+          "label": "Three-month change in NFCI",
+          "value": 0.09800000000000003
+        },
+        {
+          "context": "",
+          "display": "0.24",
+          "id": "finance.bond_distress",
+          "label": "Corporate bond market distress",
+          "value": 0.24
+        },
+        {
+          "context": "",
+          "display": "$8523B",
+          "id": "finance.pe_fund_net_assets_b",
+          "label": "SEC Form PF total net assets of reported private equity funds (not liquid cash)",
+          "value": 8523.0
+        },
+        {
+          "context": "",
+          "display": "2025-12-31",
+          "id": "finance.pe_fund_net_assets_period",
+          "label": "SEC Form PF private equity reported net asset period",
+          "value": "2025-12-31"
+        },
+        {
+          "context": "",
+          "display": "11.7%",
+          "id": "finance.pe_5y_annualized_net_pct",
+          "label": "Cambridge U.S. PE five-year pooled net annualized IRR after fees",
+          "value": 11.7
+        },
+        {
+          "context": "",
+          "display": "8.7%",
+          "id": "finance.pe_1y_net_pct",
+          "label": "Cambridge U.S. PE latest full-year net return",
+          "value": 8.7
+        },
+        {
+          "context": "",
+          "display": "14.9%",
+          "id": "finance.pe_sp500_5y_mpme_pct",
+          "label": "Cambridge cash-flow-matched S&P 500 five-year mPME annualized return",
+          "value": 14.9
+        },
+        {
+          "context": "",
+          "display": "6.8%",
+          "id": "finance.pe_russell2000_5y_mpme_pct",
+          "label": "Cambridge cash-flow-matched Russell 2000 five-year mPME annualized return",
+          "value": 6.8
+        },
+        {
+          "context": "",
+          "display": "2025-12-31",
+          "id": "finance.pe_returns_period",
+          "label": "Cambridge PE benchmark return observation date",
+          "value": "2025-12-31"
+        },
+        {
+          "context": "",
+          "display": "1.28x",
+          "id": "finance.pe_lp_distribution_to_call_ratio",
+          "label": "Cambridge U.S. PE benchmark distributions divided by calls",
+          "value": 1.2759
+        },
+        {
+          "context": "",
+          "display": "$185B",
+          "id": "finance.pe_lp_distributions_b",
+          "label": "Cambridge U.S. PE benchmark annual LP distributions",
+          "value": 185.0
+        },
+        {
+          "context": "",
+          "display": "$145B",
+          "id": "finance.pe_lp_capital_calls_b",
+          "label": "Cambridge U.S. PE benchmark annual LP calls",
+          "value": 145.0
+        },
+        {
+          "context": "",
+          "display": "2025-12-31",
+          "id": "finance.pe_lp_period",
+          "label": "Cambridge PE benchmark observation date",
+          "value": "2025-12-31"
+        },
+        {
+          "context": "",
+          "display": "$273.1B",
+          "id": "finance.pe_us_exit_value_b",
+          "label": "KPMG U.S. PE H1 exit transaction value",
+          "value": 273.1
+        },
+        {
+          "context": "",
+          "display": "508",
+          "id": "finance.pe_us_exit_count",
+          "label": "KPMG U.S. PE H1 exit transaction count",
+          "value": 508.0
+        },
+        {
+          "context": "",
+          "display": "-14.4%",
+          "id": "finance.pe_us_exit_value_change_pct",
+          "label": "U.S. H1 PE exit-value change versus prior H1 (separate publication vintages)",
+          "value": -14.38
+        },
+        {
+          "context": "",
+          "display": "6.7%",
+          "id": "finance.pe_us_exit_count_change_pct",
+          "label": "U.S. H1 PE exit-count change versus prior H1 (separate publication vintages)",
+          "value": 6.72
+        },
+        {
+          "context": "",
+          "display": "2026-06-30",
+          "id": "finance.pe_us_exit_period",
+          "label": "KPMG PE exit observation date",
+          "value": "2026-06-30"
+        },
+        {
+          "context": "",
+          "display": "7.0x",
+          "id": "finance.pe_us_buyout_entry_multiple",
+          "label": "GF Data middle-market entry EV to EBITDA, sampled PE-sponsored transactions",
+          "value": 7.0
+        },
+        {
+          "context": "",
+          "display": "-0.3x",
+          "id": "finance.pe_us_entry_quarter_change",
+          "label": "GF Data middle-market entry multiple QoQ change in comparable sample",
+          "value": -0.3
+        },
+        {
+          "context": "",
+          "display": "2026-06-30",
+          "id": "finance.pe_us_buyout_entry_period",
+          "label": "GF Data pricing observation date",
+          "value": "2026-06-30"
+        },
+        {
+          "context": "",
+          "display": "$37.0B",
+          "id": "finance.microsoft_ai_arr_b",
+          "label": "Microsoft reported AI annual revenue run rate",
+          "value": 37.0
+        },
+        {
+          "context": "",
+          "display": "123.0%",
+          "id": "finance.microsoft_ai_arr_growth_pct",
+          "label": "Microsoft AI annual revenue run-rate growth",
+          "value": 123.0
+        },
+        {
+          "context": "",
+          "display": "$20.0B",
+          "id": "finance.openai_arr_b",
+          "label": "OpenAI reported annualized revenue run rate",
+          "value": 20.0
+        },
+        {
+          "context": "",
+          "display": "$514.0B",
+          "id": "finance.alphabet_cloud_backlog_b",
+          "label": "Alphabet reported Cloud backlog",
+          "value": 514.0
+        }
+      ],
+      "importance": 75.0,
+      "label": "Finance",
+      "references": [
+        {
+          "source_label": "FRED",
+          "source_url": "https://fred.stlouisfed.org/"
+        },
+        {
+          "source_label": "Chicago Fed NFCI",
+          "source_url": "https://www.chicagofed.org/research/data/nfci/current-data"
+        },
+        {
+          "source_label": "New York Fed CMDI",
+          "source_url": "https://www.newyorkfed.org/research/policy/cmdi"
+        },
+        {
+          "source_label": "SEC EDGAR",
+          "source_url": "https://www.sec.gov/edgar/search/"
+        },
+        {
+          "source_label": "Microsoft FY2026 Q3 AI disclosure",
+          "source_url": "https://www.microsoft.com/en-us/investor/earnings/FY-2026-Q3/press-release-webcast"
+        },
+        {
+          "source_label": "OpenAI business scale disclosure",
+          "source_url": "https://openai.com/index/a-business-that-scales-with-the-value-of-intelligence/"
+        },
+        {
+          "source_label": "Alphabet Q2 2026 AI and Cloud disclosure",
+          "source_url": "https://abc.xyz/investor/events/event-details/2026/2026-Q2-Earnings-Call-2026-GgTAq7Is0z/default.aspx"
+        },
+        {
+          "source_label": "Cambridge Associates U.S. PE Benchmark",
+          "source_url": "https://www.cambridgeassociates.com/insight/us-pe-vc-benchmark-commentary-calendar-year-2025/"
+        },
+        {
+          "source_label": "Cambridge Associates U.S. PE Net Returns",
+          "source_url": "https://www.cambridgeassociates.com/wp-content/uploads/2026/07/2026-07-US-PE-VC-Benchmark-Commentary-CY2025-Data-PUBLIC.pdf"
+        },
+        {
+          "source_label": "SEC Form PF U.S. PE Fund Net Assets",
+          "source_url": "https://www.sec.gov/files/investment/private-funds-statistics-2025-q4-supporting-data.xlsx"
+        },
+        {
+          "source_label": "KPMG U.S. PE Exit Activity",
+          "source_url": "https://kpmg.com/us/en/articles/2026/q2-26-pulse-private-equity-us-global-investment-trends.html"
+        },
+        {
+          "source_label": "GF Data / ACG Middle-Market M&A",
+          "source_url": "https://www.acg.org/news-trends/news/gf-data-reports-show-steady-middle-market-deal-flow-amid-more-selective"
+        }
+      ],
+      "version": "1.3.0"
+    },
+    "grid_storage": {
+      "boundaries": [
+        "Queue capacity measures requested development; advanced-stage and historical conversion measures indicate maturity.",
+        "Storage duration measures time-shifting capability alongside transmission and interconnection conditions."
+      ],
+      "domain": "grid_storage",
+      "facts": [
+        {
+          "context": "",
+          "display": "2061 GW",
+          "id": "grid_storage.queue_gw",
+          "label": "Active interconnection queue",
+          "value": 2061.3275019726048
+        },
+        {
+          "context": "",
+          "display": "24.2%",
+          "id": "grid_storage.advanced_share",
+          "label": "Queue share in executed-agreement or construction stages",
+          "value": 24.245265300990745
+        },
+        {
+          "context": "",
+          "display": "552.7 GW",
+          "id": "grid_storage.storage_queue_gw",
+          "label": "Storage capacity in the active queue",
+          "value": 552.7496947276098
+        },
+        {
+          "context": "",
+          "display": "13%",
+          "id": "grid_storage.historical_operational_pct",
+          "label": "2000\u20132020 queue cohort that reached operation",
+          "value": 13.0
+        },
+        {
+          "context": "",
+          "display": "75%",
+          "id": "grid_storage.historical_withdrawn_pct",
+          "label": "2000\u20132020 queue cohort withdrawn",
+          "value": 75.0
+        },
+        {
+          "context": "",
+          "display": "5.0 years",
+          "id": "grid_storage.median_request_to_cod_years",
+          "label": "Median request-to-commercial-operation time for 2025 completions",
+          "value": 5.0
+        },
+        {
+          "context": "",
+          "display": "549.0 GW",
+          "id": "grid_storage.draft_or_executed_ia_gw",
+          "label": "Queue capacity with draft or executed interconnection agreements",
+          "value": 549.0
+        },
+        {
+          "context": "",
+          "display": "-0.9%",
+          "id": "grid_storage.lowest_extreme_margin_pct",
+          "label": "Lowest NERC extreme-conditions reserve margin",
+          "value": -0.9
+        },
+        {
+          "context": "",
+          "display": "NPCC-New England",
+          "id": "grid_storage.lowest_extreme_margin_area",
+          "label": "Area with the lowest NERC extreme-conditions margin",
+          "value": "NPCC-New England"
+        },
+        {
+          "context": "",
+          "display": "1",
+          "id": "grid_storage.negative_extreme_margin_areas",
+          "label": "NERC assessment areas with negative extreme-conditions margins",
+          "value": 1.0
+        },
+        {
+          "context": "",
+          "display": "2.8 hours",
+          "id": "grid_storage.operating_storage_weighted_duration_hours",
+          "label": "Weighted average duration of operating storage",
+          "value": 2.758040795105727
+        },
+        {
+          "context": "",
+          "display": "45.7%",
+          "id": "grid_storage.operating_storage_four_hour_plus_share_pct",
+          "label": "Operating storage capacity with at least four hours duration",
+          "value": 45.747779700731435
+        },
+        {
+          "context": "",
+          "display": "14.0%",
+          "id": "grid_storage.electric_power_construction_growth",
+          "label": "Electric-power construction growth",
+          "value": 0.14008709354405524
+        }
+      ],
+      "importance": 70.0,
+      "label": "Grid & Storage",
+      "references": [
+        {
+          "source_label": "Berkeley Lab Queued Up",
+          "source_url": "https://emp.lbl.gov/queues"
+        },
+        {
+          "source_label": "NERC Summer Reliability Assessment",
+          "source_url": "https://www.nerc.com/pa/RAPA/ra/Reliability%20Assessments%20DL/2026-Summer-Reliability-Assessment.pdf"
+        },
+        {
+          "source_label": "U.S. EIA",
+          "source_url": "https://www.eia.gov/electricity/data.php"
+        },
+        {
+          "source_label": "Census Construction Spending",
+          "source_url": "https://www.census.gov/constructionspending"
+        }
+      ],
+      "version": "1.3.0"
+    },
+    "market": {
+      "boundaries": [
+        "Covered-company market measures describe the configured AI equity universe.",
+        "Concentration and breadth describe market participation and distribution."
+      ],
+      "domain": "market",
+      "facts": [
+        {
+          "context": "",
+          "display": "35.7",
+          "id": "market.aei",
+          "label": "AI Equity Index",
+          "value": 35.702543126615296
+        },
+        {
+          "context": "",
+          "display": "43.3",
+          "id": "market.pressure",
+          "label": "Average sector trading pressure",
+          "value": 43.25228924176464
+        },
+        {
+          "context": "",
+          "display": "62.3%",
+          "id": "market.positive_breadth",
+          "label": "Covered companies with positive one-year returns",
+          "value": 0.6225490196078431
+        },
+        {
+          "context": "",
+          "display": "8.6%",
+          "id": "market.median_return",
+          "label": "Median one-year return",
+          "value": 0.08561017804615678
+        },
+        {
+          "context": "",
+          "display": "11.6%",
+          "id": "market.equal_weight_return",
+          "label": "Equal-weight one-year return",
+          "value": 0.11586221342934352
+        },
+        {
+          "context": "",
+          "display": "65.2%",
+          "id": "market.top_10_share",
+          "label": "Top-ten share of covered market value",
+          "value": 0.6516779361748752
+        },
+        {
+          "context": "",
+          "display": "18.4",
+          "id": "market.effective_firms",
+          "label": "Effective firm count",
+          "value": 18.38877251492361
+        },
+        {
+          "context": "",
+          "display": "1",
+          "id": "market.strong_sector_count",
+          "label": "Sectors above the strong-equity threshold",
+          "value": 1.0
+        },
+        {
+          "context": "",
+          "display": "1",
+          "id": "market.crowded_sector_count",
+          "label": "Sectors above the high-pressure threshold",
+          "value": 1.0
+        }
+      ],
+      "importance": 20.16779361748752,
+      "label": "Market",
+      "references": [
+        {
+          "source_label": "YFinance",
+          "source_url": "https://finance.yahoo.com/"
+        },
+        {
+          "source_label": "SEC EDGAR",
+          "source_url": "https://www.sec.gov/edgar/search/"
+        }
+      ],
+      "version": "1.3.0"
+    },
+    "power": {
+      "boundaries": [
+        "Planned generation represents the development pipeline; placed-in-service capacity is measured separately.",
+        "Interconnection-queue maturity is measured in Grid & Storage."
+      ],
+      "domain": "power",
+      "facts": [
+        {
+          "context": "",
+          "display": "2.5%",
+          "id": "power.demand_growth",
+          "label": "Total retail electricity demand growth",
+          "value": 2.4545849334702385
+        },
+        {
+          "context": "",
+          "display": "4.1%",
+          "id": "power.commercial_growth",
+          "label": "Commercial electricity demand growth",
+          "value": 4.0944849608975264
+        },
+        {
+          "context": "",
+          "display": "227.1 GW",
+          "id": "power.planned_net_gw",
+          "label": "Net planned generation additions through the pipeline horizon",
+          "value": 227.12069999999997
+        },
+        {
+          "context": "",
+          "display": "3.5%",
+          "id": "power.retail_price_growth",
+          "label": "Retail electricity price growth",
+          "value": 3.4600802157262134
+        },
+        {
+          "context": "",
+          "display": "200,987 MW",
+          "id": "power.large_load_capacity_mw",
+          "label": "Published capacity associated with large-load campus records",
+          "value": 200986.658003608
+        },
+        {
+          "context": "",
+          "display": "2030",
+          "id": "power.pipeline_end_year",
+          "label": "Planned-generation pipeline end year",
+          "value": 2030.0
+        }
+      ],
+      "importance": 100.0,
+      "label": "Power",
+      "references": [
+        {
+          "source_label": "U.S. EIA",
+          "source_url": "https://www.eia.gov/electricity/data.php"
+        },
+        {
+          "source_label": "FRED",
+          "source_url": "https://fred.stlouisfed.org/"
+        },
+        {
+          "source_label": "Data-center campus records",
+          "source_url": ""
+        }
+      ],
+      "version": "1.3.0"
+    },
+    "water": {
+      "boundaries": [],
+      "domain": "water",
+      "facts": [
+        {
+          "context": "",
+          "display": "1,542",
+          "id": "water.campuses",
+          "label": "Data-center campuses",
+          "value": 1542.0
+        },
+        {
+          "context": "",
+          "display": "1,490",
+          "id": "water.campuses_with_county_drought_data",
+          "label": "Campuses with current county drought data",
+          "value": 1490.0
+        },
+        {
+          "context": "",
+          "display": "96.6%",
+          "id": "water.county_drought_coverage_share_pct",
+          "label": "Share of campuses with current county drought data",
+          "value": 0.9662775616083009
+        },
+        {
+          "context": "",
+          "display": "231",
+          "id": "water.campuses_in_counties_with_d2_area",
+          "label": "Campuses in counties with some D2-or-worse drought area",
+          "value": 231.0
+        },
+        {
+          "context": "",
+          "display": "15.5%",
+          "id": "water.campuses_in_counties_with_d2_share_pct",
+          "label": "Share of campuses with county drought data in counties with some D2-or-worse drought area",
+          "value": 0.15503355704697985
+        },
+        {
+          "context": "",
+          "display": "127",
+          "id": "water.campuses_in_counties_with_25pct_d2_area",
+          "label": "Campuses in counties with at least 25% D2-or-worse drought area",
+          "value": 127.0
+        },
+        {
+          "context": "",
+          "display": "8.5%",
+          "id": "water.campuses_in_counties_with_25pct_d2_share_pct",
+          "label": "Share of campuses with county drought data in counties with at least 25% D2-or-worse drought area",
+          "value": 0.08523489932885905
+        },
+        {
+          "context": "",
+          "display": "Pulaski, AR",
+          "id": "water.highest_county_d2_location",
+          "label": "Mapped county with the highest D2-or-worse drought-area share",
+          "value": "Pulaski, AR"
+        },
+        {
+          "context": "",
+          "display": "100.0%",
+          "id": "water.highest_county_d2_area_pct",
+          "label": "Highest mapped county D2-or-worse drought-area share",
+          "value": 100.0
+        },
+        {
+          "context": "",
+          "display": "34",
+          "id": "water.direct_evidence_campuses",
+          "label": "Campuses with direct water evidence",
+          "value": 34.0
+        },
+        {
+          "context": "",
+          "display": "2.2%",
+          "id": "water.direct_evidence_share_pct",
+          "label": "Campuses with direct water evidence",
+          "value": 2.204928664072633
+        },
+        {
+          "context": "",
+          "display": "0",
+          "id": "water.quantified_withdrawal_campuses",
+          "label": "Campuses with quantified withdrawal records",
+          "value": 0.0
+        },
+        {
+          "context": "",
+          "display": "0",
+          "id": "water.quantified_consumption_campuses",
+          "label": "Campuses with quantified consumption records",
+          "value": 0.0
+        },
+        {
+          "context": "",
+          "display": "0",
+          "id": "water.quantified_use_campuses",
+          "label": "Campuses with quantified withdrawal or consumption records",
+          "value": 0.0
+        },
+        {
+          "context": "",
+          "display": "1,542",
+          "id": "water.pws_query_resolved_campuses",
+          "label": "Campus points with a resolved EPA service-area query",
+          "value": 1542.0
+        },
+        {
+          "context": "",
+          "display": "100.0%",
+          "id": "water.pws_query_resolution_share_pct",
+          "label": "Campus points with a resolved EPA service-area query",
+          "value": 1.0
+        },
+        {
+          "context": "",
+          "display": "251",
+          "id": "water.pws_service_area_overlap_campuses",
+          "label": "Campus points intersecting at least one EPA community-water service-area boundary",
+          "value": 251.0
+        },
+        {
+          "context": "",
+          "display": "16.3%",
+          "id": "water.pws_service_area_overlap_share_pct",
+          "label": "Campus points intersecting at least one EPA community-water service-area boundary",
+          "value": 0.16277561608300908
+        },
+        {
+          "context": "",
+          "display": "29.5%",
+          "id": "water.pws_provenance_classified_share_pct",
+          "label": "Share of EPA-overlap campuses with boundary provenance classified",
+          "value": 0.2948207171314741
+        },
+        {
+          "context": "",
+          "display": "177",
+          "id": "water.unclassified_pws_overlap_campuses",
+          "label": "Campus points with EPA service-area overlap and unclassified boundary provenance",
+          "value": 177.0
+        },
+        {
+          "context": "",
+          "display": "6",
+          "id": "water.ambiguous_pws_overlap_campuses",
+          "label": "Campus points intersecting more than one EPA community-water boundary",
+          "value": 6.0
+        },
+        {
+          "context": "",
+          "display": "44.0%",
+          "id": "water.published_capacity_coverage_share_pct",
+          "label": "Campuses with usable published capacity",
+          "value": 0.440337224383917
+        },
+        {
+          "context": "",
+          "display": "53.9 GW",
+          "id": "water.published_capacity_in_counties_with_d2_gw",
+          "label": "Published data-center campus capacity in counties with D2-or-worse drought",
+          "value": 53.87266
+        },
+        {
+          "context": "",
+          "display": "36.3 GW",
+          "id": "water.published_capacity_in_counties_with_25pct_d2_gw",
+          "label": "Published data-center campus capacity in counties with at least 25% D2-or-worse drought",
+          "value": 36.32211
+        },
+        {
+          "context": "",
+          "display": "108.4 Bgal/day",
+          "id": "water.irrigation_withdrawal_bgal_day_2020",
+          "label": "U.S. crop-irrigation withdrawals in 2020",
+          "value": 108.412
+        },
+        {
+          "context": "",
+          "display": "80.2 Bgal/day",
+          "id": "water.thermoelectric_withdrawal_bgal_day_2020",
+          "label": "U.S. thermoelectric-power withdrawals in 2020",
+          "value": 80.213
+        },
+        {
+          "context": "",
+          "display": "35.6 Bgal/day",
+          "id": "water.public_supply_withdrawal_bgal_day_2020",
+          "label": "U.S. public-supply withdrawals in 2020",
+          "value": 35.575
+        },
+        {
+          "context": "",
+          "display": "124.6 Bgal/day",
+          "id": "water.thermoelectric_reported_withdrawal_bgal_day_2024",
+          "label": "Reported thermoelectric withdrawals in 2024",
+          "value": 124.61096676438356
+        },
+        {
+          "context": "",
+          "display": "2.6 Bgal/day",
+          "id": "water.thermoelectric_reported_consumption_bgal_day_2024",
+          "label": "Reported thermoelectric consumption in 2024",
+          "value": 2.559680884931507
+        }
+      ],
+      "importance": 50.0882319658075,
+      "label": "Water",
+      "references": [
+        {
+          "source_label": "USGS Water Use",
+          "source_url": "https://www.usgs.gov/mission-areas/water-resources/science/water-use-united-states"
+        },
+        {
+          "source_label": "U.S. Drought Monitor county statistics",
+          "source_url": "https://droughtmonitor.unl.edu/DmData/DataDownload/WebServiceInfo.aspx"
+        },
+        {
+          "source_label": "EPA Public Water System Service Areas",
+          "source_url": "https://www.epa.gov/ground-water-and-drinking-water/public-water-system-service-areas"
+        },
+        {
+          "source_label": "U.S. EIA",
+          "source_url": "https://www.eia.gov/"
+        },
+        {
+          "source_label": "Data-center campus records",
+          "source_url": ""
+        }
+      ],
+      "version": "1.3.0"
+    },
+    "workforce": {
+      "boundaries": [
+        "Task-exposure estimates measure the share of occupational tasks technically exposed to AI capabilities.",
+        "Tracked AI-linked channels are selected labor-market transmission channels."
+      ],
+      "domain": "workforce",
+      "facts": [
+        {
+          "context": "",
+          "display": "2",
+          "id": "workforce.employment_breadth",
+          "label": "Tracked AI-linked labor channels with positive employment growth",
+          "value": 2.0
+        },
+        {
+          "context": "",
+          "display": "2",
+          "id": "workforce.real_earnings_breadth",
+          "label": "Tracked AI-linked labor channels with positive real-earnings growth",
+          "value": 2.0
+        },
+        {
+          "context": "",
+          "display": "Semiconductor manufacturing",
+          "id": "workforce.strongest_channel",
+          "label": "Tracked channel with the strongest employment growth",
+          "value": "Semiconductor manufacturing"
+        },
+        {
+          "context": "",
+          "display": "2.0%",
+          "id": "workforce.strongest_channel_growth",
+          "label": "Strongest tracked-channel employment growth",
+          "value": 1.9756427604871396
+        },
+        {
+          "context": "",
+          "display": "Computing infrastructure",
+          "id": "workforce.weakest_channel",
+          "label": "Tracked channel with the weakest employment growth",
+          "value": "Computing infrastructure"
+        },
+        {
+          "context": "",
+          "display": "-5.4%",
+          "id": "workforce.weakest_channel_growth",
+          "label": "Weakest tracked-channel employment growth",
+          "value": -5.387975868525063
+        },
+        {
+          "context": "",
+          "display": "2.2%",
+          "id": "workforce.max_layoff_rate",
+          "label": "Highest layoff rate among tracked channels",
+          "value": 2.2
+        },
+        {
+          "context": "",
+          "display": "5.5%",
+          "id": "workforce.max_openings_rate",
+          "label": "Highest openings rate among tracked channels",
+          "value": 5.5
+        },
+        {
+          "context": "",
+          "display": "923",
+          "id": "workforce.occupation_exposure_count",
+          "label": "Occupations in the static task-exposure benchmark",
+          "value": 923.0
+        },
+        {
+          "context": "",
+          "display": "45.8%",
+          "id": "workforce.median_llm_software_exposure_pct",
+          "label": "Median software-adjusted LLM task exposure in the benchmark",
+          "value": 45.83333333333333
+        },
+        {
+          "context": "",
+          "display": "47.3%",
+          "id": "workforce.high_exposure_occupation_share_pct",
+          "label": "Benchmark occupations with at least 50% software-adjusted task exposure",
+          "value": 47.34561213434453
+        }
+      ],
+      "importance": 53.879758685250636,
+      "label": "Workforce",
+      "references": [
+        {
+          "source_label": "GPTs are GPTs occupation benchmark",
+          "source_url": "https://github.com/openai/GPTs-are-GPTs"
+        },
+        {
+          "source_label": "BLS Current Employment Statistics",
+          "source_url": "https://www.bls.gov/ces/"
+        },
+        {
+          "source_label": "BLS JOLTS",
+          "source_url": "https://www.bls.gov/jlt/"
+        }
+      ],
+      "version": "1.3.0"
+    }
+  },
+  "evidence_snapshot_id": "ba17cab74cc58453417d71f8",
+  "finished_at": "2026-12-01T03:56:14.225399+00:00",
+  "generated_output": {
+    "editorial_synthesis": {
+      "domain_reads": [
+        {
+          "body": {
+            "event_ids": [],
+            "fact_ids": [
+              "market.aei",
+              "market.positive_breadth",
+              "market.median_return",
+              "market.pressure"
+            ],
+            "text": "The equity measures improved across both index level and breadth. The AI Equity Index increased materially to 35.7, 62.3% of covered companies have positive one-year returns, and the median one-year return is 8.6%. Average sector trading pressure also rose materially to 43.3. The measures therefore point to broader gains alongside, rather than instead of, greater trading pressure."
+          },
+          "domain": "market",
+          "headline": {
+            "event_ids": [],
+            "fact_ids": [
+              "market.aei",
+              "market.positive_breadth",
+              "market.median_return",
+              "market.pressure"
+            ],
+            "text": "AI equity gains broaden as trading pressure also rises"
+          }
+        },
+        {
+          "body": {
+            "event_ids": [],
+            "fact_ids": [
+              "finance.lender_strain",
+              "finance.borrower_strain",
+              "finance.internal_funding_coverage",
+              "finance.cash_reserve_coverage_years"
+            ],
+            "text": "Lender strain decreased materially to 16.4 and now stands below borrower strain of 25.8. Operating cash flow covers current CapEx 1.23 times, indicating that current operations generate more cash than current spending requires on this measure. Cash reserves, however, equal only 0.85 years of CapEx, leaving less room if cash generation weakens or spending rises."
+          },
+          "domain": "finance",
+          "headline": {
+            "event_ids": [],
+            "fact_ids": [
+              "finance.lender_strain",
+              "finance.cash_reserve_coverage_years"
+            ],
+            "text": "Lender strain eases, but reserve coverage remains below one year"
+          }
+        },
+        {
+          "body": {
+            "event_ids": [
+              "auto-2026-11-30-4acf7628994d"
+            ],
+            "fact_ids": [
+              "compute.computer_output_growth",
+              "compute.semiconductor_output_growth",
+              "compute.computer_utilization",
+              "compute.semiconductor_utilization"
+            ],
+            "text": "Computer and peripheral-equipment output is growing 22.9%, compared with 13.5% for semiconductors and electronic components. Capacity utilization is nearly identical, at 80.6% and 80.3%, respectively, so the difference in output growth is not mirrored in a similar utilization gap. CNBC reported that Nvidia strengthened controls on AI-chip exports. The company-specific move shows that access to advanced compute is also being managed through export restrictions, not production capacity alone."
+          },
+          "domain": "compute",
+          "headline": {
+            "event_ids": [],
+            "fact_ids": [
+              "compute.computer_output_growth",
+              "compute.semiconductor_output_growth",
+              "compute.computer_utilization",
+              "compute.semiconductor_utilization"
+            ],
+            "text": "Computer output outpaces semiconductor growth while both industries operate near 80% utilization"
+          }
+        },
+        {
+          "body": {
+            "event_ids": [],
+            "fact_ids": [
+              "power.demand_growth",
+              "power.commercial_growth",
+              "power.retail_price_growth",
+              "power.planned_net_gw"
+            ],
+            "text": "Total retail electricity demand growth increased materially to 2.5%, with commercial demand growing 4.1%. Retail price growth slowed materially to 3.5%. Commercial load is therefore expanding faster than total demand while the aggregate price measure decelerates. Net planned generation additions total 227.1 GW, but that pipeline indicates prospective scale rather than the timing of usable supply."
+          },
+          "domain": "power",
+          "headline": {
+            "event_ids": [],
+            "fact_ids": [
+              "power.demand_growth",
+              "power.commercial_growth",
+              "power.retail_price_growth"
+            ],
+            "text": "Commercial power demand accelerates while electricity price growth slows"
+          }
+        },
+        {
+          "body": {
+            "event_ids": [],
+            "fact_ids": [
+              "economic_impact.productivity_growth",
+              "economic_impact.real_output_growth",
+              "economic_impact.real_compensation_growth",
+              "economic_impact.unit_labor_cost_growth"
+            ],
+            "text": "Nonfarm-business productivity grew 2.1% and real output increased 2.3%, while real hourly compensation rose 0.6%. Unit labor costs grew 2.4%. Efficiency and output gains have therefore not been matched by comparable real-pay growth. These are broad economy-wide readings and do not establish how much, if any, is attributable to AI."
+          },
+          "domain": "economic_impact",
+          "headline": {
+            "event_ids": [],
+            "fact_ids": [
+              "economic_impact.productivity_growth",
+              "economic_impact.real_compensation_growth",
+              "economic_impact.unit_labor_cost_growth"
+            ],
+            "text": "Productivity outpaces real compensation while unit labor costs rise"
+          }
+        }
+      ],
+      "macro_read": {
+        "headline": {
+          "event_ids": [],
+          "fact_ids": [
+            "compute.computer_output_growth",
+            "data_center.development_sites",
+            "power.demand_growth",
+            "power.commercial_growth",
+            "power.planned_net_gw"
+          ],
+          "text": "Faster power demand sharpens the execution test for an expanding AI buildout"
+        },
+        "paragraphs": [
+          {
+            "event_ids": [],
+            "fact_ids": [
+              "market.aei",
+              "market.positive_breadth",
+              "market.median_return",
+              "compute.computer_output_growth",
+              "compute.semiconductor_output_growth",
+              "compute.computer_utilization",
+              "compute.semiconductor_utilization"
+            ],
+            "text": "Market breadth has improved while hardware output continues to expand. The AI Equity Index increased materially to 35.7, 62.3% of covered companies have positive one-year returns, and the median return is 8.6%. Computer and peripheral-equipment output is growing 22.9%, compared with 13.5% for semiconductors and electronic components, while both categories are operating at about 80% capacity utilization. The market and production measures are both positive, although equity returns do not establish the eventual economics of the capital cycle."
+          },
+          {
+            "event_ids": [
+              "auto-2026-11-27-ff5aabe8f93e"
+            ],
+            "fact_ids": [
+              "data_center.operating_sites",
+              "data_center.development_sites",
+              "data_center.development_to_operating",
+              "data_center.tracked_pipeline_sites",
+              "finance.internal_funding_coverage",
+              "finance.lender_strain",
+              "finance.cash_reserve_coverage_years"
+            ],
+            "text": "The physical pipeline remains large. Available records list 1,556 data-center sites in development, about half the 3,068 operating base, with 894 sites in the tracked active pipeline. Data Center Dynamics reported that Galaxy Digital filed for the next phase of development at its Helios campus in Texas, one project-level sign of continued progression. Funding metrics support current spending: operating cash flow covers CapEx 1.23 times and lender strain has declined materially to 16.4. Cash reserves cover only 0.85 years of current CapEx, however, leaving a limited cushion if conditions weaken."
+          },
+          {
+            "event_ids": [],
+            "fact_ids": [
+              "power.demand_growth",
+              "power.commercial_growth",
+              "power.retail_price_growth",
+              "power.planned_net_gw"
+            ],
+            "text": "The more immediate pressure appears in electricity demand. Total retail demand growth increased materially to 2.5%, and commercial demand is growing 4.1%. Retail price growth, by contrast, slowed materially to 3.5%. Net planned generation additions total 227.1 GW, but this is planned supply rather than delivered capacity. The proposed response is large; its timing remains the central execution issue."
+          },
+          {
+            "event_ids": [],
+            "fact_ids": [
+              "economic_impact.productivity_growth",
+              "economic_impact.real_output_growth",
+              "economic_impact.real_compensation_growth",
+              "economic_impact.unit_labor_cost_growth"
+            ],
+            "text": "Economy-wide outcomes remain more measured than the physical expansion. Nonfarm-business productivity grew 2.1% and real output 2.3%, while real hourly compensation rose 0.6% and unit labor costs increased 2.4%. The figures show ongoing efficiency gains and slower real-pay growth, but they do not identify how much of either result came from AI."
+          }
+        ]
+      }
+    }
+  },
+  "generation": {
+    "editorial_synthesis": {
+      "elapsed_sec": 67.01967569500005,
+      "input_tokens": 4220,
+      "model": "gpt-5.6-sol",
+      "output_tokens": 7743,
+      "poll_attempts": 31,
+      "poll_errors": [],
+      "response_id": "resp_080b656e59cfc392006b0e451bf0cc87d29893c4f86c392716",
+      "terminal_status": "completed",
+      "total_tokens": 11963
+    }
+  },
+  "materiality": {
+    "baseline_available": true,
+    "change_count": 12,
+    "changes": [
+      {
+        "domain": "finance",
+        "fact_id": "finance.lender_strain",
+        "kind": "numeric_change",
+        "material": true,
+        "new_value": 16.42309358907695,
+        "old_value": 21.03847820446157,
+        "percentage_point_change": 4.600000000000001,
+        "relative_change": 0.2190476190476191
+      },
+      {
+        "domain": "market",
+        "fact_id": "market.aei",
+        "kind": "numeric_change",
+        "material": true,
+        "new_value": 35.702543126615296,
+        "old_value": 33.370392993679836,
+        "percentage_point_change": 2.3000000000000043,
+        "relative_change": 0.06886227544910192
+      },
+      {
+        "domain": "market",
+        "fact_id": "market.crowded_sector_count",
+        "kind": "numeric_change",
+        "material": true,
+        "new_value": 1.0,
+        "old_value": 0.0,
+        "percentage_point_change": null,
+        "relative_change": 1000000000000.0
+      },
+      {
+        "domain": "market",
+        "fact_id": "market.effective_firms",
+        "kind": "numeric_change",
+        "material": false,
+        "new_value": 18.38877251492361,
+        "old_value": 17.949046184725475,
+        "percentage_point_change": null,
+        "relative_change": 0.024498590380381234
+      },
+      {
+        "domain": "market",
+        "fact_id": "market.equal_weight_return",
+        "kind": "numeric_change",
+        "material": true,
+        "new_value": 0.11586221342934352,
+        "old_value": 0.08127057500222461,
+        "percentage_point_change": 3.5,
+        "relative_change": 0.4320987654320988
+      },
+      {
+        "domain": "market",
+        "fact_id": "market.median_return",
+        "kind": "numeric_change",
+        "material": true,
+        "new_value": 0.08561017804615678,
+        "old_value": 0.07287609542669038,
+        "percentage_point_change": 1.2999999999999998,
+        "relative_change": 0.1780821917808219
+      },
+      {
+        "domain": "market",
+        "fact_id": "market.positive_breadth",
+        "kind": "numeric_change",
+        "material": true,
+        "new_value": 0.6225490196078431,
+        "old_value": 0.5931372549019608,
+        "percentage_point_change": 3.0,
+        "relative_change": 0.050590219224283306
+      },
+      {
+        "domain": "market",
+        "fact_id": "market.pressure",
+        "kind": "numeric_change",
+        "material": true,
+        "new_value": 43.25228924176464,
+        "old_value": 39.974148573341864,
+        "percentage_point_change": 3.299999999999997,
+        "relative_change": 0.08249999999999993
+      },
+      {
+        "domain": "market",
+        "fact_id": "market.top_10_share",
+        "kind": "numeric_change",
+        "material": false,
+        "new_value": 0.6516779361748752,
+        "old_value": 0.6522845075868692,
+        "percentage_point_change": 0.0,
+        "relative_change": 0.0
+      },
+      {
+        "domain": "power",
+        "fact_id": "power.commercial_growth",
+        "kind": "numeric_change",
+        "material": true,
+        "new_value": 4.0944849608975264,
+        "old_value": 3.5039806975766252,
+        "percentage_point_change": 0.5999999999999996,
+        "relative_change": 0.17142857142857132
+      },
+      {
+        "domain": "power",
+        "fact_id": "power.demand_growth",
+        "kind": "numeric_change",
+        "material": true,
+        "new_value": 2.4545849334702385,
+        "old_value": 1.8043245290301213,
+        "percentage_point_change": 0.7,
+        "relative_change": 0.38888888888888884
+      },
+      {
+        "domain": "power",
+        "fact_id": "power.retail_price_growth",
+        "kind": "numeric_change",
+        "material": true,
+        "new_value": 3.4600802157262134,
+        "old_value": 5.1307843346308335,
+        "percentage_point_change": 1.5999999999999996,
+        "relative_change": 0.31372549019607837
+      }
+    ],
+    "current_snapshot_id": "ba17cab74cc58453417d71f8",
+    "decision": "generate_material_change",
+    "exact_match": false,
+    "immaterial_change_count": 2,
+    "material": true,
+    "material_change_count": 10,
+    "percentage_point_threshold": 2.0,
+    "previous_snapshot_id": "a820452e363fd6a3ea3eb1af",
+    "relative_change_threshold": 0.1,
+    "version": "1.2.0"
+  },
+  "max_output_tokens": null,
+  "model": "gpt-5.6",
+  "prompt_versions": {
+    "briefing": "1.1.0",
+    "editorial": "editorial-synthesis-reset-1.1",
+    "generator": "7.1.0"
+  },
+  "raw_responses": {
+    "editorial_synthesis": {
+      "_ai_macro_background": {
+        "deadline_seconds": 1200.0,
+        "poll_attempts": 31,
+        "poll_errors": [],
+        "request_timeout_seconds": 60.0,
+        "response_id": "resp_080b656e59cfc392006b0e451bf0cc87d29893c4f86c392716",
+        "terminal_status": "completed"
+      },
+      "_ai_macro_output_text": "{\"domain_reads\":[{\"domain\":\"market\",\"body\":{\"text\":\"The equity measures improved across both index level and breadth. The AI Equity Index increased materially to 35.7, 62.3% of covered companies have positive one-year returns, and the median one-year return is 8.6%. Average sector trading pressure also rose materially to 43.3. The measures therefore point to broader gains alongside, rather than instead of, greater trading pressure.\",\"event_ids\":[],\"fact_ids\":[\"market.aei\",\"market.positive_breadth\",\"market.median_return\",\"market.pressure\"]},\"headline\":{\"text\":\"AI equity gains broaden as trading pressure also rises\",\"event_ids\":[],\"fact_ids\":[\"market.aei\",\"market.positive_breadth\",\"market.median_return\",\"market.pressure\"]}},{\"domain\":\"finance\",\"body\":{\"text\":\"Lender strain decreased materially to 16.4 and now stands below borrower strain of 25.8. Operating cash flow covers current CapEx 1.23 times, indicating that current operations generate more cash than current spending requires on this measure. Cash reserves, however, equal only 0.85 years of CapEx, leaving less room if cash generation weakens or spending rises.\",\"event_ids\":[],\"fact_ids\":[\"finance.lender_strain\",\"finance.borrower_strain\",\"finance.internal_funding_coverage\",\"finance.cash_reserve_coverage_years\"]},\"headline\":{\"text\":\"Lender strain eases, but reserve coverage remains below one year\",\"event_ids\":[],\"fact_ids\":[\"finance.lender_strain\",\"finance.cash_reserve_coverage_years\"]}},{\"domain\":\"compute\",\"body\":{\"text\":\"Computer and peripheral-equipment output is growing 22.9%, compared with 13.5% for semiconductors and electronic components. Capacity utilization is nearly identical, at 80.6% and 80.3%, respectively, so the difference in output growth is not mirrored in a similar utilization gap. CNBC reported that Nvidia strengthened controls on AI-chip exports. The company-specific move shows that access to advanced compute is also being managed through export restrictions, not production capacity alone.\",\"event_ids\":[\"auto-2026-11-30-4acf7628994d\"],\"fact_ids\":[\"compute.computer_output_growth\",\"compute.semiconductor_output_growth\",\"compute.computer_utilization\",\"compute.semiconductor_utilization\"]},\"headline\":{\"text\":\"Computer output outpaces semiconductor growth while both industries operate near 80% utilization\",\"event_ids\":[],\"fact_ids\":[\"compute.computer_output_growth\",\"compute.semiconductor_output_growth\",\"compute.computer_utilization\",\"compute.semiconductor_utilization\"]}},{\"domain\":\"power\",\"body\":{\"text\":\"Total retail electricity demand growth increased materially to 2.5%, with commercial demand growing 4.1%. Retail price growth slowed materially to 3.5%. Commercial load is therefore expanding faster than total demand while the aggregate price measure decelerates. Net planned generation additions total 227.1 GW, but that pipeline indicates prospective scale rather than the timing of usable supply.\",\"event_ids\":[],\"fact_ids\":[\"power.demand_growth\",\"power.commercial_growth\",\"power.retail_price_growth\",\"power.planned_net_gw\"]},\"headline\":{\"text\":\"Commercial power demand accelerates while electricity price growth slows\",\"event_ids\":[],\"fact_ids\":[\"power.demand_growth\",\"power.commercial_growth\",\"power.retail_price_growth\"]}},{\"domain\":\"economic_impact\",\"body\":{\"text\":\"Nonfarm-business productivity grew 2.1% and real output increased 2.3%, while real hourly compensation rose 0.6%. Unit labor costs grew 2.4%. Efficiency and output gains have therefore not been matched by comparable real-pay growth. These are broad economy-wide readings and do not establish how much, if any, is attributable to AI.\",\"event_ids\":[],\"fact_ids\":[\"economic_impact.productivity_growth\",\"economic_impact.real_output_growth\",\"economic_impact.real_compensation_growth\",\"economic_impact.unit_labor_cost_growth\"]},\"headline\":{\"text\":\"Productivity outpaces real compensation while unit labor costs rise\",\"event_ids\":[],\"fact_ids\":[\"economic_impact.productivity_growth\",\"economic_impact.real_compensation_growth\",\"economic_impact.unit_labor_cost_growth\"]}}],\"macro_read\":{\"headline\":{\"text\":\"Faster power demand sharpens the execution test for an expanding AI buildout\",\"event_ids\":[],\"fact_ids\":[\"compute.computer_output_growth\",\"data_center.development_sites\",\"power.demand_growth\",\"power.commercial_growth\",\"power.planned_net_gw\"]},\"paragraphs\":[{\"text\":\"Market breadth has improved while hardware output continues to expand. The AI Equity Index increased materially to 35.7, 62.3% of covered companies have positive one-year returns, and the median return is 8.6%. Computer and peripheral-equipment output is growing 22.9%, compared with 13.5% for semiconductors and electronic components, while both categories are operating at about 80% capacity utilization. The market and production measures are both positive, although equity returns do not establish the eventual economics of the capital cycle.\",\"event_ids\":[],\"fact_ids\":[\"market.aei\",\"market.positive_breadth\",\"market.median_return\",\"compute.computer_output_growth\",\"compute.semiconductor_output_growth\",\"compute.computer_utilization\",\"compute.semiconductor_utilization\"]},{\"text\":\"The physical pipeline remains large. Available records list 1,556 data-center sites in development, about half the 3,068 operating base, with 894 sites in the tracked active pipeline. Data Center Dynamics reported that Galaxy Digital filed for the next phase of development at its Helios campus in Texas, one project-level sign of continued progression. Funding metrics support current spending: operating cash flow covers CapEx 1.23 times and lender strain has declined materially to 16.4. Cash reserves cover only 0.85 years of current CapEx, however, leaving a limited cushion if conditions weaken.\",\"event_ids\":[\"auto-2026-11-27-ff5aabe8f93e\"],\"fact_ids\":[\"data_center.operating_sites\",\"data_center.development_sites\",\"data_center.development_to_operating\",\"data_center.tracked_pipeline_sites\",\"finance.internal_funding_coverage\",\"finance.lender_strain\",\"finance.cash_reserve_coverage_years\"]},{\"text\":\"The more immediate pressure appears in electricity demand. Total retail demand growth increased materially to 2.5%, and commercial demand is growing 4.1%. Retail price growth, by contrast, slowed materially to 3.5%. Net planned generation additions total 227.1 GW, but this is planned supply rather than delivered capacity. The proposed response is large; its timing remains the central execution issue.\",\"event_ids\":[],\"fact_ids\":[\"power.demand_growth\",\"power.commercial_growth\",\"power.retail_price_growth\",\"power.planned_net_gw\"]},{\"text\":\"Economy-wide outcomes remain more measured than the physical expansion. Nonfarm-business productivity grew 2.1% and real output 2.3%, while real hourly compensation rose 0.6% and unit labor costs increased 2.4%. The figures show ongoing efficiency gains and slower real-pay growth, but they do not identify how much of either result came from AI.\",\"event_ids\":[],\"fact_ids\":[\"economic_impact.productivity_growth\",\"economic_impact.real_output_growth\",\"economic_impact.real_compensation_growth\",\"economic_impact.unit_labor_cost_growth\"]}]}}",
+      "access_programs": null,
+      "background": true,
+      "billing": {
+        "payer": "developer"
+      },
+      "completed_at": 1796097372.0,
+      "conversation": null,
+      "created_at": 1796097307.0,
+      "error": null,
+      "frequency_penalty": 0.0,
+      "id": "resp_080b656e59cfc392006b0e451bf0cc87d29893c4f86c392716",
+      "image": {
+        "context_compression": "disabled"
+      },
+      "incomplete_details": null,
+      "input_transformations": [],
+      "instructions": "You are writing the current research update for AI Macro.\n\nUse only the findings and recent developments in the supplied briefing. Decide what matters, connect related evidence when the relationship is supported, and explain it in clear, natural English for an intelligent general reader. Prioritize significance over coverage. It is fine for the evidence to be mixed. Do not force unrelated facts into one story.\n\nThe style reference shows the desired level of restraint, specificity, and sentence construction. Match those qualities without copying its wording. Write like a careful human analyst. Use concrete subjects and verbs. Avoid rhetorical gimmicks and artificial-sounding transitions. Do not mention the prompt, the briefing, evidence IDs, validation, methodology, or the writing process.\n\nOn a normal update, candidate_domains identifies sections that may deserve replacement. Update only the domain Reads for which you can write something materially more useful than the prior publication; you may return no domain Reads when none deserves replacement. On a bootstrap publication, write every candidate domain because no prior Read exists. Always write one new Macro Read that explains the most important current story across the platform in two to four coherent paragraphs.\n\nDo not inventory every supplied metric or news item. Use a number only when it helps the reader understand magnitude. Use recent developments when they materially sharpen the interpretation of the measured findings. Treat news reports as reported developments, not as proof of a broader causal claim.\n\nAttach only the fact_ids and event_ids that actually support each passage. Those IDs are citations for the application and must never appear in the prose. Do not invent numbers, facts, events, causes, or forecasts.\n\nReturn only the structured response.",
+      "max_output_tokens": null,
+      "max_tool_calls": null,
+      "metadata": {},
+      "model": "gpt-5.6-sol",
+      "moderation": null,
+      "object": "response",
+      "output": [
+        {
+          "content": [],
+          "encrypted_content": null,
+          "id": "rs_080b656e59cfc392006b0e451e022887d2b72aaa2673ab1210",
+          "status": null,
+          "summary": [],
+          "type": "reasoning"
+        },
+        {
+          "content": [],
+          "encrypted_content": null,
+          "id": "rs_080b656e59cfc392006b0e4522f55087d2a707b02d7bbad8fe",
+          "status": null,
+          "summary": [],
+          "type": "reasoning"
+        },
+        {
+          "content": [],
+          "encrypted_content": null,
+          "id": "rs_080b656e59cfc392006b0e4527a5c887d2ab8ea6947c109507",
+          "status": null,
+          "summary": [],
+          "type": "reasoning"
+        },
+        {
+          "content": [],
+          "encrypted_content": null,
+          "id": "rs_080b656e59cfc392006b0e452c4ef087d28189fce6c4312cb5",
+          "status": null,
+          "summary": [],
+          "type": "reasoning"
+        },
+        {
+          "content": [],
+          "encrypted_content": null,
+          "id": "rs_080b656e59cfc392006b0e4530e2a087d29b3558affe6f8b42",
+          "status": null,
+          "summary": [],
+          "type": "reasoning"
+        },
+        {
+          "content": [],
+          "encrypted_content": null,
+          "id": "rs_080b656e59cfc392006b0e45356b0887d2903287cce6b88b7d",
+          "status": null,
+          "summary": [],
+          "type": "reasoning"
+        },
+        {
+          "content": [],
+          "encrypted_content": null,
+          "id": "rs_080b656e59cfc392006b0e4539b64887d29760383005218882",
+          "status": null,
+          "summary": [],
+          "type": "reasoning"
+        },
+        {
+          "content": [],
+          "encrypted_content": null,
+          "id": "rs_080b656e59cfc392006b0e453e301487d2b9f9cd5417368116",
+          "status": null,
+          "summary": [],
+          "type": "reasoning"
+        },
+        {
+          "content": [],
+          "encrypted_content": null,
+          "id": "rs_080b656e59cfc392006b0e4542548887d28f9c9ea6b7882423",
+          "status": null,
+          "summary": [],
+          "type": "reasoning"
+        },
+        {
+          "content": [],
+          "encrypted_content": null,
+          "id": "rs_080b656e59cfc392006b0e4546e7f087d2919cd6c6b0e3ba56",
+          "status": null,
+          "summary": [],
+          "type": "reasoning"
+        },
+        {
+          "content": [],
+          "encrypted_content": null,
+          "id": "rs_080b656e59cfc392006b0e454b5b6887d2bafc85ba3fe15bbd",
+          "status": null,
+          "summary": [],
+          "type": "reasoning"
+        },
+        {
+          "content": [],
+          "encrypted_content": null,
+          "id": "rs_080b656e59cfc392006b0e454fbd2c87d28fab71a748621d59",
+          "status": null,
+          "summary": [],
+          "type": "reasoning"
+        },
+        {
+          "content": [
+            {
+              "annotations": [],
+              "logprobs": [],
+              "text": "{\"domain_reads\":[{\"domain\":\"market\",\"body\":{\"text\":\"The equity measures improved across both index level and breadth. The AI Equity Index increased materially to 35.7, 62.3% of covered companies have positive one-year returns, and the median one-year return is 8.6%. Average sector trading pressure also rose materially to 43.3. The measures therefore point to broader gains alongside, rather than instead of, greater trading pressure.\",\"event_ids\":[],\"fact_ids\":[\"market.aei\",\"market.positive_breadth\",\"market.median_return\",\"market.pressure\"]},\"headline\":{\"text\":\"AI equity gains broaden as trading pressure also rises\",\"event_ids\":[],\"fact_ids\":[\"market.aei\",\"market.positive_breadth\",\"market.median_return\",\"market.pressure\"]}},{\"domain\":\"finance\",\"body\":{\"text\":\"Lender strain decreased materially to 16.4 and now stands below borrower strain of 25.8. Operating cash flow covers current CapEx 1.23 times, indicating that current operations generate more cash than current spending requires on this measure. Cash reserves, however, equal only 0.85 years of CapEx, leaving less room if cash generation weakens or spending rises.\",\"event_ids\":[],\"fact_ids\":[\"finance.lender_strain\",\"finance.borrower_strain\",\"finance.internal_funding_coverage\",\"finance.cash_reserve_coverage_years\"]},\"headline\":{\"text\":\"Lender strain eases, but reserve coverage remains below one year\",\"event_ids\":[],\"fact_ids\":[\"finance.lender_strain\",\"finance.cash_reserve_coverage_years\"]}},{\"domain\":\"compute\",\"body\":{\"text\":\"Computer and peripheral-equipment output is growing 22.9%, compared with 13.5% for semiconductors and electronic components. Capacity utilization is nearly identical, at 80.6% and 80.3%, respectively, so the difference in output growth is not mirrored in a similar utilization gap. CNBC reported that Nvidia strengthened controls on AI-chip exports. The company-specific move shows that access to advanced compute is also being managed through export restrictions, not production capacity alone.\",\"event_ids\":[\"auto-2026-11-30-4acf7628994d\"],\"fact_ids\":[\"compute.computer_output_growth\",\"compute.semiconductor_output_growth\",\"compute.computer_utilization\",\"compute.semiconductor_utilization\"]},\"headline\":{\"text\":\"Computer output outpaces semiconductor growth while both industries operate near 80% utilization\",\"event_ids\":[],\"fact_ids\":[\"compute.computer_output_growth\",\"compute.semiconductor_output_growth\",\"compute.computer_utilization\",\"compute.semiconductor_utilization\"]}},{\"domain\":\"power\",\"body\":{\"text\":\"Total retail electricity demand growth increased materially to 2.5%, with commercial demand growing 4.1%. Retail price growth slowed materially to 3.5%. Commercial load is therefore expanding faster than total demand while the aggregate price measure decelerates. Net planned generation additions total 227.1 GW, but that pipeline indicates prospective scale rather than the timing of usable supply.\",\"event_ids\":[],\"fact_ids\":[\"power.demand_growth\",\"power.commercial_growth\",\"power.retail_price_growth\",\"power.planned_net_gw\"]},\"headline\":{\"text\":\"Commercial power demand accelerates while electricity price growth slows\",\"event_ids\":[],\"fact_ids\":[\"power.demand_growth\",\"power.commercial_growth\",\"power.retail_price_growth\"]}},{\"domain\":\"economic_impact\",\"body\":{\"text\":\"Nonfarm-business productivity grew 2.1% and real output increased 2.3%, while real hourly compensation rose 0.6%. Unit labor costs grew 2.4%. Efficiency and output gains have therefore not been matched by comparable real-pay growth. These are broad economy-wide readings and do not establish how much, if any, is attributable to AI.\",\"event_ids\":[],\"fact_ids\":[\"economic_impact.productivity_growth\",\"economic_impact.real_output_growth\",\"economic_impact.real_compensation_growth\",\"economic_impact.unit_labor_cost_growth\"]},\"headline\":{\"text\":\"Productivity outpaces real compensation while unit labor costs rise\",\"event_ids\":[],\"fact_ids\":[\"economic_impact.productivity_growth\",\"economic_impact.real_compensation_growth\",\"economic_impact.unit_labor_cost_growth\"]}}],\"macro_read\":{\"headline\":{\"text\":\"Faster power demand sharpens the execution test for an expanding AI buildout\",\"event_ids\":[],\"fact_ids\":[\"compute.computer_output_growth\",\"data_center.development_sites\",\"power.demand_growth\",\"power.commercial_growth\",\"power.planned_net_gw\"]},\"paragraphs\":[{\"text\":\"Market breadth has improved while hardware output continues to expand. The AI Equity Index increased materially to 35.7, 62.3% of covered companies have positive one-year returns, and the median return is 8.6%. Computer and peripheral-equipment output is growing 22.9%, compared with 13.5% for semiconductors and electronic components, while both categories are operating at about 80% capacity utilization. The market and production measures are both positive, although equity returns do not establish the eventual economics of the capital cycle.\",\"event_ids\":[],\"fact_ids\":[\"market.aei\",\"market.positive_breadth\",\"market.median_return\",\"compute.computer_output_growth\",\"compute.semiconductor_output_growth\",\"compute.computer_utilization\",\"compute.semiconductor_utilization\"]},{\"text\":\"The physical pipeline remains large. Available records list 1,556 data-center sites in development, about half the 3,068 operating base, with 894 sites in the tracked active pipeline. Data Center Dynamics reported that Galaxy Digital filed for the next phase of development at its Helios campus in Texas, one project-level sign of continued progression. Funding metrics support current spending: operating cash flow covers CapEx 1.23 times and lender strain has declined materially to 16.4. Cash reserves cover only 0.85 years of current CapEx, however, leaving a limited cushion if conditions weaken.\",\"event_ids\":[\"auto-2026-11-27-ff5aabe8f93e\"],\"fact_ids\":[\"data_center.operating_sites\",\"data_center.development_sites\",\"data_center.development_to_operating\",\"data_center.tracked_pipeline_sites\",\"finance.internal_funding_coverage\",\"finance.lender_strain\",\"finance.cash_reserve_coverage_years\"]},{\"text\":\"The more immediate pressure appears in electricity demand. Total retail demand growth increased materially to 2.5%, and commercial demand is growing 4.1%. Retail price growth, by contrast, slowed materially to 3.5%. Net planned generation additions total 227.1 GW, but this is planned supply rather than delivered capacity. The proposed response is large; its timing remains the central execution issue.\",\"event_ids\":[],\"fact_ids\":[\"power.demand_growth\",\"power.commercial_growth\",\"power.retail_price_growth\",\"power.planned_net_gw\"]},{\"text\":\"Economy-wide outcomes remain more measured than the physical expansion. Nonfarm-business productivity grew 2.1% and real output 2.3%, while real hourly compensation rose 0.6% and unit labor costs increased 2.4%. The figures show ongoing efficiency gains and slower real-pay growth, but they do not identify how much of either result came from AI.\",\"event_ids\":[],\"fact_ids\":[\"economic_impact.productivity_growth\",\"economic_impact.real_output_growth\",\"economic_impact.real_compensation_growth\",\"economic_impact.unit_labor_cost_growth\"]}]}}",
+              "type": "output_text"
+            }
+          ],
+          "id": "msg_080b656e59cfc392006b0e4554426087d2a1a1923ccac1a7fb",
+          "phase": "final_answer",
+          "role": "assistant",
+          "status": "completed",
+          "type": "message"
+        }
+      ],
+      "parallel_tool_calls": true,
+      "presence_penalty": 0.0,
+      "previous_response_id": null,
+      "prompt": null,
+      "prompt_cache_key": null,
+      "prompt_cache_options": null,
+      "prompt_cache_retention": "24h",
+      "reasoning": {
+        "context": "all_turns",
+        "effort": "xhigh",
+        "generate_summary": null,
+        "mode": "standard",
+        "summary": null
+      },
+      "safety_identifier": null,
+      "service_tier": "default",
+      "status": "completed",
+      "store": false,
+      "temperature": 1.0,
+      "text": {
+        "format": {
+          "description": null,
+          "name": "GeneratedEditorialSynthesis",
+          "schema_": {
+            "$defs": {
+              "GeneratedDomainRead": {
+                "additionalProperties": false,
+                "properties": {
+                  "body": {
+                    "$ref": "#/$defs/SupportedPassage"
+                  },
+                  "domain": {
+                    "enum": [
+                      "market",
+                      "finance",
+                      "compute",
+                      "data_center",
+                      "connectivity",
+                      "power",
+                      "grid_storage",
+                      "water",
+                      "adoption",
+                      "workforce",
+                      "economic_impact"
+                    ],
+                    "title": "Domain",
+                    "type": "string"
+                  },
+                  "headline": {
+                    "$ref": "#/$defs/SupportedPassage"
+                  }
+                },
+                "required": [
+                  "domain",
+                  "headline",
+                  "body"
+                ],
+                "title": "GeneratedDomainRead",
+                "type": "object"
+              },
+              "GeneratedMacroRead": {
+                "additionalProperties": false,
+                "properties": {
+                  "headline": {
+                    "$ref": "#/$defs/SupportedPassage"
+                  },
+                  "paragraphs": {
+                    "items": {
+                      "$ref": "#/$defs/SupportedPassage"
+                    },
+                    "maxItems": 4,
+                    "minItems": 2,
+                    "title": "Paragraphs",
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "headline",
+                  "paragraphs"
+                ],
+                "title": "GeneratedMacroRead",
+                "type": "object"
+              },
+              "SupportedPassage": {
+                "additionalProperties": false,
+                "description": "One natural-language block plus the deterministic evidence used to support it.",
+                "properties": {
+                  "event_ids": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "title": "Event Ids",
+                    "type": "array"
+                  },
+                  "fact_ids": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "title": "Fact Ids",
+                    "type": "array"
+                  },
+                  "text": {
+                    "minLength": 1,
+                    "title": "Text",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "text",
+                  "fact_ids",
+                  "event_ids"
+                ],
+                "title": "SupportedPassage",
+                "type": "object"
+              }
+            },
+            "additionalProperties": false,
+            "description": "One publication candidate. The model writes; deterministic code decides whether it is safe to publish.",
+            "properties": {
+              "domain_reads": {
+                "items": {
+                  "$ref": "#/$defs/GeneratedDomainRead"
+                },
+                "title": "Domain Reads",
+                "type": "array"
+              },
+              "macro_read": {
+                "$ref": "#/$defs/GeneratedMacroRead"
+              }
+            },
+            "required": [
+              "domain_reads",
+              "macro_read"
+            ],
+            "title": "GeneratedEditorialSynthesis",
+            "type": "object"
+          },
+          "strict": true,
+          "type": "json_schema"
+        },
+        "verbosity": "medium"
+      },
+      "tool_choice": "auto",
+      "tool_usage": {
+        "image_gen": {
+          "input_tokens": 0,
+          "input_tokens_details": {
+            "image_tokens": 0,
+            "text_tokens": 0
+          },
+          "output_tokens": 0,
+          "output_tokens_details": {
+            "image_tokens": 0,
+            "text_tokens": 0
+          },
+          "total_tokens": 0
+        },
+        "web_search": {
+          "num_requests": 0
+        }
+      },
+      "tools": [],
+      "top_logprobs": 0,
+      "top_p": 0.98,
+      "truncation": "disabled",
+      "usage": {
+        "input_tokens": 4220,
+        "input_tokens_details": {
+          "cache_write_tokens": 4217,
+          "cache_write_tokens_details": {
+            "ttl_12h_tokens": 0,
+            "ttl_30m_tokens": 4217
+          },
+          "cached_tokens": 0
+        },
+        "output_tokens": 7743,
+        "output_tokens_details": {
+          "reasoning_tokens": 6214
+        },
+        "total_tokens": 11963
+      },
+      "user": null
+    }
+  },
+  "reasoning_effort": "xhigh",
+  "refresh_plan": {
+    "candidate_domains": [
+      "market",
+      "finance",
+      "compute",
+      "data_center",
+      "power",
+      "economic_impact"
+    ],
+    "current_event_ids": [
+      "auto-2026-11-24-fc7f270ea514",
+      "auto-2026-11-30-516d024be861",
+      "auto-2026-11-29-c84b30ea7b4e",
+      "auto-2026-11-26-151c911e31dc",
+      "auto-2026-11-30-4acf7628994d",
+      "auto-2026-11-25-7156ae627968",
+      "auto-2026-11-24-6d40bf9a68f9",
+      "auto-2026-11-25-da830b31c552",
+      "auto-2026-11-25-d1c56439fbbf",
+      "auto-2026-11-27-ff5aabe8f93e",
+      "auto-2026-11-26-34005d7c42c6",
+      "auto-2026-11-26-f9be3d88f48d",
+      "auto-2026-11-25-25930e7068af",
+      "auto-2026-11-25-47bbae3063a4",
+      "auto-2026-11-23-cad309ce6845"
+    ],
+    "material_domains": [
+      "market",
+      "finance",
+      "power"
+    ],
+    "new_event_domains": [
+      "compute",
+      "data_center",
+      "economic_impact"
+    ],
+    "new_event_ids": [
+      "auto-2026-11-30-516d024be861",
+      "auto-2026-11-29-c84b30ea7b4e",
+      "auto-2026-11-30-4acf7628994d",
+      "auto-2026-11-27-ff5aabe8f93e"
+    ],
+    "reason": "material_findings+new_developments",
+    "refresh_needed": true
+  },
+  "saved_at": "2026-12-01T03:56:14.225413+00:00",
+  "service_version": "6.1.0",
+  "stage": "editorial_synthesis",
+  "stage_prompt_versions": {
+    "editorial_synthesis": "editorial-synthesis-reset-1.1"
+  },
+  "started_at": "2026-12-01T03:55:07.199638+00:00",
+  "status": "rejected_hard_validation",
+  "validation": {
+    "checked_passages": 15,
+    "diagnostics": [
+      {
+        "message": "Semicolon present; review for clause stacking.",
+        "reason": "semicolon",
+        "scope": "macro.paragraphs[2]",
+        "text": "The more immediate pressure appears in electricity demand. Total retail demand growth increased materially to 2.5%, and commercial demand is growing 4.1%. Retail price growth, by contrast, slowed materially to 3.5%. Net planned generation additions total 227.1 GW, but this is planned supply rather than delivered capacity. The proposed response is large; its timing remains the central execution issue."
+      }
+    ],
+    "hard_errors": [
+      "Passage contains numbers not present in its cited support.",
+      "Passage contains numbers not present in its cited support."
+    ],
+    "hard_failures": [
+      {
+        "label": "compute.headline",
+        "message": "Passage contains numbers not present in its cited support.",
+        "numeric_tokens": [
+          "80"
+        ],
+        "reason": "unsupported_numeric_tokens"
+      },
+      {
+        "label": "macro.paragraphs[0]",
+        "message": "Passage contains numbers not present in its cited support.",
+        "numeric_tokens": [
+          "80"
+        ],
+        "reason": "unsupported_numeric_tokens"
+      }
+    ],
+    "passed": false,
+    "publication_policy": "minimal_grounding_and_sanity_gate",
+    "validator_version": "5.1.0"
+  }
+}
