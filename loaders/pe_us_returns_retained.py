@@ -29,6 +29,7 @@ FIELDS = ('year', 'period_end', 'pe_5y_annualized_net_pct', 'pe_1y_net_pct',
           'sp500_5y_mpme_pct', 'russell2000_5y_mpme_pct', 'source_url', 'population')
 HOSTS = {'cambridgeassociates.com', 'www.cambridgeassociates.com'}
 POPULATION = 'Cambridge U.S. Private Equity Index: buyout and growth-equity pooled horizon net IRR'
+FIGURE_HEADING = re.compile(r'\bFigure\s*1\s+US\s+private\s+equity\s+and\s+venture\s+capital\s+index\s+returns\b', re.I)
 
 
 class ReturnSourceRejected(ValueError):
@@ -79,48 +80,87 @@ def _pdf_url(year: int) -> str:
 
 
 def extract_first_page(pdf: bytes) -> str:
+    """Read the report cover and locate the actual Figure 1 page.
+
+    The 2024 PDF has the table on page 2; 2025 has it on page 1. Keep the
+    existing function name for callers, but never assume a fixed page index.
+    """
     from pypdf import PdfReader
     reader = PdfReader(BytesIO(pdf), strict=True)
     if not reader.pages or len(reader.pages) > 30:
         raise ReturnSourceRejected('Unexpected Cambridge report length')
-    return reader.pages[0].extract_text(extraction_mode='layout') or ''
+    cover = None
+    figure_pages = []
+    for page_index, page in enumerate(reader.pages):
+        text = page.extract_text(extraction_mode='layout') or ''
+        text = re.sub(r'[\u00a0\u200b]', ' ', text)
+        if page_index == 0:
+            cover = text
+        if FIGURE_HEADING.search(text):
+            figure_pages.append((page_index, text))
+    if len(figure_pages) != 1:
+        raise ReturnSourceRejected('Figure 1 missing or ambiguous across report pages')
+    page_index, figure = figure_pages[0]
+    return figure if page_index == 0 else f'{cover}\n\f\n{figure}'
 
 
 def parse_report(text: str, *, year: int, source_url: str) -> dict:
-    """Parse only Figure 1, by its published heading and fixed annualized columns."""
+    """Parse only the verified Figure 1 PE cluster, with all eight horizons."""
     if not _allowed(source_url) or not source_url.lower().split('?')[0].endswith('.pdf'):
         raise ReturnSourceRejected('Unapproved PDF provenance')
     flat = re.sub(r'[\u00a0\u200b]', ' ', text)
-    if not re.search(r'US Private Equity\s*&\s*Venture|US Private Equity and Venture', flat, re.I):
+    if not re.search(r'US\s+(?:Private Equity\s*(?:&|and)\s*Venture|PE\s*/\s*VC\s+Benchmark Commentary)', flat, re.I):
         raise ReturnSourceRejected('Not a US PE/VC commentary')
-    if not re.search(rf'Calendar Year\s*{year}\b', flat, re.I):
+    if not re.search(rf'Calendar\s+Year\s*(?:[■▪•·|]\s*)?{year}\b', flat, re.I):
         raise ReturnSourceRejected('Wrong calendar-year report')
-    if not re.search(rf'Periods?\s+Ended\s+December\s+31,?\s*{year}', flat, re.I):
+    headings = list(FIGURE_HEADING.finditer(flat))
+    if len(headings) != 1:
+        raise ReturnSourceRejected('Missing or ambiguous benchmark return table')
+    figure = flat[headings[0].end():]
+    # Bind the period to the table, not a date mentioned elsewhere in the prose.
+    period = re.match(r'\s*Periods?\s+Ended\s+December\s+31,?\s*(\d{4})\b', figure, re.I)
+    if not period or int(period[1]) != year:
         raise ReturnSourceRejected('Wrong Figure 1 end date')
-    if not re.search(r'(?:Figure\s*1)\s+US\s+private\s+equity\s+and\s+venture', flat, re.I):
-        raise ReturnSourceRejected('Missing benchmark return table')
-    match_header = re.search(r'Index\s+6\s*[Mm]o\s+1\s*[Yy]r\s+3\s*[Yy]r\s+5\s*[Yy]r\s+10\s*[Yy]r', flat)
-    if not match_header:
+    header = re.search(r'\bIndex\s+6\s*Mo\s+1\s*Yr\s+3\s*Yr\s+5\s*Yr\s+10\s*Yr\s+15\s*Yr\s+20\s*Yr\s+25\s*Yr\b', figure[period.end():], re.I)
+    if not header:
         raise ReturnSourceRejected('Horizon column order changed')
-    # First benchmark cluster only. The figure repeats equity comparators for VC;
-    # searching outside its first four rows would silently select the wrong sample.
-    table = flat[match_header.end():]
-    result = {}
+    table = figure[period.end() + header.end():]
+    # Keep each layout-extracted table row independent. A sidebar on the
+    # same line is allowed; whitespace must never span adjacent rows.
     names = {
-        'pe': r'CA\s+US\s+Private\s+Equity\s*\*?',
-        'russell': r'Russell\s+2000\s*[^\n]*?mPME',
-        'sp500': r'S\s*&\s*P\s*500\s*mPME',
+        'pe': r'CA[ \t]+US[ \t]+Private[ \t]+Equity[ \t]*\*?',
+        'russell': r'Russell[ \t]+2000[ \t]*®?[ \t]*mPME',
+        'sp500': r'S[ \t]*&[ \t]*P[ \t]*500[ \t]*mPME',
+        'vc': r'CA[ \t]+US[ \t]+Venture[ \t]+Capital',
     }
-    number = r'[-+]?\d+(?:\.\d+)?'
-    # Strict row boundary: each benchmark must provide exactly eight horizons.
-    for key, pattern in names.items():
-        found = re.search(rf'(?m)^\s*{pattern}\s+((?:{number}\s+){{7}}{number})\s*$', table, re.I)
-        if not found:
-            raise ReturnSourceRejected(f'Figure 1 missing or ambiguous {key} return row')
-        nums = [float(x) for x in re.findall(number, found[1])]
-        if len(nums) != 8 or any(abs(x) > 150 for x in nums):
-            raise ReturnSourceRejected('Implausible annualized return')
-        result[key] = (nums[1], nums[3])  # 1-year, 5-year (annualized)
+    number = r'[-+−]?\d+(?:\.\d+)?'
+    row_patterns = {key: re.compile(
+        rf'(?:^[ \t]*|[ \t]{{2,}}){label}[ \t]+((?:{number}[ \t]+){{7}}{number})[ \t]*$', re.I)
+        for key, label in names.items()}
+    result = {}
+    observed_order = []
+    vc_found = False
+    for line in table.splitlines():
+        for key, pattern in row_patterns.items():
+            found = pattern.search(line)
+            if not found:
+                continue
+            if key == 'vc':
+                vc_found = True
+                break
+            if key in result:
+                raise ReturnSourceRejected(f'Figure 1 duplicate {key} return row')
+            nums = [float(x.replace('−', '-')) for x in re.findall(number, found[1])]
+            if len(nums) != 8 or any(abs(x) > 150 for x in nums):
+                raise ReturnSourceRejected('Implausible annualized return')
+            result[key] = (nums[1], nums[3])
+            observed_order.append(key)
+        if vc_found:
+            break
+    if not vc_found:
+        raise ReturnSourceRejected('Figure 1 missing venture-capital cluster boundary')
+    if observed_order != ['pe', 'russell', 'sp500']:
+        raise ReturnSourceRejected(f'Figure 1 missing, duplicate or misordered PE rows: {observed_order}')
     return {'year': year, 'period_end': f'{year}-12-31',
             'pe_5y_annualized_net_pct': result['pe'][1],
             'pe_1y_net_pct': result['pe'][0],

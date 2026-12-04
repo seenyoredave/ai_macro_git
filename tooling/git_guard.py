@@ -9,7 +9,6 @@ import subprocess
 import sys
 
 from tooling.repository_policy import (
-    OWNER_PROTECTED_PATHS,
     is_owner_protected_path,
     normalize_repository_path,
 )
@@ -127,7 +126,7 @@ def ensure_index_preserves_repository_state(root: Path) -> None:
     if len(protected) > 12:
         detail += f"\n  +{len(protected) - 12} more"
     raise GuardError(
-        "The staged commit contains repository-owned retained state under `data/` or `archive/`. "
+        "The staged commit contains repository-owned research or editorial state. "
         "Those paths may exist or change locally, but owner commits may not publish them upstream."
         + (f"\n  {detail}" if detail else "")
     )
@@ -136,18 +135,15 @@ def ensure_index_preserves_repository_state(root: Path) -> None:
 def safe_stage(root: Path) -> tuple[list[str], list[str], list[str]]:
     _require_main(root)
 
-    # Stage the working tree first, then remove only paths that the repository
-    # policy classifies as retained state.  This is deliberately policy-driven
-    # instead of excluding whole directories: archive/ contains both retained
-    # CSV state and normal Python source such as archive_reader.py.
+    # Stage owner changes, excluding retained data and editorial artifacts.
     existing = protected_index_paths(root)
     if existing:
-        _run(["git", "reset", "--quiet", "HEAD", "--", *existing], cwd=root, check=True)
+        _run(["git", "--literal-pathspecs", "reset", "--quiet", "HEAD", "--", *existing], cwd=root, check=True)
 
     _run(["git", "add", "-A", "--", "."], cwd=root, check=True)
     newly_protected = protected_index_paths(root)
     if newly_protected:
-        _run(["git", "reset", "--quiet", "HEAD", "--", *newly_protected], cwd=root, check=True)
+        _run(["git", "--literal-pathspecs", "reset", "--quiet", "HEAD", "--", *newly_protected], cwd=root, check=True)
 
     ensure_index_preserves_repository_state(root)
     staged = _cached_paths(root)
@@ -206,9 +202,8 @@ def ensure_outgoing_history_preserves_repository_state(
 
     detail = "\n  ".join(examples)
     raise GuardError(
-        "Outgoing owner commit history touches repository-owned retained state under "
-        "`data/` or `archive/`. The push is blocked. Local working copies of those "
-        "directories must not be published upstream by owner commits."
+        "Outgoing owner commit history touches repository-owned research or editorial state. "
+        "The push is blocked. Local retained state must not be published upstream by owner commits."
         + (f"\n  {detail}" if detail else "")
     )
 
@@ -238,6 +233,12 @@ def rebase_from_remote(
         raise GuardError("Commit or otherwise resolve owner-publishable working changes before rebasing." + (f"\n  {detail}" if detail else ""))
 
     remote_ref = f"{remote}/{branch}"
+    # Unstage any manually staged retained files before classifying local-only files.
+    protected = protected_index_paths(root)
+    if protected:
+        _run(["git", "--literal-pathspecs", "reset", "--quiet", "HEAD", "--", *protected], cwd=root, check=True)
+    # Preserve unique local-only artifacts; replace only colliding paths with
+    # the authoritative remote copy. Never include these paths in owner commits.
     replaced_untracked: list[str] = []
     for relative in _untracked_paths(root):
         if not is_owner_protected_path(relative) or not _remote_has_path(root, remote_ref, relative):
@@ -247,11 +248,16 @@ def rebase_from_remote(
             path.unlink(missing_ok=True)
             replaced_untracked.append(relative)
 
-    _run(
-        ["git", "restore", "--source=HEAD", "--staged", "--worktree", "--", *OWNER_PROTECTED_PATHS],
-        cwd=root,
-        check=True,
-    )
+    # Restore only dirty protected tracked paths. Avoid touching archive Python
+    # source or requiring that every protected directory already exists.
+    tracked_dirty = sorted({path for path in _cached_paths(root) + _unstaged_paths(root)
+                            if is_owner_protected_path(path)})
+    if tracked_dirty:
+        _run(
+            ["git", "--literal-pathspecs", "restore", "--source=HEAD", "--staged", "--worktree", "--", *tracked_dirty],
+            cwd=root,
+            check=True,
+        )
 
     rebase = _run(["git", "rebase", remote_ref], cwd=root)
     if rebase.returncode != 0:
@@ -295,8 +301,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
 
-    sub.add_parser("stage", help="Stage owner-publishable changes while leaving data/archive unstaged.")
-    sub.add_parser("pre-commit", help="Reject staged data/archive changes.")
+    sub.add_parser("stage", help="Stage owner-publishable changes while leaving repository-maintained state unstaged.")
+    sub.add_parser("pre-commit", help="Reject staged repository-maintained state changes.")
 
     rebase = sub.add_parser("rebase", help="Refresh repository-owned state and rebase owner commits onto the remote branch.")
     rebase.add_argument("--remote", default=DEFAULT_REMOTE)
@@ -316,9 +322,9 @@ def main(argv: list[str] | None = None) -> int:
             staged, protected_local, removed_from_index = safe_stage(root)
             print(f"Staged owner-publishable paths: {len(staged)}")
             if removed_from_index:
-                print(f"Removed data/archive paths from the index: {len(removed_from_index)}")
+                print(f"Removed repository-maintained paths from the index: {len(removed_from_index)}")
             if protected_local:
-                print(f"Local data/archive paths left unstaged: {len(protected_local)}")
+                print(f"Local repository-maintained paths left unstaged: {len(protected_local)}")
                 for relative in protected_local[:12]:
                     print(f"  {relative}")
                 if len(protected_local) > 12:
@@ -341,7 +347,7 @@ def main(argv: list[str] | None = None) -> int:
             print("Installed AI Macro Git guards: " + ", ".join(str(path) for path in hooks))
             return 0
         if args.command == "status":
-            active = automation_lock_active(root)
+            active = automation_lock_active(root, remote=DEFAULT_REMOTE)
             print("active" if active else "inactive")
             return 0
     except GuardError as exc:

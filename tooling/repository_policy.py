@@ -1,10 +1,12 @@
 from __future__ import annotations
 
-# Owner commits may change Python source inside archive/, but retained archive
-# state must remain automation-owned. data/ remains fully automation-owned.
+# The remote is authoritative for retained research and editorial state.
+# archive/ also contains Python application source, which owners may publish.
 OWNER_PROTECTED_PATHS = (
     "data/",
     "archive/",
+    "openai_artifacts/",
+    "automation_artifacts/",
 )
 
 AUTOMATION_PUBLICATION_PATHS = (
@@ -34,19 +36,11 @@ def _matches(relative: str, rule: str) -> bool:
 
 
 def is_owner_protected_path(relative: str) -> bool:
-    """Return whether owner commits must leave this retained-state path alone.
-
-    archive/ is mixed-purpose: CSVs and other retained artifacts are automation
-    state, while Python modules are normal application source.  Treating the
-    whole directory as protected made the standard git-guard workflow silently
-    omit source changes such as archive/archive_reader.py.
-    """
+    """Return whether owner commits must leave repository-maintained state alone."""
     normalized = normalize_repository_path(relative)
-    if normalized.startswith("data/"):
-        return True
-    if normalized.startswith("archive/"):
-        return not normalized.endswith(".py")
-    return False
+    if normalized.startswith("archive/") and normalized.endswith(".py"):
+        return False
+    return any(_matches(normalized, rule) for rule in OWNER_PROTECTED_PATHS)
 
 
 def is_automation_publication_path(relative: str) -> bool:
