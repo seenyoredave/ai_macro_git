@@ -1,12 +1,25 @@
 """Market-universe configuration.
 
-The v5.17 universe contains 204 companies across 15 exclusive sectors.
+The active universe contains 203 companies across 15 exclusive sectors.
+ROKU ceased public trading after its acquisition by Fox; historical archives
+retain the original 204-company observations. No replacement is introduced.
 Ticker ownership is exclusive: a symbol may occur in exactly one basket.
 """
 
-UNIVERSE_VERSION = '204x15-v1'
+UNIVERSE_VERSION = '203x15-v2'
 EXPECTED_SECTOR_COUNT = 15
-EXPECTED_TICKER_COUNT = 204
+EXPECTED_TICKER_COUNT = 203
+
+RETIRED_TICKERS = {
+    "ROKU": {
+        "sector": "CONSUMER_AI",
+        "ai_exposure_score": 4,
+        "event_date": "2026-11-06",
+        "trading_halt_date": "2026-11-09",
+        "reason": "Fox acquisition completed; removal from Nasdaq requested in the November 6 8-K",
+        "source_url": "https://www.sec.gov/Archives/edgar/data/1428439/000119312526451874/d181620d8k.htm",
+    },
+}
 
 SECTOR_CONFIG = {'COMPUTE': {'basket': ['NVDA',
                         'AMD',
@@ -320,7 +333,6 @@ SECTOR_CONFIG = {'COMPUTE': {'basket': ['NVDA',
                             'RDDT',
                             'RBLX',
                             'NFLX',
-                            'ROKU',
                             'APP',
                             'SHOP',
                             'ABNB'],
@@ -332,7 +344,6 @@ SECTOR_CONFIG = {'COMPUTE': {'basket': ['NVDA',
                                        'RDDT': 4,
                                        'RBLX': 5,
                                        'NFLX': 4,
-                                       'ROKU': 4,
                                        'APP': 4,
                                        'SHOP': 4,
                                        'ABNB': 4}},
