@@ -7,7 +7,7 @@ from pathlib import Path
 import pandas as pd
 
 from config.deployment import automation_mode, current_context_paths, developer_mode, repository_writes_enabled
-from helpers.atomic_io import atomic_write_json, synchronized_path
+from helpers.atomic_io import synchronized_path
 from loaders.current_context_discovery import DISCOVERY_VERSION, refresh_current_context
 from loaders.current_context_loader import load_current_context
 
@@ -146,7 +146,15 @@ def refresh_current_context_once_daily(*, as_of=None, force: bool = False) -> di
     paths["base"].mkdir(parents=True, exist_ok=True)
     with synchronized_path(paths["daily_lock"]):
         manifest = _read_manifest(paths["manifest"])
-        if not force and manifest.get("as_of") == expected_date:
+        current_success = (
+            manifest.get("as_of") == expected_date
+            and manifest.get("discovery_version") == DISCOVERY_VERSION
+            and bool(manifest.get("snapshot_id"))
+            and not manifest.get("refresh_required")
+            and not any(row.get("error") or row.get("status") == "error"
+                        for row in (manifest.get("fetch_status") or []) if isinstance(row, dict))
+        )
+        if not force and current_success:
             return _decorate_manifest(manifest, refresh_status="already_current", registry_path=paths["registry"])
 
         try:
@@ -159,16 +167,17 @@ def refresh_current_context_once_daily(*, as_of=None, force: bool = False) -> di
             )
             return _decorate_manifest(manifest, refresh_status="refreshed", registry_path=paths["registry"])
         except Exception as exc:
-            failure = {
-                "as_of": expected_date,
-                "refresh_status": "failed_retained_fallback",
+            # Do not replace the last good transaction with a failure record.
+            # Return the attempt diagnostic to the refresh graph instead. The
+            # retained manifest must retain its genuine observation/retrieval
+            # dates, snapshot identity, audit and selection provenance.
+            failure = _decorate_manifest(manifest, refresh_status="failed_retained_fallback", registry_path=paths["registry"])
+            failure.update({
+                "source_mode": "failed_retained_fallback" if manifest else "failed",
+                "attempted_as_of": expected_date,
                 "error": f"{type(exc).__name__}: {exc}",
-                "registry_path": str(paths["registry"]),
-            }
-            persisted_failure = dict(failure)
-            persisted_failure["registry_path"] = paths["registry"].name
-            with synchronized_path(paths["manifest"].parent / ".current_context_refresh"):
-                atomic_write_json(persisted_failure, paths["manifest"], lock=False)
+                "refresh_required": True,
+            })
             return failure
 
 

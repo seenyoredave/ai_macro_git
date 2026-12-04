@@ -10,7 +10,9 @@ than an opaque "latest headline" call at render time.
 from __future__ import annotations
 
 from collections import Counter
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import Future, ThreadPoolExecutor, as_completed
+from contextvars import ContextVar, copy_context
+from threading import Lock
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from difflib import SequenceMatcher
@@ -72,7 +74,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_AUDIT_PATH = ROOT / "data" / "current_context_candidate_audit.csv"
 DEFAULT_MANIFEST_PATH = ROOT / "data" / "current_context_refresh_manifest.json"
 DEFAULT_RETROSPECTIVE_REGISTRY_PATH = ROOT / "audit" / "current_context_retrospective" / "retired_unproven_registry_rows_v730.csv"
-DISCOVERY_VERSION = "3.10"
+DISCOVERY_VERSION = "3.11"
 
 # Free second-layer sources are lead generators only.  The adapter harvests
 # outbound evidence links and discards the intermediary prose for selection.
@@ -165,7 +167,42 @@ def _feed_shape(payload: bytes, *, atom_ok: bool = True) -> tuple[int, str]:
     return 0, "Response is not a supported RSS or Atom feed"
 
 
+class _RunFeedCache:
+    """Single-flight transport scoped to one refresh, never a persistent cache."""
+    def __init__(self):
+        self.lock = Lock()
+        self.pending: dict[str, Future] = {}
+        self.requests = 0
+        self.reuses = 0
+
+    def get(self, url: str) -> tuple[bytes, str]:
+        with self.lock:
+            future = self.pending.get(url)
+            owner = future is None
+            if owner:
+                future = Future()
+                self.pending[url] = future
+                self.requests += 1
+            else:
+                self.reuses += 1
+        if owner:
+            try:
+                future.set_result(_fetch_bytes_uncached(url))
+            except BaseException as exc:
+                future.set_exception(exc)
+                raise
+        return future.result()
+
+
+_RUN_FEEDS: ContextVar[_RunFeedCache | None] = ContextVar("current_context_run_feeds", default=None)
+
+
 def _fetch_bytes(url: str) -> tuple[bytes, str]:
+    cache = _RUN_FEEDS.get()
+    return cache.get(url) if cache is not None else _fetch_bytes_uncached(url)
+
+
+def _fetch_bytes_uncached(url: str) -> tuple[bytes, str]:
     request = Request(url, headers={"User-Agent": NEWS_USER_AGENT,
                                     "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml, */*;q=0.1"})
     try:
@@ -2209,6 +2246,16 @@ def _portable_manifest_path(path: Path) -> str:
 
 
 def refresh_current_context(*, as_of=None, audit_path=DEFAULT_AUDIT_PATH, manifest_path=DEFAULT_MANIFEST_PATH, registry_path=DEFAULT_EVENT_PATH, merge_registry=True) -> dict:
+    cache = _RunFeedCache()
+    token = _RUN_FEEDS.set(cache)
+    try:
+        return _refresh_current_context(as_of=as_of, audit_path=audit_path, manifest_path=manifest_path,
+                                        registry_path=registry_path, merge_registry=merge_registry)
+    finally:
+        _RUN_FEEDS.reset(token)
+
+
+def _refresh_current_context(*, as_of, audit_path, manifest_path, registry_path, merge_registry) -> dict:
     current = pd.Timestamp(as_of or pd.Timestamp.now()).normalize()
     retrieved_at = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
     audit_path = Path(audit_path)
@@ -2244,11 +2291,11 @@ def refresh_current_context(*, as_of=None, audit_path=DEFAULT_AUDIT_PATH, manife
 
     with ThreadPoolExecutor(max_workers=min(8, len(DOMAIN_KEYS) + 2)) as executor:
         futures = {
-            executor.submit(discover_domain, domain, as_of=current, ground_candidates=False): domain
+            executor.submit(copy_context().run, discover_domain, domain, as_of=current, ground_candidates=False): domain
             for domain in DOMAIN_KEYS
         }
-        global_future = executor.submit(discover_global, as_of=current, ground_candidates=False)
-        approved_source_future = executor.submit(discover_approved_sources, as_of=current, ground_candidates=False)
+        global_future = executor.submit(copy_context().run, discover_global, as_of=current, ground_candidates=False)
+        approved_source_future = executor.submit(copy_context().run, discover_approved_sources, as_of=current, ground_candidates=False)
         for future in as_completed(futures):
             domain = futures[future]
             try:
@@ -2278,9 +2325,6 @@ def refresh_current_context(*, as_of=None, audit_path=DEFAULT_AUDIT_PATH, manife
                 "discovery_pipeline",
                 " || ".join(GLOBAL_CONTEXT_QUERIES),
                 CURRENT_CONTEXT_HARD_WINDOW_DAYS,
-    CURRENT_CONTEXT_TARGET_RESULTS_MIN,
-    CURRENT_CONTEXT_TARGET_RESULTS_MAX,
-    CURRENT_CONTEXT_DOMAIN_SOFT_CAP,
                 "error",
                 0,
                 f"{type(exc).__name__}: {exc}",
@@ -2299,9 +2343,6 @@ def refresh_current_context(*, as_of=None, audit_path=DEFAULT_AUDIT_PATH, manife
                 "discovery_pipeline",
                 " || ".join(query for _, query in APPROVED_SOURCE_SWEEP_QUERIES),
                 CURRENT_CONTEXT_HARD_WINDOW_DAYS,
-    CURRENT_CONTEXT_TARGET_RESULTS_MIN,
-    CURRENT_CONTEXT_TARGET_RESULTS_MAX,
-    CURRENT_CONTEXT_DOMAIN_SOFT_CAP,
                 "error",
                 0,
                 f"{type(exc).__name__}: {exc}",
@@ -2310,6 +2351,12 @@ def refresh_current_context(*, as_of=None, audit_path=DEFAULT_AUDIT_PATH, manife
             nominated_by_domain[domain].extend(approved_by_domain.get(domain, []) or [])
         audit_rows.extend(approved_audit)
         fetch_statuses.extend(approved_statuses)
+
+    # A total discovery outage is not an empty but successful news day. Leave
+    # the previous transaction intact and let the daily wrapper report failure.
+    if fetch_statuses and all(status.status == "error" for status in fetch_statuses):
+        first = next((status.error for status in fetch_statuses if status.error), "no usable feeds")
+        raise RuntimeError(f"All {len(fetch_statuses)} discovery attempts failed: {first}")
 
     # Discovery lanes nominate events; grounding happens once per unique event
     # after those lanes have been merged.  This prevents three articles about
@@ -2547,6 +2594,7 @@ def refresh_current_context(*, as_of=None, audit_path=DEFAULT_AUDIT_PATH, manife
         "providers": ["approved_source_sweep", "google_news_rss", "global_ai_discovery", "primary_feed", "tier2_outbound"],
         "domains": list(DOMAIN_KEYS),
         "fetch_status": [asdict(status) for status in fetch_statuses],
+        "feed_transport": {"requests": _RUN_FEEDS.get().requests, "reused": _RUN_FEEDS.get().reuses},
         "candidate_count": len(audit_rows),
         "qualified_count": int(fresh_reader_qualified_count),
         "continuity": {
