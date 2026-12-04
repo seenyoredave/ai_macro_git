@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from io import BytesIO
 from pathlib import Path
 
 import numpy as np
@@ -11,7 +10,7 @@ import streamlit as st
 from config.debug_config import debug_print
 from config.deployment import repository_writes_enabled
 from helpers.atomic_io import atomic_write_csv, synchronized_path
-from loaders.census import clean_header as _clean_header, parse_census_month as _parse_census_month
+from loaders.census import parse_construction_workbook, merge_construction_history
 from config.market_clock import market_date
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -23,46 +22,9 @@ CENSUS_PRIVATE_SA_URL = (
 )
 
 def parse_private_construction_workbook(content: bytes) -> pd.DataFrame:
-    raw = pd.read_excel(
-        BytesIO(content),
-        sheet_name="Private SA",
-        header=3,
-        engine="openpyxl",
-    )
-
-    raw.columns = [_clean_header(col) for col in raw.columns]
-
-    required = ["Date", "Data center", "Nonresidential"]
-    missing = [col for col in required if col not in raw.columns]
-
-    if missing:
-        raise ValueError(
-            "Census construction workbook contract changed; "
-            f"missing columns: {missing}"
-        )
-
-    out = raw[required].copy()
-    out["Observation Date"] = out["Date"].map(_parse_census_month)
-    out["Data Center Construction"] = pd.to_numeric(
-        out["Data center"], errors="coerce"
-    )
-    out["Private Nonresidential Construction"] = pd.to_numeric(
-        out["Nonresidential"], errors="coerce"
-    )
-
-    out = out.dropna(
-        subset=["Observation Date", "Data Center Construction"]
-    ).sort_values("Observation Date")
-
-    out = out.drop_duplicates(subset=["Observation Date"], keep="last")
-
-    return out[
-        [
-            "Observation Date",
-            "Data Center Construction",
-            "Private Nonresidential Construction",
-        ]
-    ].reset_index(drop=True)
+    series = {"Data center": "Data Center Construction", "Nonresidential": "Private Nonresidential Construction"}
+    parsed = parse_construction_workbook(content, sheet="Private SA", series=series)
+    return parsed.dropna(subset=["Data Center Construction"])[["Observation Date", *series.values()]].reset_index(drop=True)
 
 def _persist_construction_history(df: pd.DataFrame) -> None:
     if not repository_writes_enabled() or df is None or df.empty:
@@ -204,7 +166,11 @@ def load_data_center_construction(
     try:
         response = requests.get(CENSUS_PRIVATE_SA_URL, timeout=30)
         response.raise_for_status()
-        parsed = parse_private_construction_workbook(response.content)
+        parsed = merge_construction_history(
+            local if local is not None else pd.DataFrame(),
+            parse_private_construction_workbook(response.content),
+            columns=["Data Center Construction", "Private Nonresidential Construction"],
+        )
         _persist_construction_history(parsed)
         if not parsed.empty:
             _record_construction_availability(parsed.iloc[-1]["Observation Date"])

@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from datetime import date
 from hashlib import sha256
-from io import BytesIO
 import json
 from pathlib import Path
 
@@ -14,7 +13,7 @@ import streamlit as st
 from config.deployment import repository_writes_enabled
 from helpers.atomic_io import atomic_write_bundle, atomic_write_csv
 from config.debug_config import debug_print
-from loaders.census import clean_header as _clean_header, parse_census_month as _parse_census_month
+from loaders.census import parse_construction_workbook, merge_construction_history
 from analytics.spatial_context import infrastructure_attribution
 from loaders.compute_manufacturing_loader import load_compute_manufacturing_data
 from loaders.data_center_inventory_loader import load_data_center_inventory
@@ -57,26 +56,13 @@ PUBLIC_SERIES = {
 }
 
 
-def _parse_construction_workbook(content: bytes, *, sheet: str, series: dict[str, str]) -> pd.DataFrame:
-    raw = pd.read_excel(BytesIO(content), sheet_name=sheet, header=3, engine="openpyxl")
-    raw.columns = [_clean_header(column) for column in raw.columns]
-    required = ["Date", *series]
-    missing = [column for column in required if column not in raw.columns]
-    if missing:
-        raise ValueError(f"Census construction contract changed; missing columns: {missing}")
-    output = raw[required].copy().rename(columns=series)
-    output["Observation Date"] = output.pop("Date").map(_parse_census_month)
-    for column in series.values():
-        output[column] = pd.to_numeric(output[column], errors="coerce")
-    return output.dropna(subset=["Observation Date"]).sort_values("Observation Date", kind="stable").drop_duplicates("Observation Date", keep="last").reset_index(drop=True)
-
 
 def parse_private_infrastructure_workbook(content: bytes) -> pd.DataFrame:
-    return _parse_construction_workbook(content, sheet="Private SA", series=PRIVATE_SERIES)
+    return parse_construction_workbook(content, sheet="Private SA", series=PRIVATE_SERIES)
 
 
 def parse_public_infrastructure_workbook(content: bytes) -> pd.DataFrame:
-    return _parse_construction_workbook(content, sheet="Public SA", series=PUBLIC_SERIES)
+    return parse_construction_workbook(content, sheet="Public SA", series=PUBLIC_SERIES)
 
 
 def _normalize_construction_history(frame: pd.DataFrame | None) -> pd.DataFrame:
@@ -210,7 +196,11 @@ def _load_local_locations() -> pd.DataFrame:
 def _load_live_construction() -> pd.DataFrame:
     private_response = requests.get(CENSUS_PRIVATE_SA_URL, timeout=30); private_response.raise_for_status()
     public_response = requests.get(CENSUS_PUBLIC_SA_URL, timeout=30); public_response.raise_for_status()
-    return _normalize_construction_history(parse_private_infrastructure_workbook(private_response.content).merge(parse_public_infrastructure_workbook(public_response.content), on="Observation Date", how="outer"))
+    private = parse_private_infrastructure_workbook(private_response.content)
+    public = parse_public_infrastructure_workbook(public_response.content)
+    if private["Observation Date"].max() != public["Observation Date"].max():
+        raise ValueError("Census private and public construction release months differ")
+    return _normalize_construction_history(private.merge(public, on="Observation Date", how="outer", validate="one_to_one"))
 
 
 def _load_live_locations() -> pd.DataFrame:
@@ -239,9 +229,11 @@ def load_infrastructure_data(
     construction = _load_local_construction_history(); construction_source = "Census Retained History"
     if construction_refresh:
         try:
-            refreshed = _load_live_construction()
-            if not refreshed.empty:
-                construction = refreshed; _persist_construction_bundle(construction); construction_source = "Census Live Refresh"; refreshed_datasets.append("construction")
+            refreshed = merge_construction_history(construction, _load_live_construction(), columns=[*PRIVATE_SERIES.values(), *PUBLIC_SERIES.values()])
+            _persist_construction_bundle(refreshed)
+            construction = refreshed
+            construction_source = "Census Live Refresh"
+            refreshed_datasets.append("construction")
         except Exception as exc:
             debug_print(f"Infrastructure construction refresh failed -> {exc}"); refresh_errors["construction"] = f"{type(exc).__name__}: {exc}"
 
