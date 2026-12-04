@@ -6,6 +6,7 @@ import pandas as pd
 import streamlit as st
 
 from loaders.data_center_registry import campus_display_labels, campus_display_names
+from water.eia_thermoelectric import active_eia_summary
 
 from analytics.water_campus import campus_water_dossier, county_water_exposure_profile
 from analytics.water_competition import current_top_withdrawal_profile
@@ -601,14 +602,14 @@ def _national_claim_stats(context: dict):
 
 
 def _thermoelectric_stats(context: dict):
-    eia = ((context["water"].get("summary", {}) or {}).get("eia_2024_thermoelectric", {}) or {})
+    eia = active_eia_summary(context["water"].get("summary", {}) or {})
     if not eia:
         return []
     return [
-        ("Reported withdrawal", fmt_number(eia.get("withdrawal_bgal_day"), 2, suffix=" Bgal/day"), "EIA · 2024 observation"),
-        ("Reported consumption", fmt_number(eia.get("consumption_bgal_day"), 2, suffix=" Bgal/day"), "EIA · 2024 observation"),
-        ("Withdrawal coverage", f"{int(eia.get('plants_with_withdrawal', 0) or 0):,} / {int(eia.get('plants', 0) or 0):,}", "EIA · 2024 observation"),
-        ("Consumption coverage", f"{int(eia.get('plants_with_consumption', 0) or 0):,} / {int(eia.get('plants', 0) or 0):,}", "EIA · 2024 observation"),
+        ("Reported withdrawal", fmt_number(eia.get("withdrawal_bgal_day"), 2, suffix=" Bgal/day"), f"EIA · {eia['year']} observation"),
+        ("Reported consumption", fmt_number(eia.get("consumption_bgal_day"), 2, suffix=" Bgal/day"), f"EIA · {eia['year']} observation"),
+        ("Withdrawal coverage", f"{int(eia.get('plants_with_withdrawal', 0) or 0):,} / {int(eia.get('plants', 0) or 0):,}", f"EIA · {eia['year']} observation"),
+        ("Consumption coverage", f"{int(eia.get('plants_with_consumption', 0) or 0):,} / {int(eia.get('plants', 0) or 0):,}", f"EIA · {eia['year']} observation"),
     ]
 
 
@@ -649,7 +650,7 @@ def _render_system_context_workbench(context: dict, infrastructure_data: dict) -
                 label_visibility="collapsed",
                 key="water-thermoelectric-metric",
             )
-            render_panel_heading(f"Thermoelectric {metric.lower()} by cooling group", "EIA · 2024 observation")
+            render_panel_heading(f"Thermoelectric {metric.lower()} by cooling group", f"EIA · {active_eia_summary(water.get('summary', {}) or {})['year']} observation")
             render_statline(thermo_stats, key_prefix="water-context-thermoelectric")
             figure = thermoelectric_water_groups(water.get("eia_groups"), metric=metric, height=430)
             chart_key = "water-thermoelectric-groups"

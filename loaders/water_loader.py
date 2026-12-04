@@ -8,6 +8,7 @@ import streamlit as st
 
 from config.debug_config import debug_print
 from water.sources import load_source_manifest
+from water.eia_thermoelectric import active_eia_summary
 from water.refresh import refresh_water_sources
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,8 +24,6 @@ RETAINED_WATER_FILES = (
     DERIVED / "usgs_2015_state_category_summary.csv",
     DERIVED / "usgs_2015_county_summary.csv.gz",
     DERIVED / "usgs_2015_reconciliation.csv.gz",
-    DERIVED / "eia_2024_thermoelectric_plant_summary.csv.gz",
-    DERIVED / "eia_2024_thermoelectric_group_summary.csv",
     DERIVED / "usdm_state_drought_snapshot.csv",
     DERIVED / "usdm_county_drought_snapshot.csv.gz",
     DERIVED / "epa_pws_facility_matches.csv.gz",
@@ -34,7 +33,7 @@ RETAINED_WATER_FILES = (
 def retained_water_fingerprint() -> tuple[tuple[str, int, int], ...]:
     """Return a cheap cache key for the retained Water bundle on disk."""
     rows: list[tuple[str, int, int]] = []
-    for path in RETAINED_WATER_FILES:
+    for path in (*RETAINED_WATER_FILES, *sorted(DERIVED.glob("eia_*_thermoelectric_*summary.csv*"))):
         try:
             label = str(path.relative_to(ROOT))
         except ValueError:
@@ -75,6 +74,7 @@ def _load_water_utilization_data_cached(
         debug_print(f"Water ledger summary load failed -> {exc}")
         summary = {}
 
+    eia_year = active_eia_summary(summary).get("year")
     manifest = load_source_manifest(WATER_ROOT / "source_manifest.csv", project_root=ROOT)
     active = (
         manifest.loc[manifest.get("ingestion_status", "").eq("active")].copy()
@@ -106,8 +106,8 @@ def _load_water_utilization_data_cached(
         "usgs_state_categories": _read_csv("usgs_2015_state_category_summary.csv"),
         "usgs_counties": _read_csv("usgs_2015_county_summary.csv.gz", dtype={"FIPS": str}),
         "usgs_reconciliation": _read_csv("usgs_2015_reconciliation.csv.gz"),
-        "eia_plants": _read_csv("eia_2024_thermoelectric_plant_summary.csv.gz"),
-        "eia_groups": _read_csv("eia_2024_thermoelectric_group_summary.csv"),
+        "eia_plants": _read_csv(f"eia_{eia_year}_thermoelectric_plant_summary.csv.gz") if eia_year else pd.DataFrame(),
+        "eia_groups": _read_csv(f"eia_{eia_year}_thermoelectric_group_summary.csv") if eia_year else pd.DataFrame(),
         # Legacy state snapshot remains available for compatibility and as a
         # fallback when current county statistics cannot be resolved.
         "usdm_state_drought": _read_csv("usdm_state_drought_snapshot.csv"),

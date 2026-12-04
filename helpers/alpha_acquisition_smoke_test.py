@@ -1,4 +1,4 @@
-"""Offline regression tests for the three alpha acquisition repairs.
+"""Offline regression tests for acquisition repairs.
 
 All remote responses here are deliberately synthetic fixtures. These tests do
 not contact a provider, touch retained production files or establish live
@@ -78,14 +78,13 @@ class AcquisitionTests(TestCase):
     def test_pulse_visible_summary_with_nested_tags(self):
         html = """<html><main><p>There are <strong>173</strong> active Internet Exchange Points (IXPs), with a combined total of <span>2,901</span> members as of November 2025.</p>
         <p>IXPs are present in <b>41</b> of the <b>76</b> population centers over 300,000.</p>
-        <p>The proportion of <strong>19,101</strong> active networks that can exchange traffic through IXPs.</p><strong>66</strong><span>%</span><p>of networks are either members of IXPs themselves.</p>
-        <strong>95%</strong><p>of the 1000 most-visited websites can be accessed through an in-country cache.</p>
-        <dt>Internet Resilience Score</dt><dd><strong>73</strong> / 100</dd></main></html>"""
-        row = connectivity._parse_pulse_summary(html).iloc[0]
-        self.assertEqual([row[k] for k in connectivity.REQUIRED_NATIONAL_FIELDS], [173, 2901, 41, 76, 66, 95, 19101, 73])
+        <strong>95%</strong><p>of the 1000 most-visited websites can be accessed through an in-country cache.</p></main></html>"""
+        row = connectivity._pulse_page_fields(html)
+        self.assertEqual([row[k] for k in ("Population Centers With IXP", "Population Centers Over 300k", "Locally Cached Top Sites Percent")], [41, 76, 95])
         self.assertEqual(row["Source Period"], "November 2025")
-        partial = connectivity._parse_pulse_summary(html.replace("Internet Resilience Score", "Unrelated Score")).iloc[0]
-        self.assertTrue(pd.isna(partial["Internet Resilience Score"]))
+        self.assertNotIn("Internet Resilience Score", row)
+        partial = connectivity._pulse_page_fields(html.replace("1000 most-visited websites", "unrelated websites"))
+        self.assertTrue(pd.isna(partial["Locally Cached Top Sites Percent"]))
 
     def test_alphabet_primary_alternative_contracts(self):
         blog = "https://blog.google/company-news/inside-google/message-ceo/alphabet-earnings-q3-2025/"
@@ -144,7 +143,7 @@ class AcquisitionTests(TestCase):
         def read(path):
             return retained.copy() if path == connectivity.NATIONAL_PATH else pd.DataFrame()
         loader = getattr(connectivity.load_connectivity_data, "__wrapped__", connectivity.load_connectivity_data)
-        with mock.patch.object(connectivity, "_load_csv", side_effect=read), mock.patch.object(connectivity, "_parse_pulse_pages", side_effect=TimeoutError("fixture timeout")), mock.patch.object(connectivity, "_parse_telegeography_catalog", side_effect=RuntimeError("fixture unavailable")), mock.patch.object(connectivity, "_fetch_peeringdb_facilities", side_effect=RuntimeError("fixture unavailable")), mock.patch.object(connectivity, "_refresh_ntia_summary", side_effect=RuntimeError("fixture unavailable")), mock.patch.object(connectivity, "repository_writes_enabled", return_value=False):
+        with mock.patch.object(connectivity, "_load_csv", side_effect=read), mock.patch.object(connectivity, "_parse_pulse_pages", side_effect=TimeoutError("fixture timeout")), mock.patch.object(connectivity, "_parse_telegeography_catalog", side_effect=RuntimeError("fixture unavailable")), mock.patch.object(connectivity, "_fetch_peeringdb_facilities", side_effect=RuntimeError("fixture unavailable")), mock.patch.object(connectivity, "repository_writes_enabled", return_value=True):
             result = loader(force_refresh=True, allow_live=True)
             retained_result = loader(force_refresh=False, allow_live=False)
         for payload in (result, retained_result):
@@ -165,7 +164,7 @@ class AcquisitionTests(TestCase):
         def read(path):
             return retained.copy() if path == connectivity.NATIONAL_PATH else pd.DataFrame()
         loader = getattr(connectivity.load_connectivity_data, "__wrapped__", connectivity.load_connectivity_data)
-        with mock.patch.object(connectivity, "_load_csv", side_effect=read), mock.patch.object(connectivity, "_parse_pulse_pages", return_value=(pd.DataFrame(), fresh)), mock.patch.object(connectivity, "_build_ixp_markets", return_value=pd.DataFrame()), mock.patch.object(connectivity, "atomic_write_bundle", side_effect=OSError("fixture write failure")), mock.patch.object(connectivity, "_parse_telegeography_catalog", side_effect=RuntimeError("fixture unavailable")), mock.patch.object(connectivity, "_fetch_peeringdb_facilities", side_effect=RuntimeError("fixture unavailable")), mock.patch.object(connectivity, "_refresh_ntia_summary", side_effect=RuntimeError("fixture unavailable")), mock.patch.object(connectivity, "repository_writes_enabled", return_value=True):
+        with mock.patch.object(connectivity, "_load_csv", side_effect=read), mock.patch.object(connectivity, "_parse_pulse_pages", return_value=(pd.DataFrame(), fresh)), mock.patch.object(connectivity, "_build_ixp_markets", return_value=pd.DataFrame()), mock.patch.object(connectivity, "atomic_write_bundle", side_effect=OSError("fixture write failure")), mock.patch.object(connectivity, "_parse_telegeography_catalog", side_effect=RuntimeError("fixture unavailable")), mock.patch.object(connectivity, "_fetch_peeringdb_facilities", side_effect=RuntimeError("fixture unavailable")), mock.patch.object(connectivity, "repository_writes_enabled", return_value=True):
             result = loader(force_refresh=True, allow_live=True)
         report = result["load_report"]["national_validation"]
         self.assertFalse(report["complete"])
@@ -280,7 +279,7 @@ class AcquisitionTests(TestCase):
     def test_retained_commercialization_never_calls_network(self):
         with TemporaryDirectory() as tmp:
             original = getattr(commercial.load_commercialization_data,"__wrapped__",commercial.load_commercialization_data)
-            with mock.patch.object(commercial,"LEDGER_PATH",Path(tmp)/"ledger.csv"),mock.patch.object(commercial,"MANIFEST_PATH",Path(tmp)/"manifest.csv"),mock.patch.object(commercial,"_discover",side_effect=AssertionError("network not authorized")):
+            with mock.patch.object(commercial,"LEDGER_PATH",Path(tmp)/"ledger.csv"), mock.patch.object(commercial,"MANIFEST_PATH",Path(tmp)/"manifest.csv"), mock.patch.object(commercial,"_discover",side_effect=AssertionError("network not authorized")):
                 result=original(force_refresh=True,allow_live=False)
             self.assertEqual(result["source_mode"],"retained")
             self.assertFalse(result["load_report"]["executed"])

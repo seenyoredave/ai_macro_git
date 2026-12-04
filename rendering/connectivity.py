@@ -80,7 +80,7 @@ def _render_current_state(connectivity: dict) -> None:
     render_statline([
         ("States with network gap", f"{_count(coverage.get('mismatch_states')):,}", registry_meta, "Data-center capacity with limited public interconnection depth"),
         ("Campuses screened", f"{_count(coverage.get('campuses_screened')):,}", registry_meta, "Data-center connectivity context"),
-        ("Active IXPs", f"{_count(national.get('Active IXPs')):,}", network_meta, f"{_count(national.get('Combined Reported Members')):,} memberships"),
+        ("Active IXPs", f"{_count(national.get('Active IXPs')):,}", network_meta, f"{_count(national.get('Combined Reported Members')):,} member ASNs"),
         ("Interconnection facilities", facility_value, _network_meta(connectivity, "interconnection_facility_summary", "PeeringDB"), "PeeringDB records"),
         ("Middle-mile fiber", f"{_count(national.get('Middle-Mile New Fiber Miles')):,}+ mi", middle_meta, f"{_count(national.get('Middle-Mile Award Records')):,} awards"),
     ], key_prefix="connectivity-pulse")
@@ -122,7 +122,7 @@ def _render_interconnection(connectivity: dict) -> None:
     render_section("Internet exchanges", "Exchange participation, physical locations, and concentration by market.")
     centers = _count(national.get("Population Centers With IXP")); center_total = _count(national.get("Population Centers Over 300k"))
     render_summary_row([
-        ("Reported memberships", f"{_count(national.get('Combined Reported Members')):,}", national_meta, "Exchange memberships"),
+        ("Member ASNs", f"{_count(national.get('Combined Reported Members')):,}", national_meta, "Distinct exchange members"),
         ("Markets in register", f"{len(markets) if isinstance(markets, pd.DataFrame) else 0:,}", provenance, "Published IXP locations"),
         ("Large population centers", f"{centers:,} / {center_total:,}", national_meta, "With an IXP"),
         ("Domestic network coverage", fmt_number(national.get("Domestic Network Coverage Percent"), 0, suffix="%"), national_meta, "Pulse country measure"),

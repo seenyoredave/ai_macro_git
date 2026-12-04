@@ -18,6 +18,7 @@ from loaders.census import clean_header as _clean_header, parse_census_month as 
 from analytics.spatial_context import infrastructure_attribution
 from loaders.compute_manufacturing_loader import load_compute_manufacturing_data
 from loaders.data_center_inventory_loader import load_data_center_inventory
+from loaders.gigawatt_acquisition import refresh_gigawatt
 from loaders.data_center_registry import (
     build_universal_data_center_registry,
     load_data_center_identity_decisions,
@@ -232,7 +233,7 @@ def load_infrastructure_data(
     allow_compute_live: bool = False,
 ) -> dict:
     construction_requested = bool(force_construction_refresh); data_center_requested = bool(force_data_center_refresh); compute_requested = bool(force_compute_refresh)
-    construction_refresh = bool(construction_requested and allow_construction_live); data_center_refresh = bool(data_center_requested and allow_data_center_live); compute_refresh = bool(compute_requested and allow_compute_live)
+    construction_refresh = bool(construction_requested and allow_construction_live); data_center_refresh = bool(data_center_requested and allow_data_center_live and repository_writes_enabled()); compute_refresh = bool(compute_requested and allow_compute_live)
     refresh_errors: dict[str, str] = {}; refreshed_datasets: list[str] = []
 
     construction = _load_local_construction_history(); construction_source = "Census Retained History"
@@ -247,6 +248,7 @@ def load_infrastructure_data(
     map_source = "Universal Data Center Registry: IM3, FracTracker, Gigawatt Map, and curated primary evidence"
     map_refreshed = False
     fractracker_report = {"source_mode": "retained_registry", "error": ""}
+    gigawatt_report = {"source_mode": "retained_registry", "error": ""}
 
     # The published derived registry is authoritative in retained mode. Raw-source
     # freshness is evaluated only during an explicitly authorized Data Centers
@@ -283,6 +285,11 @@ def load_infrastructure_data(
             refreshed_datasets.append("fractracker")
         if fractracker_report.get("error"):
             refresh_errors["fractracker"] = str(fractracker_report["error"])
+        gigawatt_report = refresh_gigawatt()
+        if gigawatt_report.get("source_mode") == "live_refresh":
+            refreshed_datasets.append("gigawatt")
+        if gigawatt_report.get("error"):
+            refresh_errors["gigawatt"] = str(gigawatt_report["error"])
         gigawatt = load_gigawatt_data_center_observations(verified_only=False)
         registry_payload = build_universal_data_center_registry(
             locations,
@@ -323,7 +330,7 @@ def load_infrastructure_data(
     for payload in series.values():
         payload["source"] = construction_source
     attribution = infrastructure_attribution(construction)
-    requested_count = int(construction_refresh) + int(compute_refresh) + (2 if data_center_refresh else 0)
+    requested_count = int(construction_refresh) + int(compute_refresh) + (3 if data_center_refresh else 0)
     refresh_source_mode = "retained" if requested_count == 0 else "live_refresh" if len(refreshed_datasets) >= requested_count and not refresh_errors else "partial_refresh" if refreshed_datasets else "retained_fallback"
 
     return {
@@ -335,7 +342,7 @@ def load_infrastructure_data(
             "data_center_requested": data_center_requested, "data_center_authorized": bool(allow_data_center_live), "data_center_executed": data_center_refresh,
             "compute_requested": compute_requested, "compute_authorized": bool(allow_compute_live), "compute_executed": compute_refresh,
             "map_refreshed": map_refreshed, "compute_source_mode": compute_manufacturing.get("source_mode"), "refreshed_datasets": refreshed_datasets,
-            "errors": refresh_errors, "fractracker": fractracker_report,
+            "errors": refresh_errors, "fractracker": fractracker_report, "gigawatt": gigawatt_report,
             "registry_retained": bool(registry_payload.get("retained", False)),
             "registry_source_fingerprint": str(registry_payload.get("source_fingerprint") or ""),
         },

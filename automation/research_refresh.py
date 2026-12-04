@@ -222,11 +222,11 @@ def _infrastructure_node_report(
         relevant = {
             key: value
             for key, value in errors.items()
-            if key in {"im3_locations", "fractracker"}
+            if key in {"im3_locations", "fractracker", "gigawatt"}
         }
         live_parts = bool(report.get("map_refreshed")) or str(
             (report.get("fractracker") or {}).get("source_mode") or ""
-        ) == "live_refresh"
+        ) == "live_refresh" or (report.get("gigawatt") or {}).get("source_mode") == "live_refresh"
         mode = (
             "live_refresh"
             if live_parts and not relevant

@@ -10,7 +10,6 @@ or route diversity that the cited sources do not disclose.
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
-from io import StringIO
 from math import asin, cos, radians, sin, sqrt
 from pathlib import Path
 import os
@@ -39,6 +38,7 @@ MIDDLE_MILE_AWARDS_PATH = DATA_DIR / "middle_mile_awards.csv"
 MIDDLE_MILE_SUMMARY_PATH = DATA_DIR / "middle_mile_summary.csv"
 MANIFEST_PATH = DATA_DIR / "source_manifest.csv"
 
+PULSE_API = "https://pulse-api.internetsociety.org"
 PULSE_URL = "https://pulse.internetsociety.org/en/ixp-tracker/country/US/"
 TELEGEOGRAPHY_URL = "https://www.submarinecablemap.com/country/united-states"
 TELEGEOGRAPHY_API = "https://www.submarinecablemap.com/api/v3"
@@ -152,37 +152,113 @@ def _normalize_ixps(frame: pd.DataFrame) -> pd.DataFrame:
     return output.loc[output["IXP Name"].ne(""), columns].drop_duplicates("IXP Name", keep="last").sort_values(["State","Reported Members","IXP Name"], ascending=[True,False,True], kind="stable").reset_index(drop=True)
 
 
-def _parse_pulse_pages() -> tuple[pd.DataFrame, pd.DataFrame]:
-    frames: list[pd.DataFrame] = []
-    first_text = ""
-    for page in range(1, 8):
-        url = PULSE_URL if page == 1 else f"{PULSE_URL}?page={page}"
-        response = requests.get(url, timeout=30, headers={"User-Agent":"ai-macro-connectivity/1.2"})
-        response.raise_for_status()
-        if page == 1:
-            first_text = re.sub(r"\s+", " ", response.text)
-        tables = pd.read_html(StringIO(response.text))
-        table = next((table for table in tables if {"IXP Name","Location"}.issubset(set(map(str, table.columns)))), None)
-        if table is None:
-            raise ValueError(f"Pulse page {page} did not contain the IXP table")
-        frames.append(table)
-    ixps = pd.concat(frames, ignore_index=True, sort=False)
-    ixps["Observation Date"] = pd.Timestamp.utcnow().date().isoformat()
-    ixps = _normalize_ixps(ixps)
-    if len(ixps) < 150:
-        raise ValueError(f"Pulse IXP refresh returned only {len(ixps)} rows")
-
-    national = _parse_pulse_summary(first_text)
-    # The headline counts and the full table have the same publisher scope.
-    # A discrepancy is a coverage failure, not permission to fabricate a total.
-    national_row = national.iloc[0]
-    if _finite(national_row["Active IXPs"]) and int(national_row["Active IXPs"]) != len(ixps):
-        raise ValueError("Pulse headline IXP count does not match retrieved table coverage")
-    return ixps, national
+def _pulse_data(endpoint: str, token: str, params: dict) -> list[dict]:
+    # Only send a token to the official API, never to the public website.
+    # Do not include exception text from authenticated requests in diagnostics.
+    try:
+        response = requests.get(
+            PULSE_API + endpoint, params=params, timeout=40, allow_redirects=False,
+            headers={"Accept": "application/json", "Authorization": "Bearer " + token,
+                     "User-Agent": "ai-macro-connectivity/1.4"},
+        )
+        if response.status_code != 200:
+            raise ValueError(f"Pulse API {endpoint} HTTP {response.status_code}")
+        payload = response.json()
+    except requests.RequestException as exc:
+        raise RuntimeError(f"Pulse API {endpoint}: {type(exc).__name__}") from None
+    except (TypeError, ValueError) as exc:
+        if isinstance(exc, ValueError) and str(exc).startswith("Pulse API "):
+            raise
+        raise ValueError(f"Pulse API {endpoint} returned invalid JSON") from None
+    data = payload.get("data") if isinstance(payload, dict) else None
+    if not isinstance(data, list) or not data or any(not isinstance(row, dict) for row in data):
+        raise ValueError(f"Pulse API {endpoint} returned no valid records")
+    return data
 
 
-def _parse_pulse_summary(html: str) -> pd.DataFrame:
-    """Parse publisher-visible text, including values split across HTML tags."""
+def _pulse_count(value, field: str) -> int:
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not np.isfinite(value) or value < 0 or value != int(value):
+        raise ValueError(f"Pulse invalid count: {field}")
+    return int(value)
+
+
+def _pulse_percent(value, field: str) -> int:
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not np.isfinite(value) or not 0 <= value <= 1:
+        raise ValueError(f"Pulse invalid fractional rate: {field}")
+    # Preserve the precision of the published country page (whole percent).
+    return int(np.floor(value * 100 + 0.5))
+
+
+def _pulse_latest(rows: list[dict], keys) -> dict:
+    ordered = sorted(rows, key=keys)
+    last = ordered[-1]
+    if any(row != last for row in ordered[:-1] if keys(row) == keys(last)):
+        raise ValueError("Pulse has conflicting records for its latest period")
+    return last
+
+
+def _pulse_period(row: dict) -> pd.Timestamp:
+    value = pd.Timestamp(row["date"])
+    if pd.isna(value) or value.day != 1 or value.tzinfo is not None:
+        raise ValueError("Pulse country record has an invalid monthly date")
+    return value
+
+
+def _pulse_country_and_exchanges(country_rows: list[dict], info_rows: list[dict], *, retrieved: str) -> tuple[pd.DataFrame, dict]:
+    if any(row.get("country_code") != "US" for row in country_rows):
+        raise ValueError("Pulse country statistics contain a different jurisdiction")
+    country = _pulse_latest(country_rows, _pulse_period)
+    period = _pulse_period(country)
+    if period > pd.Timestamp(retrieved):
+        raise ValueError("Pulse country record is dated in the future")
+    headline_count = _pulse_count(country["number_of_ixps"], "number_of_ixps")
+    headline_members = _pulse_count(country["asn_members"], "asn_members")
+    asns = set()
+    ids, names = set(), set()
+    records = []
+    for row in info_rows:
+        if row.get("country_code") != "US" or type(row.get("active")) is not bool:
+            raise ValueError("Pulse exchange record has invalid jurisdiction or activity status")
+        if not row["active"]:
+            continue
+        members = row.get("members")
+        if not isinstance(members, list):
+            raise ValueError("Pulse exchange has no structured member list")
+        member_asns = [_pulse_count(member["asn"]["number"], "ASN") for member in members]
+        if not all(member_asns) or len(set(member_asns)) != len(member_asns):
+            raise ValueError("Pulse exchange member ASNs are invalid or duplicated")
+        # Publisher's IXP country population is active exchanges with at least 3 members.
+        if len(member_asns) < 3:
+            continue
+        identifier = _pulse_count(row["isoc_id"], "isoc_id")
+        name, city = row.get("name"), row.get("city")
+        if not identifier or not isinstance(name, str) or not name.strip() or not isinstance(city, str) or not city.strip():
+            raise ValueError("Pulse exchange is missing its identity or location")
+        if identifier in ids or name.strip() in names:
+            raise ValueError("Pulse exchange ID or display name is duplicated")
+        ids.add(identifier); names.add(name.strip()); asns.update(member_asns)
+        records.append({"IXP Name": name, "Location": city,
+                        "Physical Locations": _pulse_count(row["physical_locations"], "physical_locations"),
+                        "Reported Members": len(member_asns), "Observation Date": retrieved,
+                        "Source": "Internet Society Pulse / PeeringDB", "Source URL": PULSE_API + "/ixp/info?country=US"})
+    if not records or len(records) != headline_count or len(asns) != headline_members:
+        raise ValueError("Pulse country totals do not reconcile to exchange identities and distinct member ASNs")
+    national = {
+        "Observation Date": retrieved, "Source Period": period.strftime("%B %Y"),
+        "Active IXPs": headline_count, "Combined Reported Members": headline_members,
+        "Active Domestic Networks": _pulse_count(country["number_of_active_asns"], "number_of_active_asns"),
+        "Domestic Network Coverage Percent": _pulse_percent(country["domestic_network_coverage"], "domestic_network_coverage"),
+        "Source": "Internet Society Pulse / PeeringDB", "Source URL": PULSE_API + "/ixp/country?country=US",
+        "Evidence Grade": "B",
+        "Boundary": "National members are distinct member ASNs; exchange and market memberships are summed exchange listings. Source Period is the publisher month.",
+    }
+    for field in ("Active IXPs", "Combined Reported Members", "Active Domestic Networks", "Domestic Network Coverage Percent"):
+        national[f"{field} Source Period"] = period.strftime("%B %Y")
+    return _normalize_ixps(pd.DataFrame(records)), national
+
+
+def _pulse_page_fields(html: str) -> dict:
+    """Only the three country-page metrics absent from the documented API."""
     soup = BeautifulSoup(html, "html.parser")
     for tag in soup(["script", "style", "noscript", "nav", "footer"]):
         tag.decompose()
@@ -193,30 +269,68 @@ def _parse_pulse_summary(html: str) -> pd.DataFrame:
             return np.nan
         value = matches.pop()
         return value if value >= 0 and (not percent or value <= 100) else np.nan
-
-    # Pulse provides a month for its IXP snapshot, not a precise day. Preserve
-    # that precision separately; Observation Date is the retrieval-date snapshot.
     period = re.search(r"combined total of\s*[\d,]+\s*members\s+as of\s+([A-Za-z]+\s+20\d{2})", text, re.I)
-    today = pd.Timestamp.utcnow().date().isoformat()
     row = {
-        "Observation Date": today,
         "Source Period": period.group(1) if period else "",
-        "Active IXPs": number(r"There are\s+([\d,]+)\s+active Internet Exchange"),
-        "Combined Reported Members": number(r"combined total of\s+([\d,]+)\s+members"),
         "Population Centers With IXP": number(r"IXPs are present in\s+([\d,]+)\s+of"),
         "Population Centers Over 300k": number(r"present in\s+[\d,]+\s+of the\s+([\d,]+)\s+population centers"),
-        "Domestic Network Coverage Percent": number(r"([\d.]+)\s*%\s+of networks are either members", percent=True),
         "Locally Cached Top Sites Percent": number(r"([\d.]+)\s*%\s+of the 1000 most-visited websites", percent=True),
-        "Active Domestic Networks": number(r"proportion of\s+([\d,]+)\s+active networks"),
-        "Internet Resilience Score": number(r"Internet Resilience Score\s*([\d.]+)\s*(?:/\s*100|%)", percent=True),
-        "Source": "Internet Society Pulse / PeeringDB",
-        "Source URL": PULSE_URL,
-        "Evidence Grade": "B",
-        "Boundary": "IXP and membership data are self-reported; member totals are memberships, not unique networks. Observation Date is the retrieval-date snapshot; Source Period preserves publisher month where disclosed.",
     }
-    if _finite(row["Population Centers With IXP"]) and _finite(row["Population Centers Over 300k"]) and row["Population Centers With IXP"] > row["Population Centers Over 300k"]:
-        raise ValueError("Pulse population-center counts are inconsistent")
-    return pd.DataFrame([row])
+    if not (_finite(row["Population Centers With IXP"]) and _finite(row["Population Centers Over 300k"]) and
+            row["Population Centers With IXP"] <= row["Population Centers Over 300k"]):
+        row["Population Centers With IXP"] = row["Population Centers Over 300k"] = np.nan
+    return row
+
+
+def _pulse_resilience(rows: list[dict]) -> tuple[int, str]:
+    if any(row.get("country") != "US" for row in rows):
+        raise ValueError("Pulse resilience statistics contain a different jurisdiction")
+    def period(row):
+        year, quarter = _pulse_count(row["year"], "year"), _pulse_count(row["quarter"], "quarter")
+        if year < 2000 or quarter not in (1, 2, 3, 4):
+            raise ValueError("Pulse invalid resilience quarter")
+        return year, quarter
+    last = _pulse_latest(rows, period)
+    year, quarter = period(last)
+    return _pulse_percent(last["value"], "resilience"), f"{year} Q{quarter}"
+
+
+def _parse_pulse_pages() -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Structured primary acquisition; one public page for non-API observations."""
+    token = os.getenv("PULSE_API_TOKEN", "").strip()
+    if not token:
+        raise ValueError("PULSE_API_TOKEN is not configured; retained Pulse observations preserved")
+    today = pd.Timestamp.utcnow().date().isoformat()
+    start = (pd.Timestamp(today) - pd.Timedelta(days=90)).date().isoformat()
+    country = _pulse_data("/ixp/country", token, {"country": "US", "start_date": start})
+    info = _pulse_data("/ixp/info", token, {"country": "US"})
+    ixps, national = _pulse_country_and_exchanges(country, info, retrieved=today)
+    issues = []
+    try:
+        value, period = _pulse_resilience(_pulse_data("/resilience", token, {"country": "US"}))
+        national["Internet Resilience Score"] = value
+        national["Internet Resilience Score Source Period"] = period
+        national["Internet Resilience Score Source URL"] = PULSE_API + "/resilience?country=US"
+    except Exception as exc:
+        issues.append(f"Resilience: {type(exc).__name__}: {exc}")
+    try:
+        response = requests.get(PULSE_URL, timeout=30, headers={"User-Agent": "ai-macro-connectivity/1.4"})
+        response.raise_for_status()
+        page = _pulse_page_fields(response.text)
+        if page["Source Period"] != national["Source Period"]:
+            raise ValueError("Pulse country page and API report different monthly vintages")
+        for field in ("Population Centers With IXP", "Population Centers Over 300k", "Locally Cached Top Sites Percent"):
+            if _finite(page[field]):
+                national[field] = page[field]
+                national[f"{field} Source URL"] = PULSE_URL
+                national[f"{field} Source Period"] = page["Source Period"]
+            else:
+                issues.append(f"Country page missing {field}")
+    except Exception as exc:
+        issues.append(f"Country page: {type(exc).__name__}: {exc}")
+    output = pd.DataFrame([national])
+    output.attrs["acquisition_issues"] = issues
+    return ixps, output
 
 
 def _date_text(value):
@@ -265,8 +379,7 @@ def _merge_national_refresh(refreshed: pd.DataFrame, retained: pd.DataFrame) -> 
         merged[url_key] = origin.get(url_key, origin.get("Source URL"))
         merged[f"{field} Source Mode"] = mode
         period_key = f"{field} Source Period"
-        if field in {"Active IXPs", "Combined Reported Members", "Population Centers With IXP", "Population Centers Over 300k"}:
-            merged[period_key] = origin.get("Source Period") if mode == "live_refresh" else origin.get(period_key)
+        merged[period_key] = origin.get(period_key, origin.get("Source Period")) if mode == "live_refresh" else origin.get(period_key)
     # Publisher month applies to the IXP headline. Do not relabel a mixed row.
     merged["Source Period"] = refreshed_row.get("Source Period") if not fallback_fields and not missing_fields else None
     valid_fields = live_fields + fallback_fields
@@ -417,20 +530,6 @@ def _fetch_peeringdb_facilities() -> pd.DataFrame:
     out["Evidence Grade"] = "B"
     out["Boundary"] = "Operator-maintained facility registry; presence and network counts are self-reported and not a regulatory census."
     return out.dropna(subset=["Facility"]).drop_duplicates("Facility ID", keep="last").reset_index(drop=True)
-
-
-def _refresh_ntia_summary(retained: pd.DataFrame) -> pd.DataFrame:
-    response = requests.get(NTIA_MIDDLE_MILE_URL, timeout=35, headers={"User-Agent":"ai-macro-connectivity/1.2"})
-    response.raise_for_status()
-    text = re.sub(r"\s+", " ", response.text)
-    miles = re.search(r"(?:over|more than)\s+([\d,]+)\s+miles", text, flags=re.I)
-    dollars = re.search(r"nearly\s+\$?([\d.]+)\s*(billion|million)", text, flags=re.I)
-    if not miles or not dollars:
-        raise ValueError("NTIA summary refresh did not expose both federal funding and fiber-mile totals")
-    amount = float(dollars.group(1)) * (1_000_000_000 if dollars.group(2).lower() == "billion" else 1_000_000)
-    row = retained.iloc[-1].to_dict() if isinstance(retained, pd.DataFrame) and not retained.empty else {}
-    row.update({"Retrieved":pd.Timestamp.utcnow().date().isoformat(),"Federal Awards USD":amount,"New Fiber Miles":float(miles.group(1).replace(",", "")),"Miles Measure":f"More than {miles.group(1)}","Source":"NTIA BroadbandUSA Middle Mile Program","Source URL":NTIA_MIDDLE_MILE_URL,"Evidence Grade":"A","Boundary":"Program-level awarded and planned construction; not the full commercial long-haul or middle-mile network."})
-    return pd.DataFrame([row])
 
 
 def _published_development_by_state(campuses: pd.DataFrame) -> pd.DataFrame:
@@ -605,7 +704,7 @@ def _build_ixp_markets(ixps: pd.DataFrame) -> pd.DataFrame:
 @st.cache_data(ttl=86400)
 def load_connectivity_data(campuses: pd.DataFrame | None = None, *, force_refresh: bool = False, refresh_token: int = 0, allow_live: bool = False) -> dict:
     del refresh_token
-    live_refresh = bool(force_refresh and allow_live)
+    live_refresh = bool(force_refresh and allow_live and repository_writes_enabled())
     ixps = _normalize_ixps(_load_csv(IXP_PATH))
     retained_national = _load_csv(NATIONAL_PATH)
     national = retained_national.copy()
@@ -635,13 +734,24 @@ def load_connectivity_data(campuses: pd.DataFrame | None = None, *, force_refres
                 raise ValueError("Missing required national fields: " + ", ".join(national_validation["missing_fields"]))
             candidate_markets = _build_ixp_markets(refreshed_ixps)
             if repository_writes_enabled():
-                atomic_write_bundle({IXP_PATH: refreshed_ixps.to_csv(index=False).encode("utf-8"),
+                manifest = _load_csv(MANIFEST_PATH)
+                payloads = {IXP_PATH: refreshed_ixps.to_csv(index=False).encode("utf-8"),
                                      NATIONAL_PATH: candidate_national.to_csv(index=False).encode("utf-8"),
-                                     INTERCONNECTION_MARKET_PATH: candidate_markets.to_csv(index=False).encode("utf-8")}, transaction_key=NATIONAL_PATH)
+                                     INTERCONNECTION_MARKET_PATH: candidate_markets.to_csv(index=False).encode("utf-8")}
+                if not manifest.empty and {"Dataset", "Refresh Method", "Source URL", "Retrieved"}.issubset(manifest.columns):
+                    for dataset, method, url in (
+                        ("IXP snapshot", "Pulse JSON API", PULSE_API + "/ixp/info?country=US"),
+                        ("National connectivity summary", "Pulse JSON API + country-page-only fields", PULSE_API + "/ixp/country?country=US"),
+                        ("Interconnection market summary", "Derived from Pulse API exchange records", PULSE_API + "/ixp/info?country=US"),
+                    ):
+                        mask = manifest["Dataset"].eq(dataset)
+                        manifest.loc[mask, ["Refresh Method", "Source URL", "Retrieved"]] = [method, url, pd.Timestamp.utcnow().date().isoformat()]
+                    payloads[MANIFEST_PATH] = manifest.to_csv(index=False).encode("utf-8")
+                atomic_write_bundle(payloads, transaction_key=NATIONAL_PATH)
             ixps, national, ixp_markets = refreshed_ixps, candidate_national, candidate_markets
             layer_reports["ixp"]["source_mode"] = "live_refresh" if national_validation["complete"] else "partial_refresh"
             if not national_validation["complete"]:
-                layer_reports["ixp"]["error"] = "Retained national fields: " + ", ".join(national_validation["retained_fields"])
+                layer_reports["ixp"]["error"] = "; ".join(["Retained national fields: " + ", ".join(national_validation["retained_fields"]), *refreshed_national.attrs.get("acquisition_issues", [])])
         except Exception as exc:
             layer_reports["ixp"] = {"source_mode":"retained_fallback","error":f"{type(exc).__name__}: {exc}"}
             national = retained_national.copy()
@@ -669,20 +779,18 @@ def load_connectivity_data(campuses: pd.DataFrame | None = None, *, force_refres
             layer_reports["interconnection_facilities"] = {"source_mode":"retained_summary","error":f"{type(exc).__name__}: {exc}"}
             debug_print(f"Connectivity facility refresh failed -> {exc}")
 
-        try:
-            middle_summary = _refresh_ntia_summary(retained_middle_summary)
-            layer_reports["middle_mile"]["source_mode"] = "verified_fixed_source"
-            if repository_writes_enabled():
-                atomic_write_csv(middle_summary, MIDDLE_MILE_SUMMARY_PATH)
-        except Exception as exc:
-            layer_reports["middle_mile"] = {"source_mode":"retained_fallback","error":f"{type(exc).__name__}: {exc}"}
-            debug_print(f"Connectivity middle-mile refresh failed -> {exc}")
+        # The 2023 award announcement is a historical program observation,
+        # not a live deployment feed. Preserve its original retained date.
+        if middle_summary.empty or not all(_finite(middle_summary.iloc[-1].get(field)) for field in ("Federal Awards USD", "New Fiber Miles")):
+            layer_reports["middle_mile"] = {"source_mode": "unavailable", "error": "Retained NTIA 2023 award summary unavailable"}
+        else:
+            layer_reports["middle_mile"] = {"source_mode": "retained_fixed_source", "error": ""}
 
     live_layers = sum(report.get("source_mode") == "live_refresh" for report in layer_reports.values())
-    verified_fixed_layers = sum(report.get("source_mode") == "verified_fixed_source" for report in layer_reports.values())
-    fallback_layers = sum("fallback" in str(report.get("source_mode")) or str(report.get("source_mode")) == "retained_summary" for report in layer_reports.values())
+    retained_fixed_layers = sum(report.get("source_mode") == "retained_fixed_source" for report in layer_reports.values())
+    fallback_layers = sum(report.get("source_mode") in {"retained_fallback", "retained_summary", "unavailable"} for report in layer_reports.values())
     partial_layers = sum(report.get("source_mode") == "partial_refresh" for report in layer_reports.values())
-    source_mode = "retained" if not live_refresh else "live_refresh" if live_layers + verified_fixed_layers == len(layer_reports) and live_layers else "partial_refresh" if live_layers or partial_layers else "retained_fallback"
+    source_mode = "retained" if not live_refresh else "live_refresh" if live_layers + retained_fixed_layers == len(layer_reports) and live_layers else "partial_refresh" if live_layers or partial_layers else "retained_fallback"
 
     campus_frame = campuses if isinstance(campuses, pd.DataFrame) else pd.DataFrame()
     state = _state_summary(ixps, landing_markets, middle_awards, campus_frame, facilities)
@@ -705,7 +813,8 @@ def load_connectivity_data(campuses: pd.DataFrame | None = None, *, force_refres
             "ixp_rows":int(len(ixps)),
             "national_validation":national_validation,
             "live_layers":live_layers,
-            "verified_fixed_layers":verified_fixed_layers,
+            "verified_fixed_layers":0,
+            "retained_fixed_layers":retained_fixed_layers,
             "fallback_layers":fallback_layers,
         },
         "ixp_snapshot": ixps,
