@@ -9,19 +9,22 @@ or route diversity that the cited sources do not disclose.
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from io import StringIO
 from math import asin, cos, radians, sin, sqrt
 from pathlib import Path
+import os
 import re
 
 import numpy as np
 import pandas as pd
 import requests
 import streamlit as st
+from bs4 import BeautifulSoup
 
 from config.debug_config import debug_print
 from config.deployment import repository_writes_enabled
-from helpers.atomic_io import atomic_write_csv
+from helpers.atomic_io import atomic_write_csv, atomic_write_bundle
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = PROJECT_ROOT / "data" / "connectivity"
@@ -38,6 +41,7 @@ MANIFEST_PATH = DATA_DIR / "source_manifest.csv"
 
 PULSE_URL = "https://pulse.internetsociety.org/en/ixp-tracker/country/US/"
 TELEGEOGRAPHY_URL = "https://www.submarinecablemap.com/country/united-states"
+TELEGEOGRAPHY_API = "https://www.submarinecablemap.com/api/v3"
 PEERINGDB_FACILITY_URL = "https://www.peeringdb.com/api/fac"
 NTIA_MIDDLE_MILE_URL = "https://broadbandusa.ntia.gov/news/latest-news/constructing-digital-landscape-highlights-ntias-middle-mile-program"
 
@@ -168,80 +172,213 @@ def _parse_pulse_pages() -> tuple[pd.DataFrame, pd.DataFrame]:
     if len(ixps) < 150:
         raise ValueError(f"Pulse IXP refresh returned only {len(ixps)} rows")
 
-    def number(pattern: str):
-        match = re.search(pattern, first_text, flags=re.I)
-        return float(str(match.group(1)).replace(",", "")) if match else np.nan
+    national = _parse_pulse_summary(first_text)
+    # The headline counts and the full table have the same publisher scope.
+    # A discrepancy is a coverage failure, not permission to fabricate a total.
+    national_row = national.iloc[0]
+    if _finite(national_row["Active IXPs"]) and int(national_row["Active IXPs"]) != len(ixps):
+        raise ValueError("Pulse headline IXP count does not match retrieved table coverage")
+    return ixps, national
 
-    national = pd.DataFrame([{
-        "Observation Date": pd.Timestamp.utcnow().date().isoformat(),
+
+def _parse_pulse_summary(html: str) -> pd.DataFrame:
+    """Parse publisher-visible text, including values split across HTML tags."""
+    soup = BeautifulSoup(html, "html.parser")
+    for tag in soup(["script", "style", "noscript", "nav", "footer"]):
+        tag.decompose()
+    text = re.sub(r"\s+", " ", soup.get_text(" ", strip=True)).strip()
+    def number(pattern: str, *, percent: bool = False):
+        matches = {float(m.group(1).replace(",", "")) for m in re.finditer(pattern, text, flags=re.I)}
+        if len(matches) != 1:
+            return np.nan
+        value = matches.pop()
+        return value if value >= 0 and (not percent or value <= 100) else np.nan
+
+    # Pulse provides a month for its IXP snapshot, not a precise day. Preserve
+    # that precision separately; Observation Date is the retrieval-date snapshot.
+    period = re.search(r"combined total of\s*[\d,]+\s*members\s+as of\s+([A-Za-z]+\s+20\d{2})", text, re.I)
+    today = pd.Timestamp.utcnow().date().isoformat()
+    row = {
+        "Observation Date": today,
+        "Source Period": period.group(1) if period else "",
         "Active IXPs": number(r"There are\s+([\d,]+)\s+active Internet Exchange"),
         "Combined Reported Members": number(r"combined total of\s+([\d,]+)\s+members"),
         "Population Centers With IXP": number(r"IXPs are present in\s+([\d,]+)\s+of"),
         "Population Centers Over 300k": number(r"present in\s+[\d,]+\s+of the\s+([\d,]+)\s+population centers"),
-        "Domestic Network Coverage Percent": number(r"([\d.]+)%\s+of networks are either members"),
-        "Locally Cached Top Sites Percent": number(r"([\d.]+)%\s+of the 1000 most-visited websites"),
+        "Domestic Network Coverage Percent": number(r"([\d.]+)\s*%\s+of networks are either members", percent=True),
+        "Locally Cached Top Sites Percent": number(r"([\d.]+)\s*%\s+of the 1000 most-visited websites", percent=True),
         "Active Domestic Networks": number(r"proportion of\s+([\d,]+)\s+active networks"),
-        "Internet Resilience Score": number(r"Internet Resilience Score\s*([\d.]+)"),
-        "Source":"Internet Society Pulse / PeeringDB",
-        "Source URL":PULSE_URL,
-        "Evidence Grade":"B",
-        "Boundary":"IXP and membership data are self-reported; member totals are memberships, not unique networks.",
-    }])
-    return ixps, national
+        "Internet Resilience Score": number(r"Internet Resilience Score\s*([\d.]+)\s*(?:/\s*100|%)", percent=True),
+        "Source": "Internet Society Pulse / PeeringDB",
+        "Source URL": PULSE_URL,
+        "Evidence Grade": "B",
+        "Boundary": "IXP and membership data are self-reported; member totals are memberships, not unique networks. Observation Date is the retrieval-date snapshot; Source Period preserves publisher month where disclosed.",
+    }
+    if _finite(row["Population Centers With IXP"]) and _finite(row["Population Centers Over 300k"]) and row["Population Centers With IXP"] > row["Population Centers Over 300k"]:
+        raise ValueError("Pulse population-center counts are inconsistent")
+    return pd.DataFrame([row])
+
+
+def _date_text(value):
+    parsed = pd.to_datetime(value, errors="coerce")
+    return parsed.date().isoformat() if pd.notna(parsed) else None
 
 
 def _merge_national_refresh(refreshed: pd.DataFrame, retained: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
+    """Preserve the date and source of each field, not merely the merged row."""
     refreshed_row = refreshed.iloc[-1].to_dict() if isinstance(refreshed, pd.DataFrame) and not refreshed.empty else {}
     retained_row = retained.iloc[-1].to_dict() if isinstance(retained, pd.DataFrame) and not retained.empty else {}
     merged = dict(retained_row)
-    merged.update({key: value for key, value in refreshed_row.items() if key not in REQUIRED_NATIONAL_FIELDS})
-    live_fields: list[str] = []
-    fallback_fields: list[str] = []
-    missing_fields: list[str] = []
+    for key in ("Source", "Source URL", "Evidence Grade", "Boundary"):
+        if key in refreshed_row:
+            merged[key] = refreshed_row[key]
+    live_fields, fallback_fields, missing_fields = [], [], []
+    field_dates = {}
     for field in REQUIRED_NATIONAL_FIELDS:
-        live_value = refreshed_row.get(field)
-        retained_value = retained_row.get(field)
+        live_value, retained_value = refreshed_row.get(field), retained_row.get(field)
         if _finite(live_value):
             merged[field] = float(pd.to_numeric(live_value, errors="coerce"))
             live_fields.append(field)
+            origin = refreshed_row
+            mode = "live_refresh"
         elif _finite(retained_value):
             merged[field] = float(pd.to_numeric(retained_value, errors="coerce"))
             fallback_fields.append(field)
+            origin = retained_row
+            mode = "retained_fallback"
         else:
             merged[field] = np.nan
             missing_fields.append(field)
-    report = {"required_fields":list(REQUIRED_NATIONAL_FIELDS),"live_fields":live_fields,"retained_fields":fallback_fields,"missing_fields":missing_fields,"complete":not fallback_fields and not missing_fields}
+            origin = {}
+            mode = "unavailable"
+        date_key = f"{field} Observation Date"
+        url_key = f"{field} Source URL"
+        # Never upgrade a previously stored per-field unknown date to a row date.
+        if mode == "retained_fallback" and date_key not in origin:
+            # The legacy row date may already have been advanced by a mixed
+            # refresh. Preserve it for audit, not as verified field freshness.
+            merged.setdefault("Legacy Retained Row Date", _date_text(origin.get("Observation Date")))
+            field_dates[field] = None
+        else:
+            field_dates[field] = _date_text(origin.get(date_key, origin.get("Observation Date")))
+        merged[date_key] = field_dates[field]
+        merged[url_key] = origin.get(url_key, origin.get("Source URL"))
+        merged[f"{field} Source Mode"] = mode
+        period_key = f"{field} Source Period"
+        if field in {"Active IXPs", "Combined Reported Members", "Population Centers With IXP", "Population Centers Over 300k"}:
+            merged[period_key] = origin.get("Source Period") if mode == "live_refresh" else origin.get(period_key)
+    # Publisher month applies to the IXP headline. Do not relabel a mixed row.
+    merged["Source Period"] = refreshed_row.get("Source Period") if not fallback_fields and not missing_fields else None
+    valid_fields = live_fields + fallback_fields
+    known = [field_dates[field] for field in valid_fields if field_dates[field]]
+    # A scalar date remains compatible with existing readers and is conservative
+    # when the row is mixed. Unknown observation dates remain unknown.
+    merged["Observation Date"] = min(known) if known and len(known) == len(valid_fields) else None
+    merged["Retrieved"] = _date_text(refreshed_row.get("Observation Date"))
+    report = {"required_fields":list(REQUIRED_NATIONAL_FIELDS),"live_fields":live_fields,"retained_fields":fallback_fields,"missing_fields":missing_fields,"complete":not fallback_fields and not missing_fields,"field_observation_dates":field_dates}
     return pd.DataFrame([merged]), report
 
 
-def _parse_telegeography_catalog() -> pd.DataFrame:
-    response = requests.get(TELEGEOGRAPHY_URL, timeout=35, headers={"User-Agent":"ai-macro-connectivity/1.2"})
+def _json_get(url):
+    response = requests.get(url, timeout=35, headers={"User-Agent":"ai-macro-connectivity/1.3", "Accept":"application/json"})
     response.raise_for_status()
-    text = response.text
-    names = []
-    for match in re.finditer(r'href=["\']/submarine-cable/[^"\']+["\'][^>]*>(.*?)</a>', text, flags=re.I | re.S):
-        clean = re.sub(r"<[^>]+>", " ", match.group(1))
-        clean = re.sub(r"\s+", " ", clean).strip()
-        if clean and clean not in names:
-            names.append(clean)
-    if len(names) < 80:
-        # Some deployments serialize cable names in JSON rather than anchors.
-        candidates = re.findall(r'"name"\s*:\s*"([^"\\]{2,120})"', text)
-        for candidate in candidates:
-            clean = bytes(candidate, "utf-8").decode("unicode_escape").strip()
-            if clean and clean not in names:
-                names.append(clean)
-    if len(names) < 80:
-        raise ValueError(f"TeleGeography catalog refresh returned only {len(names)} candidate systems")
+    return response.json()
+
+
+def _country_cables(payload):
+    if not isinstance(payload, dict) or not isinstance(payload.get("cables"), list):
+        raise ValueError("TeleGeography country document missing cables array")
+    if str(payload.get("id", "united-states")).casefold() != "united-states":
+        raise ValueError("TeleGeography country identity mismatch")
+    if payload.get("name") and str(payload["name"]).casefold() != "united states":
+        raise ValueError("TeleGeography country name mismatch")
+    cables = {}
+    for entry in payload["cables"]:
+        if not isinstance(entry, dict):
+            raise ValueError("TeleGeography invalid cable record")
+        sid = str(entry.get("id") or "").strip()
+        name = str(entry.get("name") or "").strip()
+        if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9-]*", sid) or not name:
+            raise ValueError("TeleGeography missing cable identity")
+        if sid in cables:
+            raise ValueError(f"TeleGeography duplicate cable ID {sid}")
+        cables[sid] = entry
+    if len(cables) < 80:
+        raise ValueError(f"TeleGeography catalog refresh returned only {len(cables)} candidate systems")
+    return cables
+
+
+def _rfs_year(value):
+    if isinstance(value, (str, int, float)) and not isinstance(value, bool):
+        matches = re.findall(r"\b(?:19|20)\d{2}\b", str(value))
+        if len(set(matches)) == 1:
+            return int(matches[0])
+    return None
+
+
+def _parse_telegeography_catalog() -> pd.DataFrame:
+    # Country-level map metadata only. No raw geometry or paid capacity data.
+    # The public map's JSON routes are not a documented stable API contract.
+    # TELEGEOGRAPHY_MAP_API_BASE may point to an authorized licensed endpoint
+    # with the same schema if required by the publisher's terms.
+    base = os.getenv("TELEGEOGRAPHY_MAP_API_BASE", TELEGEOGRAPHY_API).rstrip("/")
+    if not base.startswith("https://"):
+        raise ValueError("TeleGeography API base must use HTTPS")
+    country_url = f"{base}/country/united-states.json"
+    cables = _country_cables(_json_get(country_url))
     today = pd.Timestamp.utcnow().date().isoformat()
-    rows=[]
-    for raw in names:
-        years=re.findall(r"\((20\d{2})\)", raw)
-        rfs=int(years[-1]) if years else np.nan
-        name=re.sub(r"\s*\((20\d{2})\)\s*$", "", raw).strip()
-        status = "Planned" if _finite(rfs) and float(rfs) > pd.Timestamp.utcnow().year else "Current-year / planned or entering service" if _finite(rfs) and int(rfs) == pd.Timestamp.utcnow().year else "Listed without retained RFS year"
-        rows.append({"Cable System":name,"Retained RFS Year":rfs,"Temporal Status":status,"Catalog Scope":"U.S.-connected catalog entry; may be international, territorial, domestic, or regional","Observation Date":today,"Source":"TeleGeography Submarine Cable Map","Source URL":TELEGEOGRAPHY_URL,"Evidence Grade":"B","Boundary":"Catalog presence is not FCC license status, activated capacity, traffic, or route ownership."})
-    return pd.DataFrame(rows).drop_duplicates("Cable System", keep="last").sort_values(["Temporal Status","Retained RFS Year","Cable System"], na_position="last", kind="stable").reset_index(drop=True)
+    year = pd.Timestamp.utcnow().year
+
+    def detail(item):
+        sid, entry = item
+        url = f"{base}/cable/{sid}.json"
+        data = _json_get(url)
+        if not isinstance(data, dict) or data.get("id") != sid or not str(data.get("name") or "").strip():
+            raise ValueError(f"TeleGeography detail identity mismatch for {sid}")
+        if str(data["name"]).strip() != str(entry["name"]).strip():
+            raise ValueError(f"TeleGeography cable name mismatch for {sid}")
+        landing = data.get("landing_points")
+        if not isinstance(landing, list) or not landing:
+            raise ValueError(f"TeleGeography missing landing points for {sid}")
+        # Country list establishes membership; the detail must independently
+        # show a U.S. landing (including U.S. territories in publisher labels).
+        us_names = {"united states", "united states of america", "us", "usa", "puerto rico", "guam", "american samoa", "u.s. virgin islands", "us virgin islands", "united states virgin islands", "northern mariana islands", "virgin islands (u.s.)", "virgin islands, u.s.", "u.s. minor outlying islands"}
+        def us_landing(point):
+            if not isinstance(point, dict):
+                return False
+            country = str(point.get("country") or point.get("country_name") or "").strip().casefold()
+            name = str(point.get("name") or "").strip().casefold()
+            return country in us_names or any(name.endswith(", " + value) for value in us_names)
+        if not any(us_landing(point) for point in landing):
+            raise ValueError(f"TeleGeography country membership could not be corroborated for {sid}")
+        detail_rfs = _rfs_year(data.get("rfs_year")) or _rfs_year(data.get("rfs"))
+        country_rfs = _rfs_year(entry.get("rfs_year")) or _rfs_year(entry.get("rfs"))
+        if detail_rfs is not None and country_rfs is not None and detail_rfs != country_rfs:
+            raise ValueError(f"TeleGeography conflicting RFS years for {sid}")
+        rfs = detail_rfs if detail_rfs is not None else country_rfs
+        raw_rfs = data.get("rfs")
+        if rfs is None and raw_rfs and str(raw_rfs).strip().casefold() not in {"tbd", "unknown", "n/a", "not available", "to be determined"}:
+            raise ValueError(f"TeleGeography unrecognized RFS date for {sid}: {raw_rfs!r}")
+        planned = data.get("is_planned") if isinstance(data.get("is_planned"), bool) else entry.get("is_planned")
+        status = ("Planned" if planned is True or (rfs is not None and rfs > year)
+                  else "Current-year / planned or entering service" if rfs == year
+                  else "Listed with historical RFS year" if rfs is not None
+                  else "Listed without retained RFS year")
+        return {"Cable System":str(data["name"]).strip(),"Retained RFS Year":rfs,"Temporal Status":status,
+                "Catalog Scope":"U.S.-connected catalog entry; may be international, territorial, domestic, or regional",
+                "Observation Date":today,"Source":"TeleGeography Submarine Cable Map","Source URL":url,
+                "Evidence Grade":"B","Boundary":"Catalog presence is not FCC license status, activated capacity, traffic, or route ownership.",
+                "Cable ID":sid,"Country Catalog URL":country_url,"Retrieved":today}
+
+    # Reject an incomplete candidate instead of publishing a truncated catalog.
+    # Keep request concurrency bounded; any transport/schema failure retains the
+    # entire previous catalog through the loader's existing failure path.
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        rows = list(pool.map(detail, cables.items()))
+    output = pd.DataFrame(rows)
+    if output["Cable ID"].duplicated().any() or output["Cable System"].duplicated().any():
+        raise ValueError("TeleGeography ambiguous duplicate system identity")
+    return output.sort_values(["Temporal Status","Retained RFS Year","Cable System"], na_position="last", kind="stable").reset_index(drop=True)
 
 
 def _fetch_peeringdb_facilities() -> pd.DataFrame:
@@ -292,7 +429,7 @@ def _refresh_ntia_summary(retained: pd.DataFrame) -> pd.DataFrame:
         raise ValueError("NTIA summary refresh did not expose both federal funding and fiber-mile totals")
     amount = float(dollars.group(1)) * (1_000_000_000 if dollars.group(2).lower() == "billion" else 1_000_000)
     row = retained.iloc[-1].to_dict() if isinstance(retained, pd.DataFrame) and not retained.empty else {}
-    row.update({"Observation Date":pd.Timestamp.utcnow().date().isoformat(),"Federal Awards USD":amount,"New Fiber Miles":float(miles.group(1).replace(",", "")),"Miles Measure":f"More than {miles.group(1)}","Source":"NTIA BroadbandUSA Middle Mile Program","Source URL":NTIA_MIDDLE_MILE_URL,"Evidence Grade":"A","Boundary":"Program-level awarded and planned construction; not the full commercial long-haul or middle-mile network."})
+    row.update({"Retrieved":pd.Timestamp.utcnow().date().isoformat(),"Federal Awards USD":amount,"New Fiber Miles":float(miles.group(1).replace(",", "")),"Miles Measure":f"More than {miles.group(1)}","Source":"NTIA BroadbandUSA Middle Mile Program","Source URL":NTIA_MIDDLE_MILE_URL,"Evidence Grade":"A","Boundary":"Program-level awarded and planned construction; not the full commercial long-haul or middle-mile network."})
     return pd.DataFrame([row])
 
 
@@ -456,6 +593,15 @@ def _augment_national(national: pd.DataFrame, cables: pd.DataFrame, landing_mark
     return row
 
 
+def _build_ixp_markets(ixps: pd.DataFrame) -> pd.DataFrame:
+    markets = ixps.groupby(["Location","State"], as_index=False).agg(IXPs=("IXP Name","nunique"), **{"Reported Memberships":("Reported Members","sum"),"IXP Physical Location References":("Physical Locations","sum"),"Observation Date":("Observation Date","min")}).rename(columns={"Location":"Interconnection Market"})
+    markets["Source"] = "Internet Society Pulse / PeeringDB"
+    markets["Source URL"] = PULSE_URL
+    markets["Evidence Grade"] = "B"
+    markets["Boundary"] = "Memberships are not unique networks. Physical-location references are summed IXP listings and may repeat the same facility across exchanges."
+    return markets.sort_values(["Reported Memberships","Interconnection Market"], ascending=[False,True], kind="stable").reset_index(drop=True)
+
+
 @st.cache_data(ttl=86400)
 def load_connectivity_data(campuses: pd.DataFrame | None = None, *, force_refresh: bool = False, refresh_token: int = 0, allow_live: bool = False) -> dict:
     del refresh_token
@@ -478,33 +624,40 @@ def load_connectivity_data(campuses: pd.DataFrame | None = None, *, force_refres
         "interconnection_facilities": {"source_mode":"retained_summary","error":""},
         "middle_mile": {"source_mode":"retained","error":""},
     }
-    national_validation = {"required_fields":list(REQUIRED_NATIONAL_FIELDS),"live_fields":[],"retained_fields":[],"missing_fields":[],"complete":True}
+    # Report the actual retained coverage until a live candidate is accepted.
+    _, national_validation = _merge_national_refresh(pd.DataFrame(), retained_national)
 
     if live_refresh:
         try:
             refreshed_ixps, refreshed_national = _parse_pulse_pages()
-            national, national_validation = _merge_national_refresh(refreshed_national, retained_national)
+            candidate_national, national_validation = _merge_national_refresh(refreshed_national, retained_national)
             if national_validation["missing_fields"]:
                 raise ValueError("Missing required national fields: " + ", ".join(national_validation["missing_fields"]))
-            ixps = refreshed_ixps
-            ixp_markets = _load_csv(INTERCONNECTION_MARKET_PATH)
-            if ixp_markets.empty:
-                ixp_markets = ixps.groupby(["Location","State"], as_index=False).agg(IXPs=("IXP Name","nunique"), **{"Reported Memberships":("Reported Members","sum"),"IXP Physical Location References":("Physical Locations","sum")}).rename(columns={"Location":"Interconnection Market"})
-            layer_reports["ixp"]["source_mode"] = "live_refresh" if national_validation["complete"] else "partial_refresh"
+            candidate_markets = _build_ixp_markets(refreshed_ixps)
             if repository_writes_enabled():
-                atomic_write_csv(ixps, IXP_PATH)
-                atomic_write_csv(national, NATIONAL_PATH)
+                atomic_write_bundle({IXP_PATH: refreshed_ixps.to_csv(index=False).encode("utf-8"),
+                                     NATIONAL_PATH: candidate_national.to_csv(index=False).encode("utf-8"),
+                                     INTERCONNECTION_MARKET_PATH: candidate_markets.to_csv(index=False).encode("utf-8")}, transaction_key=NATIONAL_PATH)
+            ixps, national, ixp_markets = refreshed_ixps, candidate_national, candidate_markets
+            layer_reports["ixp"]["source_mode"] = "live_refresh" if national_validation["complete"] else "partial_refresh"
+            if not national_validation["complete"]:
+                layer_reports["ixp"]["error"] = "Retained national fields: " + ", ".join(national_validation["retained_fields"])
         except Exception as exc:
             layer_reports["ixp"] = {"source_mode":"retained_fallback","error":f"{type(exc).__name__}: {exc}"}
             national = retained_national.copy()
+            # A rejected candidate (including a failed persistence step) must
+            # not leave its live-field validation attached to retained data.
+            _, national_validation = _merge_national_refresh(pd.DataFrame(), retained_national)
             debug_print(f"Connectivity IXP refresh failed -> {exc}")
 
         try:
             refreshed_cables = _parse_telegeography_catalog()
+            if not cable_systems.empty and len(refreshed_cables) < len(cable_systems) * 0.8:
+                raise ValueError(f"TeleGeography candidate has {len(refreshed_cables)} rows versus {len(cable_systems)} retained; coverage drop held for review")
+            if repository_writes_enabled():
+                atomic_write_csv(refreshed_cables, CABLE_SYSTEM_PATH)
             cable_systems = refreshed_cables
             layer_reports["cable_catalog"]["source_mode"] = "live_refresh"
-            if repository_writes_enabled():
-                atomic_write_csv(cable_systems, CABLE_SYSTEM_PATH)
         except Exception as exc:
             layer_reports["cable_catalog"] = {"source_mode":"retained_fallback","error":f"{type(exc).__name__}: {exc}"}
             debug_print(f"Connectivity cable refresh failed -> {exc}")
@@ -518,7 +671,7 @@ def load_connectivity_data(campuses: pd.DataFrame | None = None, *, force_refres
 
         try:
             middle_summary = _refresh_ntia_summary(retained_middle_summary)
-            layer_reports["middle_mile"]["source_mode"] = "live_refresh"
+            layer_reports["middle_mile"]["source_mode"] = "verified_fixed_source"
             if repository_writes_enabled():
                 atomic_write_csv(middle_summary, MIDDLE_MILE_SUMMARY_PATH)
         except Exception as exc:
@@ -526,8 +679,10 @@ def load_connectivity_data(campuses: pd.DataFrame | None = None, *, force_refres
             debug_print(f"Connectivity middle-mile refresh failed -> {exc}")
 
     live_layers = sum(report.get("source_mode") == "live_refresh" for report in layer_reports.values())
+    verified_fixed_layers = sum(report.get("source_mode") == "verified_fixed_source" for report in layer_reports.values())
     fallback_layers = sum("fallback" in str(report.get("source_mode")) or str(report.get("source_mode")) == "retained_summary" for report in layer_reports.values())
-    source_mode = "retained" if not live_refresh else "live_refresh" if live_layers == len(layer_reports) else "partial_refresh" if live_layers else "retained_fallback"
+    partial_layers = sum(report.get("source_mode") == "partial_refresh" for report in layer_reports.values())
+    source_mode = "retained" if not live_refresh else "live_refresh" if live_layers + verified_fixed_layers == len(layer_reports) and live_layers else "partial_refresh" if live_layers or partial_layers else "retained_fallback"
 
     campus_frame = campuses if isinstance(campuses, pd.DataFrame) else pd.DataFrame()
     state = _state_summary(ixps, landing_markets, middle_awards, campus_frame, facilities)
@@ -550,6 +705,7 @@ def load_connectivity_data(campuses: pd.DataFrame | None = None, *, force_refres
             "ixp_rows":int(len(ixps)),
             "national_validation":national_validation,
             "live_layers":live_layers,
+            "verified_fixed_layers":verified_fixed_layers,
             "fallback_layers":fallback_layers,
         },
         "ixp_snapshot": ixps,
