@@ -22,6 +22,7 @@ sys.path.insert(0, str(ROOT))
 from loaders import official_series_refresh as official
 from loaders import connectivity_loader as connectivity
 from loaders import commercialization_loader as commercial
+from helpers.commercialization_acquisition_smoke_test import inline_filing
 
 
 class Reply:
@@ -95,9 +96,9 @@ class AcquisitionTests(TestCase):
         self.assertEqual(commercial._parse_contract("alphabet_q4", body)[commercial.PARSER_CONTRACTS["alphabet_q4"][0]], 1000)
         self.assertIsNone(commercial._parse_contract("alphabet_q4", "The Gemini app has one billion users.")[commercial.PARSER_CONTRACTS["alphabet_q4"][0]])
         self.assertIsNone(commercial._release_period("Alphabet", blog, "Q1 2025 earnings call"))
-        filing = "Alphabet Inc. As of September 30, 2025, we had $600.2 billion of remaining performance obligations (“revenue backlog”), of which $581.3 billion related to Google Cloud."
-        self.assertEqual(commercial._sec_backlog(filing, date(2025,9,30)), 581.3)
-        self.assertIsNone(commercial._sec_backlog(filing, date(2025,6,30)))
+        filing = inline_filing(date(2026,9,30), 581.3, 600.2)
+        self.assertEqual(commercial._sec_backlog(filing, date(2026,9,30)), 581.3)
+        self.assertIsNone(commercial._sec_backlog(filing, date(2026,6,30)))
         self.assertEqual(commercial._parse_contract("alphabet_q2", "Gemini Enterprise, with nearly 87% of the Fortune 100 using it.")[commercial.PARSER_CONTRACTS["alphabet_q2"][2]], 87)
 
     def test_history_preserves_unreturned_dates_and_failed_series(self):
@@ -261,7 +262,7 @@ class AcquisitionTests(TestCase):
             if url == blog:
                 body = "Q3 2026 earnings call. Google Cloud revenues grew 97%. "
             elif url == sec:
-                body = "Alphabet Inc. As of September 30, 2026, we had $620 billion of remaining performance obligations (“revenue backlog”), of which $610.8 billion related to Google Cloud. "
+                return inline_filing(date(2026,9,30), 610.8, 620), url
             else:
                 raise AssertionError(url)
             return BeautifulSoup('<main>'+body+'Synthetic regression fixture. '*12+'</main>', 'html.parser'),url

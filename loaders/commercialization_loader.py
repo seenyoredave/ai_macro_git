@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from calendar import monthrange
 from datetime import date
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 import re
 from urllib.parse import urljoin, urlsplit, urlunsplit
@@ -27,6 +28,11 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = PROJECT_ROOT / "data" / "commercialization"
 LEDGER_PATH = DATA_DIR / "commercialization_ledger.csv"
 MANIFEST_PATH = DATA_DIR / "source_manifest.csv"
+BACKLOG_DEFINITION_START = date(2026, 3, 31)
+BACKLOG_XBRL_NOTE = ("Google Cloud remaining performance obligations; SEC inline XBRL "
+                     "us-gaap:RevenueRemainingPerformanceObligation, "
+                     "us-gaap:StatementBusinessSegmentsAxis=goog:GoogleCloudMember. "
+                     "Reporting coverage expanded in Q1 2026 to include contracts of one year or less.")
 KEY_COLUMNS = ["Provider","Product / Scope","Pillar","Metric"]
 COLUMNS = ["Provider","Product / Scope","Pillar","Metric","Value","Unit","Observation Date","Metric Type","Comparability Group","Source URL","Notes","Evidence Grade","Source Label","Retrieved"]
 PARSER_CONTRACTS = {
@@ -37,6 +43,7 @@ PARSER_CONTRACTS = {
                          ("OpenAI","Company","Compute economics","Available compute")),
     "microsoft_ai_arr": (("Microsoft","AI business","Revenue realization","Annual revenue run rate"),
                          ("Microsoft","AI business","Revenue realization","Annual revenue run-rate growth")),
+    "microsoft_copilot_seats": (("Microsoft","Microsoft 365 Copilot","Paid demand","Paid seats"),),
     "alphabet_q2": (("Alphabet","Google Cloud","Revenue realization","Backlog"),
                     ("Alphabet","Google Cloud","Revenue realization","Revenue growth"),
                     ("Alphabet","Gemini Enterprise","Enterprise adoption","Fortune 100 using product")),
@@ -82,8 +89,18 @@ def _normalize(frame: pd.DataFrame) -> pd.DataFrame:
             .sort_values(KEY_COLUMNS + ["Observation Date","Source URL"], kind="stable", na_position="first").reset_index(drop=True))
 
 
+def _is_structured_backlog(row: dict) -> bool:
+    return (tuple(row.get(c) for c in KEY_COLUMNS) == PARSER_CONTRACTS["alphabet_q2"][0]
+            and str(row.get("Notes", "")) == BACKLOG_XBRL_NOTE
+            and urlsplit(str(row.get("Source URL", ""))).hostname == "www.sec.gov")
+
+
 def _latest(history: pd.DataFrame) -> pd.DataFrame:
-    return (history.sort_values("Observation Date", kind="stable", na_position="first")
+    # On the same date prefer the segment-tagged financial statement fact to
+    # a rounded earnings disclosure, while retaining both original sources.
+    ranked = history.assign(_structured=[_is_structured_backlog(r) for r in history.to_dict("records")])
+    return (ranked.sort_values(["Observation Date", "_structured"], kind="stable", na_position="first")
+            .drop(columns="_structured")
             .drop_duplicates(KEY_COLUMNS, keep="last")
             .sort_values(["Pillar","Provider","Product / Scope","Metric"], kind="stable").reset_index(drop=True))
 
@@ -148,11 +165,16 @@ def _first(text: str, *patterns: str, scale: float = 1.0) -> float | None:
     return None
 
 
-def _million(text: str, prefix: str, suffix: str) -> float | None:
+def _million_values(text: str, prefix: str, suffix: str) -> set[float]:
     values = set()
     for match in re.finditer(prefix + _QUAL + r"(" + _NUM[1:-1] + r"|one)\s*(million|billion|[MB])\+?\s*" + suffix, text, re.I):
         number = 1.0 if match[1].casefold() == "one" else float(match[1].replace(",", ""))
         values.add(number * (1000 if match[2].casefold() in {"billion","b"} else 1))
+    return values
+
+
+def _million(text: str, prefix: str, suffix: str) -> float | None:
+    values = _million_values(text, prefix, suffix)
     return next(iter(values)) if len(values) == 1 else None
 
 
@@ -180,6 +202,12 @@ def _parse_contract(key: str, text: str) -> dict[tuple[str,str,str,str], float |
                      r"AI business[^.!?]{0,90}?\$\s*" + _NUM + r"\s+billion (?:in )?annual revenue run rate")
         growth = _number(text, r"AI business[^.!?]{0,130}?annual revenue run rate[^.!?]{0,100}?(?:growing|up)\s+" + _NUM + r"\s*%\s+year-over-year")
         return dict(zip(PARSER_CONTRACTS[key], (arr, growth)))
+    if key == "microsoft_copilot_seats":
+        # Both forms occur in Microsoft's FY26 Q4 primary releases. Do not
+        # infer paid seats from commercial M365, E7, or GitHub user counts.
+        values = _million_values(text, r"\bMicrosoft 365 Copilot\s+(?:has\s+|now\s+)*(?:reached|surpassed|has)\s+", r"paid seats\b")
+        values |= _million_values(text, r"(?<![\w.])", r"paid Microsoft 365 Copilot seats\b")
+        return {PARSER_CONTRACTS[key][0]: next(iter(values)) if len(values) == 1 else None}
     if key == "alphabet_q2":
         backlog = _first(text, r"(?:Google )?Cloud(?:'s)? backlog (?:grew to|was|reached|increased to)\s+\$" + _NUM + r"\s+billion",
                          r"(?:Google )?Cloud[^.!?]{0,90}?backlog grew[^.!?]{0,50}?to\s+\$" + _NUM + r"\s+billion",
@@ -367,12 +395,87 @@ def _alphabet_sec_urls() -> list[str]:
     return [url for _, url in sorted(records, reverse=True)[:4]]
 
 
-def _sec_backlog(text: str, period: date) -> float | None:
-    # Match the Cloud portion, not total-company RPO; reject mismatched dates.
-    day = rf"{period.strftime('%B')}\s+0?{period.day},\s+{period.year}"
-    pattern = (rf"As of\s+{day},\s+we had\s+\$[\d,.]+\s+billion of remaining performance obligations"
-               r"\s*\([^)]*revenue backlog[^)]*\),\s+of which\s+\$" + _NUM + r"\s+billion related to Google Cloud\b")
-    return _number(text, pattern)
+def _sec_filing_period(url: str) -> date | None:
+    if not _canonical_url("Alphabet", url) or urlsplit(url).hostname != "www.sec.gov":
+        return None
+    match = re.search(r"/goog-(20\d{2})(\d{2})(\d{2})\.htm$", url, re.I)
+    if not match:
+        return None
+    try:
+        period = date(*map(int, match.groups()))
+    except ValueError:
+        return None
+    if period.month not in (3, 6, 9, 12) or period != _quarter_end(period.year, period.month // 3):
+        return None
+    return period if period <= date.today() else None
+
+
+def _sec_backlog(soup, period: date) -> float | None:
+    """Read Alphabet's segment-qualified RPO fact from inline XBRL.
+
+    SEC R41 financial detail reports for 2026 Q1/Q2/Q3 establish the exact
+    concept, segment dimension and values (462.3, 513.9, 560.8 billion USD).
+    Only the issuer's specified reporting instant and single Cloud dimension
+    are eligible. Consolidated, related-party and prior-year facts cannot
+    substitute for the segment. No filing narrative is parsed.
+    """
+    if period < BACKLOG_DEFINITION_START:
+        return None
+    def text(node):
+        return node.get_text(strip=True) if node else ""
+    contexts = {}
+    for node in soup.find_all("xbrli:context"):
+        identity = node.find("xbrli:identifier")
+        if not node.get("id") or not identity or text(identity).lstrip("0") != "1652044":
+            continue
+        if str(identity.get("scheme", "")).rstrip("/").casefold() not in {"http://www.sec.gov/cik", "https://www.sec.gov/cik"}:
+            continue
+        if [text(t) for t in node.find_all("xbrli:instant")] != [period.isoformat()]:
+            continue
+        if node.find(["xbrli:startdate", "xbrli:enddate", "xbrldi:typedmember", "xbrli:scenario"]):
+            continue
+        dims = [(str(m.get("dimension", "")).casefold(), text(m).casefold())
+                for m in node.find_all("xbrldi:explicitmember")]
+        if dims == [("us-gaap:statementbusinesssegmentsaxis", "goog:googlecloudmember")]:
+            contexts[node.get("id")] = "cloud"
+        elif not dims and not node.find("xbrli:segment"):
+            contexts[node.get("id")] = "total"
+    units = {node.get("id") for node in soup.find_all("xbrli:unit")
+             if node.get("id") and [text(m).casefold() for m in node.find_all("xbrli:measure")] == ["iso4217:usd"]
+             and not node.find("xbrli:divide")}
+    values = {"cloud": set(), "total": set()}
+    for node in soup.find_all("ix:nonfraction"):
+        if str(node.get("name", "")).casefold() != "us-gaap:revenueremainingperformanceobligation":
+            continue
+        scope = contexts.get(node.get("contextref"))
+        if not scope or node.get("unitref") not in units or str(node.get("xsi:nil", "")).lower() in {"true", "1"}:
+            continue
+        # The SEC US-dollar inline facts use dot-decimal numeric formats.
+        # Accept a plain numeric fact or the standard dot-decimal transform;
+        # reject other transforms instead of guessing their decimal convention.
+        fmt = str(node.get("format", "")).casefold()
+        if fmt and fmt.split(":")[-1] not in {"num-dot-decimal", "numdotdecimal"}:
+            raise ValueError("Unexpected Alphabet RPO numeric transform")
+        raw = text(node).replace("\u00a0", "").replace(" ", "")
+        if (not re.fullmatch(r"[+]?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]+)?", raw)
+                or node.get("sign") == "-"):
+            raise ValueError("Invalid signed/numeric Alphabet RPO fact")
+        try:
+            scale = int(node.get("scale", "0"))
+            if not -12 <= scale <= 12:
+                raise ValueError("Invalid Alphabet RPO scale")
+            value = Decimal(raw.replace(",", "")).scaleb(scale)
+        except (InvalidOperation, ValueError, OverflowError) as exc:
+            raise ValueError("Invalid Alphabet RPO amount") from exc
+        values[scope].add(value)
+    if not values["cloud"]:
+        return None
+    if len(values["cloud"]) != 1 or len(values["total"]) != 1:
+        raise ValueError("Ambiguous or missing segment/consolidated Alphabet RPO facts")
+    cloud, total = next(iter(values["cloud"])), next(iter(values["total"]))
+    if not Decimal(0) < cloud <= total:
+        raise ValueError("Alphabet Cloud RPO exceeds consolidated RPO or is nonpositive")
+    return float(cloud / Decimal(1_000_000_000))
 
 
 def _alphabet_sort_key(url: str) -> tuple[int, int]:
@@ -412,6 +515,7 @@ def _discover(provider: str) -> tuple[list[str], list[str]]:
             errors.append(f"{index}: {type(exc).__name__}: {exc}")
     if provider == "Microsoft":
         urls = _microsoft_urls() + urls
+    sec_urls = []
     if provider == "Alphabet":
         # The publisher uses a stable quarter/year slug. Probe the last four
         # completed quarters to recover releases displaced from its news index.
@@ -421,13 +525,18 @@ def _discover(provider: str) -> tuple[list[str], list[str]]:
         urls.extend(f"https://blog.google/company-news/inside-google/message-ceo/alphabet-earnings-q{d.month // 3}-{d.year}/"
                     for d in periods)
         try:
-            urls.extend(_alphabet_sec_urls())
+            sec_urls = [url for url in _alphabet_sec_urls()
+                        if (period := _sec_filing_period(url)) and period >= BACKLOG_DEFINITION_START]
         except Exception as exc:
             errors.append(f"Alphabet SEC submissions: {type(exc).__name__}: {exc}")
     # Preserve source order, cap requests, and canonicalize equivalent variants.
     unique = list(dict.fromkeys(url.rstrip("/") for url in urls))
     if provider == "Alphabet":
         unique.sort(key=_alphabet_sort_key, reverse=True)
+        # Preserve the total request budget; reserve capacity for all recent
+        # eligible filed quarters before considering presentation pages.
+        structured = list(dict.fromkeys(sec_urls))
+        unique = structured + [url for url in unique if url not in structured]
     return unique[:24 if provider == "OpenAI" else 12], errors
 
 
@@ -470,7 +579,16 @@ def _refresh_history(history: pd.DataFrame, manifest: pd.DataFrame):
         # disclosure; don't try extracting it from an unrelated pinned release.
         known = {url for row in latest.to_dict("records") if row["Provider"] == provider and (url := _canonical_url(provider, str(row.get("Source URL", ""))))}
         known |= {url for row in manifest.to_dict("records") if row.get("Provider") == provider and (url := _canonical_url(provider, str(row.get("Source URL", ""))))}
-        urls = list(dict.fromkeys([*candidate_urls, *sorted(known)]))
+        urls = list(dict.fromkeys(url.rstrip("/") for url in [*candidate_urls, *sorted(known)]))
+        # SEC accession-specific documents are immutable; a different filing
+        # accession is a different URL and remains eligible. A verified fact
+        # already in the ledger is sufficient to avoid fetching it again.
+        structured_receipts = {
+            _canonical_url(provider, str(row.get("Source URL", ""))).rstrip("/"): row
+            for row in old_rows if provider == "Alphabet" and _is_structured_backlog(row)
+            and pd.notna(row.get("Value")) and np.isfinite(float(row["Value"])) and float(row["Value"]) > 0
+        }
+        reused_pages = set()
         contracts = [name for name, keys in PARSER_CONTRACTS.items() if keys[0][0] == provider]
         checked = set()
         validated_metrics = set()
@@ -479,35 +597,55 @@ def _refresh_history(history: pd.DataFrame, manifest: pd.DataFrame):
         observed = 0
         for url in urls:
             try:
+                requested_period = _sec_filing_period(url) if provider == "Alphabet" else None
+                if requested_period and requested_period < BACKLOG_DEFINITION_START:
+                    continue
+                receipt = structured_receipts.get(url)
+                if receipt and requested_period and str(receipt["Observation Date"]) == requested_period.isoformat():
+                    reused_pages.add(url)
+                    validated_metrics.add(PARSER_CONTRACTS["alphabet_q2"][0])
+                    continue
+                if url in checked:
+                    continue
                 soup, final_url = _page(provider, url)
                 canonical = final_url.rstrip("/")
                 if canonical in checked:
                     continue
                 checked.add(canonical)
-                pubdate = _publisher_date(soup)
-                title = _clean(soup.title.get_text(" ", strip=True)) if soup.title else ""
                 host = urlsplit(final_url).hostname
                 sec_filing = provider == "Alphabet" and host == "www.sec.gov"
-                body = _text(soup, alphabet_blog=provider == "Alphabet" and host == "blog.google")
-                period = _release_period(provider, final_url, title + " " + body) if provider != "OpenAI" else pubdate
-                # Use actual disclosure content, not the index's snippet.
-                if not body or len(body) < 150:
-                    raise ValueError("Primary disclosure has insufficient text")
-                # SEC filings verify only the explicitly dated Cloud RPO
-                # measure. They do not provide a generic earnings transcript.
-                if sec_filing and not period:
-                    raise ValueError("Alphabet SEC filing period could not be validated")
+                if sec_filing:
+                    period = _sec_filing_period(final_url)
+                    if not period or period != requested_period:
+                        raise ValueError("Alphabet SEC filing period could not be validated")
+                    pubdate, body = None, ""
+                    backlog = _sec_backlog(soup, period)
+                    if backlog is None:
+                        raise ValueError("Missing comparable tagged Google Cloud RPO fact")
+                else:
+                    pubdate = _publisher_date(soup)
+                    title = _clean(soup.title.get_text(" ", strip=True)) if soup.title else ""
+                    body = _text(soup, alphabet_blog=provider == "Alphabet" and host == "blog.google")
+                    period = _release_period(provider, final_url, title + " " + body) if provider != "OpenAI" else pubdate
+                    if not body or len(body) < 150:
+                        raise ValueError("Primary disclosure has insufficient text")
                 for contract in contracts:
                     if sec_filing:
                         if contract != "alphabet_q2":
                             continue
-                        observations = [(PARSER_CONTRACTS[contract][0], _sec_backlog(body, period), period)]
+                        observations = [(PARSER_CONTRACTS[contract][0], backlog, period)]
                     else:
                         observations = _annual_openai_facts(body) if contract == "openai_economics" else [(key, value, None) for key, value in _parse_contract(contract, body).items()]
                     for key, value, annual_period in observations:
                         if value is None or key not in templates or not np.isfinite(value) or value < 0:
                             continue
                         metric = key[-1]
+                        # The post-break Cloud backlog comes only from the
+                        # exact SEC segment fact. Keep the earlier earnings
+                        # disclosure series as historical evidence.
+                        if (key == PARSER_CONTRACTS["alphabet_q2"][0] and not sec_filing
+                                and period and period >= BACKLOG_DEFINITION_START):
+                            continue
                         if ("growth" in metric or "share" in metric or metric == "Fortune 100 using product" or metric == "Serving unit-cost reduction") and metric not in {"Annual revenue run-rate growth","Revenue growth"} and value > 100:
                             continue
                         same_source = [row for row in old_rows if tuple(row[c] for c in KEY_COLUMNS)==key and _canonical_url(provider, str(row.get("Source URL", ""))).rstrip("/")==canonical]
@@ -529,25 +667,31 @@ def _refresh_history(history: pd.DataFrame, manifest: pd.DataFrame):
                             when = period.isoformat() if period else ""
                         if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", when) or when > today:
                             continue
+                        if key == PARSER_CONTRACTS["alphabet_q2"][0] and not sec_filing and when >= BACKLOG_DEFINITION_START.isoformat():
+                            continue
                         old = [row for row in old_rows + new_rows if tuple(row[c] for c in KEY_COLUMNS)==key and str(row["Observation Date"])==when]
                         if old:
-                            if any(np.isclose(float(row["Value"]),value,rtol=0,atol=1e-8) for row in old if pd.notna(row["Value"])) or (
-                                provider == "Alphabet" and metric == "Backlog" and any(
-                                    pd.notna(row["Value"]) and (sec_filing or urlsplit(str(row["Source URL"])).hostname == "www.sec.gov")
-                                    and abs(float(row["Value"]) - value) <= 0.5
-                                    and (float(row["Value"]).is_integer() or float(value).is_integer()) for row in old
-                                )
-                            ):
-                                validated_metrics.add(key)
-                                verified_pages.add(canonical)
-                            else:
+                            def agrees(row):
+                                if pd.isna(row["Value"]):
+                                    return False
+                                prior = float(row["Value"])
+                                return (np.isclose(prior, value, rtol=0, atol=1e-8) or
+                                        (provider == "Alphabet" and metric == "Backlog"
+                                         and (sec_filing or urlsplit(str(row["Source URL"])).hostname == "www.sec.gov")
+                                         and abs(prior - value) <= 0.5
+                                         and (prior.is_integer() or float(value).is_integer())
+                                         and not (sec_filing and _is_structured_backlog(row))))
+                            compatible = (all if sec_filing else any)(agrees(row) for row in old)
+                            if not compatible:
                                 errors[f"{provider}:{metric}:{when}"] = "Conflicting same-period disclosure held for review"
-                            continue
-                        if sec_filing and period < date(2026, 3, 31):
-                            # The filing reports a change in RPO coverage in
-                            # Q1 2026. Do not append pre-break SEC observations
-                            # to the post-change definition automatically.
-                            continue
+                                continue
+                            validated_metrics.add(key)
+                            verified_pages.add(canonical)
+                            # Record independently sourced precision/provenance
+                            # once, without changing any historical row.
+                            if not sec_filing or any(_is_structured_backlog(row) and
+                                _canonical_url(provider, str(row["Source URL"])).rstrip("/") == canonical for row in old):
+                                continue
                         row = dict(templates[key])
                         # Do not copy a prior numerical claim or historical scope
                         # note into a new observation. Preserve exact unit/type.
@@ -555,7 +699,9 @@ def _refresh_history(history: pd.DataFrame, manifest: pd.DataFrame):
                                     "Retrieved":today,"Source Label":f"{provider} primary disclosure",
                                     "Notes":"Publisher-disclosed observation; qualified counts retain the publisher's stated rounded value or threshold."})
                         if sec_filing:
-                            row["Notes"] = "Google Cloud portion of remaining performance obligations, from Alphabet's SEC filing. RPO coverage expanded in Q1 2026 to include contracts of one year or less."
+                            row["Notes"] = BACKLOG_XBRL_NOTE
+                        elif key == PARSER_CONTRACTS["microsoft_copilot_seats"][0]:
+                            row["Notes"] = "Publisher-reported paid Microsoft 365 Copilot seats; qualified counts retained at disclosed threshold, not unique organizations or active users."
                         new_rows.append(row)
                         observed += 1
                         validated_metrics.add(key)
@@ -568,15 +714,20 @@ def _refresh_history(history: pd.DataFrame, manifest: pd.DataFrame):
         reports[provider] = {"discovery_candidates":len(discovered), "pages_checked":len(checked),
                              "discovered_pages_checked":len({u.rstrip("/") for u in discovered} & checked),
                              "discovered_pages_verified":len({u.rstrip("/") for u in discovered} & verified_pages),
+                             "discovered_pages_reused":len({u.rstrip("/") for u in discovered} & reused_pages),
+                             "retained_verified_pages": sorted(reused_pages),
                              "new_observations":len(comparable_new), "verified_metrics":len(validated_metrics),
                              "not_disclosed_or_verified": [" / ".join(key) for contract in contracts for key in PARSER_CONTRACTS[contract] if key not in validated_metrics],
                              "discovery_errors":discovery_errors, "page_errors":failed_pages,
                              "verified_pages": sorted(verified_pages),
-                             "status":"complete" if discovered and validated_metrics and not failed_pages else "partial" if checked else "failed"}
-        if not discovered or not ({u.rstrip("/") for u in discovered} & checked):
+                             "status":"complete" if discovered and validated_metrics and not failed_pages else "partial" if (checked or reused_pages) else "failed"}
+        if not discovered or not ({u.rstrip("/") for u in discovered} & (checked | reused_pages)):
             errors[f"{provider}:discovery"] = "No primary release candidates retrieved; retained source dates preserved"
-        if not checked or not validated_metrics:
+        if not (checked | reused_pages) or not validated_metrics:
             errors[f"{provider}:validation"] = "No comparable primary disclosures verified"
+        if provider == "Alphabet" and any(e.startswith("Alphabet SEC submissions:") for e in discovery_errors):
+            errors["Alphabet:structured_discovery"] = "SEC submissions discovery failed; see parser reports"
+            reports[provider]["status"] = "partial" if (checked or reused_pages) else "failed"
         if failed_pages:
             errors[f"{provider}:pages"] = f"{len(failed_pages)} source page(s) failed; see parser reports"
     # A floor-to-floor ratio is only derived from disclosures with the same
@@ -613,10 +764,18 @@ def load_commercialization_data(*, force_refresh: bool = False, refresh_token: i
             errors["ledger"] = "Missing retained metric definitions; no observations published"
             source_mode = "unavailable"
         else:
+            retained = history
             history, errors, parser_reports, updated = _refresh_history(history, manifest)
             verified = any(report.get("verified_metrics") for report in parser_reports.values())
             if repository_writes_enabled() and updated:
-                atomic_write_csv(history, LEDGER_PATH)
+                try:
+                    atomic_write_csv(history, LEDGER_PATH)
+                except Exception as exc:
+                    history, updated, verified = retained, 0, False
+                    errors["persistence"] = f"{type(exc).__name__}: {exc}"
+                    for report in parser_reports.values():
+                        report["new_observations"] = 0
+                        report["status"] = "retained_fallback"
             source_mode = "live_refresh" if verified and not errors else "partial_refresh" if verified else "retained_fallback"
     ledger = _latest(history)
     # Manifest URLs remain historical source contracts, rather than being
@@ -630,7 +789,7 @@ def load_commercialization_data(*, force_refresh: bool = False, refresh_token: i
         "source_mode": source_mode,
         "load_report": {
             "source_mode":source_mode,"requested":bool(force_refresh),"authorized":bool(allow_live),"executed":live_refresh,
-            "refresh_contract":"dated_primary_release_discovery","latest_release_discovery":bool(live_refresh and parser_reports and all(report.get("discovered_pages_checked", 0) for report in parser_reports.values())),
+            "refresh_contract":"dated_primary_release_discovery","latest_release_discovery":bool(live_refresh and parser_reports and all(report.get("discovered_pages_checked", 0) or report.get("discovered_pages_reused", 0) for report in parser_reports.values())),
             "updated_metrics":updated,"expected_refreshable_metrics":sum(len(contract) for contract in PARSER_CONTRACTS.values()),
             "retained_only_metrics":_retained_only_metrics(ledger),"parser_reports":parser_reports,"errors":errors,
         },
