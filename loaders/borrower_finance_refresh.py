@@ -25,6 +25,7 @@ from analytics.borrower_strain_history import (
 )
 from helpers.atomic_io import atomic_write_csv
 from loaders.edgar_client import fetch_company_facts
+from loaders.issuer_debt_facts import is_issuer_contract, resolve_issuer_debt_pair, retained_issuer_debt_pair
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 FUNDAMENTALS_PATH = PROJECT_ROOT / "data" / "borrower_strain_fundamentals_history.csv"
@@ -99,6 +100,7 @@ def _matched_debt_pair(
     prior_cutoff: pd.Timestamp,
     current_capex_period_end=None,
     tolerance_days: int = 62,
+    retained_debt: pd.DataFrame | None = None,
 ) -> tuple[dict | None, dict | None, str | None]:
     """Extract one definition-matched debt pair from the same XBRL group.
 
@@ -108,6 +110,17 @@ def _matched_debt_pair(
     accept the first group that establishes both current and prior-year debt
     under exactly the same XBRL definition.
     """
+    if is_issuer_contract(ticker, debt_definition):
+        try:
+            current, prior = resolve_issuer_debt_pair(
+                ticker=ticker, companyfacts=companyfacts, retained_debt=retained_debt,
+                current_cutoff=current_cutoff, prior_cutoff=prior_cutoff,
+                current_capex_period_end=current_capex_period_end,
+            )
+            return current, prior, None
+        except Exception as exc:
+            return None, None, f"Issuer debt contract: {type(exc).__name__}: {exc}"
+
     source_url = f"https://data.sec.gov/api/xbrl/companyfacts/CIK{BORROWER_STRAIN_CIKS[ticker]}.json"
     capex_period = pd.to_datetime(current_capex_period_end, errors="coerce")
     tolerance = pd.Timedelta(days=int(tolerance_days))
@@ -373,16 +386,24 @@ def refresh_borrower_finance_derivatives(*, refresh_token: int, observation_date
             current_cutoff=observation,
             prior_cutoff=prior_observation,
             current_capex_period_end=current_snapshot.get("CapEx Period End"),
+            retained_debt=retained_debt,
         )
         used_reviewed_fallback = False
         if current_debt is None or prior_debt is None:
-            current_debt, prior_debt, fallback_error = _reviewed_debt_pair(
-                ticker=ticker,
-                retained_debt=retained_debt,
-                debt_definition=definition,
-                observation_date=observation,
-                current_capex_period_end=current_snapshot.get("CapEx Period End"),
-            )
+            if is_issuer_contract(ticker, definition):
+                current_debt, prior_debt, fallback_error = retained_issuer_debt_pair(
+                    ticker=ticker, retained_debt=retained_debt, current_cutoff=observation,
+                    prior_cutoff=prior_observation,
+                    current_capex_period_end=current_snapshot.get("CapEx Period End"),
+                )
+            else:
+                current_debt, prior_debt, fallback_error = _reviewed_debt_pair(
+                    ticker=ticker,
+                    retained_debt=retained_debt,
+                    debt_definition=definition,
+                    observation_date=observation,
+                    current_capex_period_end=current_snapshot.get("CapEx Period End"),
+                )
             if current_debt is None or prior_debt is None:
                 details = [detail for detail in (match_error, fallback_error) if detail]
                 debt_errors[ticker] = (
