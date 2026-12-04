@@ -1,11 +1,12 @@
 {
   "source": "Washington State Investment Board Private Equity IRR",
   "source_short": "WSIB",
-  "source_url": "https://www.sib.wa.gov/docs/reports/quarterly/ir033126.pdf",
-  "source_as_of": "2026-03-31",
-  "retrieved_at_utc": "2026-10-19T16:47:03.690702+00:00",
+  "source_url": "https://www.sib.wa.gov/docs/reports/quarterly/ir063026.pdf",
+  "source_as_of": "2026-06-30",
+  "retrieved_at_utc": "2026-12-04T21:32:09.771236+00:00",
   "cohort_scope": "broad_pe",
   "year_basis": "initial investment year",
+  "parser_version": "broad-pe-wsib-calpers-v5",
   "selection_method": "All reported WSIB private-equity fund holdings with an initial investment year of 2012 or later and positive paid-in capital; no manager- or sector-based filter.",
   "important_limitations": [
     "These are one pension investor's holdings, not an industry-wide fund-return estimate.",
@@ -13,7 +14,20 @@
     "Investment year reflects the reporting LP's first investment and may differ from fund vintage."
   ],
   "index_url": "https://www.sib.wa.gov/reports.html",
-  "source_pdf_sha256": "5579d7de74aa246c735f3ff2627e54180cbe277d9b601a50c683b87f49de7fd0",
-  "fund_count": 209,
-  "manager_count": 99
+  "source_pdf_sha256": "f493911c3fb88167829bd48198fbad246b3a0e5e2427d89dccd19e6f643ea623",
+  "fund_count": 215,
+  "manager_count": 102,
+  "censored_irr": {},
+  "reported_holding_rows": 481,
+  "portfolio_control_differences": {
+    "committed": -2.0,
+    "paid": 0.0,
+    "unfunded": -5.0,
+    "nav": -1.0,
+    "distributed": 5.0,
+    "total": 3.0,
+    "gain": 5.0
+  },
+  "extraction_mode": "layout",
+  "snapshot_sha256": "d260b90bdc76d890bd65893778394b0ec1990bf400375fc33a17cbe13dc84d51"
 }

@@ -1732,13 +1732,314 @@
     "generator": "7.1.0"
   },
   "publication": {
-    "current_evidence_snapshot_id": "5bf195f58ce35ac4738101ae",
-    "expires_at": "2026-12-04T15:56:51.465169+00:00",
+    "current_evidence_snapshot_id": "9d9aef4758b75b7aaf3a2e42",
+    "expires_at": "2026-12-05T21:35:25.981328+00:00",
     "lease_hours": 24,
-    "materiality": {},
-    "published_at": "2026-12-03T15:56:51.465169+00:00",
-    "renewal_count": 0,
-    "source": "generation"
+    "materiality": {
+      "baseline_available": true,
+      "change_count": 29,
+      "changes": [
+        {
+          "domain": "finance",
+          "field": "references",
+          "kind": "evidence_metadata_changed",
+          "material": false
+        },
+        {
+          "domain": "adoption",
+          "fact_id": "adoption.expected_adoption_gap_ppts",
+          "kind": "numeric_change",
+          "material": false,
+          "new_value": 3.6999999999999993,
+          "old_value": 4.0,
+          "percentage_point_change": 0.2999999999999998,
+          "relative_change": 0.07499999999999996
+        },
+        {
+          "domain": "adoption",
+          "fact_id": "adoption.expected_business_use_pct",
+          "kind": "numeric_change",
+          "material": false,
+          "new_value": 28.3,
+          "old_value": 28.6,
+          "percentage_point_change": 0.3000000000000007,
+          "relative_change": 0.010489510489510514
+        },
+        {
+          "domain": "adoption",
+          "fact_id": "adoption.leading_sector_use_pct",
+          "kind": "numeric_change",
+          "material": false,
+          "new_value": 45.9,
+          "old_value": 46.4,
+          "percentage_point_change": 0.5,
+          "relative_change": 0.010775862068965518
+        },
+        {
+          "domain": "adoption",
+          "fact_id": "adoption.sector_coverage",
+          "kind": "numeric_change",
+          "material": true,
+          "new_value": 0.9,
+          "old_value": 1.0,
+          "percentage_point_change": 10.0,
+          "relative_change": 0.1
+        },
+        {
+          "domain": "connectivity",
+          "fact_id": "connectivity.active_ixps",
+          "kind": "numeric_change",
+          "material": false,
+          "new_value": 171.0,
+          "old_value": 168.0,
+          "percentage_point_change": null,
+          "relative_change": 0.017857142857142856
+        },
+        {
+          "domain": "connectivity",
+          "fact_id": "connectivity.combined_ixp_members",
+          "kind": "numeric_change",
+          "material": false,
+          "new_value": 2865.0,
+          "old_value": 2805.0,
+          "percentage_point_change": null,
+          "relative_change": 0.0213903743315508
+        },
+        {
+          "domain": "connectivity",
+          "fact_id": "connectivity.future_or_current_year_cable_entries",
+          "kind": "numeric_change",
+          "material": true,
+          "new_value": 35.0,
+          "old_value": 24.0,
+          "percentage_point_change": null,
+          "relative_change": 0.4583333333333333
+        },
+        {
+          "domain": "connectivity",
+          "fact_id": "connectivity.us_connected_cable_catalog_entries",
+          "kind": "numeric_change",
+          "material": false,
+          "new_value": 122.0,
+          "old_value": 115.0,
+          "percentage_point_change": null,
+          "relative_change": 0.06086956521739131
+        },
+        {
+          "domain": "economic_impact",
+          "fact_id": "economic_impact.alphabet_cloud_growth_pct",
+          "kind": "numeric_change",
+          "material": true,
+          "new_value": 103.0,
+          "old_value": 82.0,
+          "percentage_point_change": 21.0,
+          "relative_change": 0.25609756097560976
+        },
+        {
+          "domain": "economic_impact",
+          "fact_id": "economic_impact.productivity_real_comp_gap",
+          "kind": "numeric_change",
+          "material": true,
+          "new_value": 11.310335829640781,
+          "old_value": 9.622454608456412,
+          "percentage_point_change": 1.700000000000001,
+          "relative_change": 0.17708333333333345
+        },
+        {
+          "domain": "economic_impact",
+          "fact_id": "economic_impact.productivity_since_2020",
+          "kind": "numeric_change",
+          "material": true,
+          "new_value": 16.472262822533644,
+          "old_value": 14.098338730786498,
+          "percentage_point_change": 2.4000000000000004,
+          "relative_change": 0.17021276595744683
+        },
+        {
+          "domain": "economic_impact",
+          "fact_id": "economic_impact.real_compensation_growth",
+          "kind": "numeric_change",
+          "material": true,
+          "new_value": 1.0052495351974056,
+          "old_value": 0.5837482300278696,
+          "percentage_point_change": 0.4,
+          "relative_change": 0.4
+        },
+        {
+          "domain": "economic_impact",
+          "fact_id": "economic_impact.real_compensation_since_2020",
+          "kind": "numeric_change",
+          "material": true,
+          "new_value": 5.161926992892862,
+          "old_value": 4.475884122330087,
+          "percentage_point_change": 0.7000000000000002,
+          "relative_change": 0.15555555555555559
+        },
+        {
+          "domain": "finance",
+          "fact_id": "finance.lender_strain",
+          "kind": "numeric_change",
+          "material": false,
+          "new_value": 18.14996338580845,
+          "old_value": 17.573040308885375,
+          "percentage_point_change": 0.5,
+          "relative_change": 0.028409090909090908
+        },
+        {
+          "domain": "finance",
+          "fact_id": "finance.pe_fund_net_assets_b",
+          "kind": "numeric_change",
+          "material": false,
+          "new_value": 8547.0,
+          "old_value": 8523.0,
+          "percentage_point_change": null,
+          "relative_change": 0.0028159098908834917
+        },
+        {
+          "domain": "market",
+          "fact_id": "market.aei",
+          "kind": "numeric_change",
+          "material": false,
+          "new_value": 37.03847689817572,
+          "old_value": 38.19058623199611,
+          "percentage_point_change": 1.2000000000000028,
+          "relative_change": 0.0314136125654451
+        },
+        {
+          "domain": "market",
+          "fact_id": "market.effective_firms",
+          "kind": "numeric_change",
+          "material": false,
+          "new_value": 19.251516881551833,
+          "old_value": 19.307480408767844,
+          "percentage_point_change": null,
+          "relative_change": 0.002898541188761095
+        },
+        {
+          "domain": "market",
+          "fact_id": "market.equal_weight_return",
+          "kind": "numeric_change",
+          "material": true,
+          "new_value": 0.11951754067157327,
+          "old_value": 0.1538476118427151,
+          "percentage_point_change": 3.4000000000000004,
+          "relative_change": 0.2207792207792208
+        },
+        {
+          "domain": "market",
+          "fact_id": "market.median_return",
+          "kind": "numeric_change",
+          "material": false,
+          "new_value": 0.1328960562290249,
+          "old_value": 0.12943674374608083,
+          "percentage_point_change": 0.40000000000000036,
+          "relative_change": 0.031007751937984523
+        },
+        {
+          "domain": "market",
+          "fact_id": "market.positive_breadth",
+          "kind": "numeric_change",
+          "material": false,
+          "new_value": 0.6225490196078431,
+          "old_value": 0.6323529411764706,
+          "percentage_point_change": 0.9000000000000057,
+          "relative_change": 0.014240506329114014
+        },
+        {
+          "domain": "market",
+          "fact_id": "market.pressure",
+          "kind": "numeric_change",
+          "material": false,
+          "new_value": 43.1234492984817,
+          "old_value": 43.75472662720214,
+          "percentage_point_change": 0.6999999999999957,
+          "relative_change": 0.015981735159817254
+        },
+        {
+          "domain": "market",
+          "fact_id": "market.strong_sector_count",
+          "kind": "numeric_change",
+          "material": true,
+          "new_value": 1.0,
+          "old_value": 2.0,
+          "percentage_point_change": null,
+          "relative_change": 0.5
+        },
+        {
+          "domain": "market",
+          "fact_id": "market.top_10_share",
+          "kind": "numeric_change",
+          "material": false,
+          "new_value": 0.6382942460953872,
+          "old_value": 0.6402639796500863,
+          "percentage_point_change": 0.20000000000000284,
+          "relative_change": 0.0031250000000000444
+        },
+        {
+          "domain": "workforce",
+          "fact_id": "workforce.employment_breadth",
+          "kind": "numeric_change",
+          "material": true,
+          "new_value": 1.0,
+          "old_value": 2.0,
+          "percentage_point_change": null,
+          "relative_change": 0.5
+        },
+        {
+          "domain": "workforce",
+          "fact_id": "workforce.max_layoff_rate",
+          "kind": "numeric_change",
+          "material": true,
+          "new_value": 2.7,
+          "old_value": 2.2,
+          "percentage_point_change": 0.5,
+          "relative_change": 0.22727272727272727
+        },
+        {
+          "domain": "workforce",
+          "fact_id": "workforce.max_openings_rate",
+          "kind": "numeric_change",
+          "material": false,
+          "new_value": 6.0,
+          "old_value": 5.5,
+          "percentage_point_change": 0.5,
+          "relative_change": 0.09090909090909091
+        },
+        {
+          "domain": "workforce",
+          "fact_id": "workforce.strongest_channel_growth",
+          "kind": "numeric_change",
+          "material": true,
+          "new_value": 2.157497303128375,
+          "old_value": 1.9756427604871396,
+          "percentage_point_change": 0.20000000000000018,
+          "relative_change": 0.10000000000000009
+        },
+        {
+          "domain": "workforce",
+          "fact_id": "workforce.weakest_channel_growth",
+          "kind": "numeric_change",
+          "material": false,
+          "new_value": -5.379482902418687,
+          "old_value": -5.387975868525063,
+          "percentage_point_change": 0.0,
+          "relative_change": 0.0
+        }
+      ],
+      "current_snapshot_id": "9d9aef4758b75b7aaf3a2e42",
+      "decision": "generate_material_change",
+      "exact_match": false,
+      "immaterial_change_count": 17,
+      "material": true,
+      "material_change_count": 12,
+      "percentage_point_threshold": 2.0,
+      "previous_snapshot_id": "5bf195f58ce35ac4738101ae",
+      "relative_change_threshold": 0.1,
+      "version": "1.2.0"
+    },
+    "published_at": "2026-12-04T21:35:25.981328+00:00",
+    "renewal_count": 1,
+    "source": "automation_generation_fallback"
   },
   "raw_responses": {
     "editorial_synthesis": {

@@ -5,8 +5,8 @@
   },
   "files": {
     "ai_macro.py": {
-      "bytes": 38199,
-      "sha256": "e4c530188218e521d43c232f91343fc73793c9e2084fd0dbce7ce70c9c6b7fc8"
+      "bytes": 38200,
+      "sha256": "e8a9c3cc6b931d256d19bbb10c4097c117a9f3d53ed7efff1d6226cfd57898af"
     },
     "analytics/adoption_depth.py": {
       "bytes": 12905,
@@ -57,8 +57,8 @@
       "sha256": "3355f36f32a306f3af652f8e63984b8a40e8169250c9f071dc833c7d132c1e8a"
     },
     "analytics/private_capital.py": {
-      "bytes": 9067,
-      "sha256": "f30a6bc8cd04f141479c0ccd0c76d7a2d95a6bc706313a4b22b53bfb6348c1e3"
+      "bytes": 9089,
+      "sha256": "a28046ef6165979f0e3d5e45f9ec0b803342e2c53e5d40337639b7ea0882a7ff"
     },
     "analytics/read_briefing.py": {
       "bytes": 11678,
@@ -137,52 +137,52 @@
       "sha256": "7057fced4e1c161f42e39a348eb86404c59faa850eff61f3162539e1107569bb"
     },
     "archive/benchmark_history.csv": {
-      "bytes": 17739,
+      "bytes": 17937,
       "date_column": "Date",
-      "date_max": "2026-12-03",
+      "date_max": "2026-12-04",
       "date_min": "2026-06-12",
-      "rows": 92,
-      "sha256": "f126c394fc77854492e81b0344c633ea39331536c3a44b45f334deb8f5aa9f47"
+      "rows": 93,
+      "sha256": "60dcfe0e43f83fb9aa16be617f660ca42cb3d013e8a168c671c07a96c4b73d88"
     },
     "archive/edgar_history.csv": {
-      "bytes": 2495179,
+      "bytes": 2518943,
       "date_column": "Date",
-      "date_max": "2026-12-03",
+      "date_max": "2026-12-04",
       "date_min": "2026-06-14",
-      "rows": 20118,
-      "sha256": "34f13fe8c7d6bad3e929f34c9fced01eaa72674820482a2cd78ef06d1e03f36d"
+      "rows": 20309,
+      "sha256": "976b58d07f1a94eb8f23f2ce6a6b9f7d2a2b83bc3ea9f7932f47af02890652c5"
     },
     "archive/fred_history.csv": {
-      "bytes": 63789,
+      "bytes": 64549,
       "date_column": "Date",
-      "date_max": "2026-12-03",
+      "date_max": "2026-12-04",
       "date_min": "2026-06-14",
-      "rows": 93,
-      "sha256": "4b6d8e46804a38a60c30e7cfa694b467cdd24686cfdbd4e1a581820e6daedee0"
+      "rows": 94,
+      "sha256": "782aa782a680c0b29eec79f74a22b7513dcb1a6a8ffd8f9eb5aa3b04b48e1ef7"
     },
     "archive/macro_history.csv": {
-      "bytes": 94094,
+      "bytes": 94807,
       "date_column": "Date",
-      "date_max": "2026-12-03",
+      "date_max": "2026-12-04",
       "date_min": "2026-06-12",
-      "rows": 92,
-      "sha256": "130308c4a804c3b842f86a68454e8e077e636bb88820cf9a7a01c1ca97895c6e"
+      "rows": 93,
+      "sha256": "1cbfe39e06a37d3ca785f3a84f882d6753888152e074e2a5b79b2d10863b226c"
     },
     "archive/sector_history.csv": {
-      "bytes": 239290,
+      "bytes": 242100,
       "date_column": "Date",
-      "date_max": "2026-12-03",
+      "date_max": "2026-12-04",
       "date_min": "2026-06-12",
-      "rows": 1380,
-      "sha256": "8ba4ce78b6a927d582e5b4cc541310fae674df1935d130872d1713209c29ffe4"
+      "rows": 1395,
+      "sha256": "78ca4f75e9388779b640850fcecacf753793eb544bd8401fe2c81c5171797f5c"
     },
     "archive/yf_history.csv": {
-      "bytes": 10162845,
+      "bytes": 10276537,
       "date_column": "Date",
-      "date_max": "2026-12-03",
+      "date_max": "2026-12-04",
       "date_min": "2026-06-12",
-      "rows": 19788,
-      "sha256": "e051b0e2c99c6a71620d15b0de83282b73ee55cf09958e8d0d8ecc683b48f679"
+      "rows": 19992,
+      "sha256": "911ac7692fefdbe59b91b9bb900b421d3a48af96210b6a8e085a052d4154eef6"
     },
     "assets/geo/us_counties.geojson": {
       "bytes": 2563127,
@@ -279,31 +279,31 @@
       "date_max": "2026-07-01",
       "date_min": "2025-01-01",
       "rows": 35,
-      "sha256": "c5a9accfc30d4c3dd23437e14fde2ec12dbd822cd3b277032aab3abf6be49601"
+      "sha256": "2fb28344df53d579c2cdd750c640eef6a579ac403cd21dcb7677ee432b66a85a"
     },
     "data/adoption_national_history.csv": {
-      "bytes": 1383,
-      "date_column": "Date",
-      "date_max": "2026-10-22",
-      "date_min": "2025-12-04",
-      "rows": 24,
-      "sha256": "34952b48e78e3e5babee0849253331170d67d968d516f518ba6c53229f792e62"
-    },
-    "data/adoption_sector_snapshot.csv": {
-      "bytes": 1659,
-      "date_column": "Observation Date",
-      "date_max": "2026-10-22",
-      "date_min": "2026-10-22",
-      "rows": 20,
-      "sha256": "d4f52d6ae9740a301188f1397a8f6e30baf5b09b7b33609156538dbf0de1df7b"
-    },
-    "data/borrower_strain_fundamentals_history.csv": {
-      "bytes": 330355,
+      "bytes": 4244,
       "date_column": "Date",
       "date_max": "2026-12-03",
+      "date_min": "2025-12-04",
+      "rows": 27,
+      "sha256": "9f60c1ef86ea7344fca87c2211042cd4f6625ce0dc6525b0f5c88f4dcce76a9d"
+    },
+    "data/adoption_sector_snapshot.csv": {
+      "bytes": 16663,
+      "date_column": "Observation Date",
+      "date_max": "2026-12-03",
+      "date_min": "2026-12-03",
+      "rows": 20,
+      "sha256": "3b5eb37925f12a4752d46d1fd955f32a4f0982d5d8ec96f7064e0945ccc03a6f"
+    },
+    "data/borrower_strain_fundamentals_history.csv": {
+      "bytes": 334137,
+      "date_column": "Date",
+      "date_max": "2026-12-04",
       "date_min": "2014-12-31",
-      "rows": 890,
-      "sha256": "4a506537e95db4a9ad1a9b3162a24ab27e1297635b065e351747d89e284ebe17"
+      "rows": 900,
+      "sha256": "b6b25032a6730835d5287b47c8d917c7c8b37d9aee218176d95551282d1798eb"
     },
     "data/canonical/metric_sources.parquet": {
       "bytes": 5729,
@@ -545,6 +545,10 @@
       "bytes": 10140,
       "sha256": "f30feaf04f0135161369f88ef7c89e22c9dcc71de6b2f9ddb91e45b847c5955b"
     },
+    "data/canonical/observations/2026/12/01537bfe80111eb48f5d7725.parquet": {
+      "bytes": 10151,
+      "sha256": "07881b301e56e2ea3eee44d77b6964c962451994967dae8527fde76b0b12425b"
+    },
     "data/canonical/observations/2026/12/4a8f132f85c73682cc1b2f3a.parquet": {
       "bytes": 10137,
       "sha256": "2a8b37a11647cc9166fb30a2db4be4179085e94c3d324d4b1aee2e77265f07a1"
@@ -785,6 +789,10 @@
       "bytes": 18038,
       "sha256": "508976324712df225b3295529013a9ee2a402c0a880e33c4cf8c40fe7f32b556"
     },
+    "data/canonical/snapshots/2026/12/01537bfe80111eb48f5d7725.parquet": {
+      "bytes": 17899,
+      "sha256": "395e968cfb703ca92c460609ad622f0384029a63f2f40d1ac6c3c01681a5474b"
+    },
     "data/canonical/snapshots/2026/12/4a8f132f85c73682cc1b2f3a.parquet": {
       "bytes": 18994,
       "sha256": "42046858cdaf67c1e8c81a560d7fd56179a841ed761ffc9d1f4234db585ac069"
@@ -808,12 +816,12 @@
       "sha256": "9380f86b527828085d9cb02af3eaa40c7f989d194f2c4ec702ee3429354709e9"
     },
     "data/commercialization/commercialization_ledger.csv": {
-      "bytes": 5843,
+      "bytes": 9945,
       "date_column": "Observation Date",
-      "date_max": "2026-06-30",
-      "date_min": "2025-12-31",
-      "rows": 19,
-      "sha256": "0eb7eed275014a59fc5f06f38cb8d2a1fb385fc62760a4e5a6058dd5087831d0"
+      "date_max": "2026-12-02",
+      "date_min": "2023-12-31",
+      "rows": 31,
+      "sha256": "1ebae3b4b853ebd3508ee56fc817c61077a685434543c215101fe14fe97493fa"
     },
     "data/commercialization/source_manifest.csv": {
       "bytes": 1095,
@@ -899,35 +907,35 @@
       "sha256": "0a9bd6c1ec8dc9bc9f9295f287f71c42f52a9d4a823c2c8bd3c76c08677f991c"
     },
     "data/private_capital/calpers_fund_performance.csv": {
-      "bytes": 3610,
-      "rows": 24,
-      "sha256": "0d44580775ddaabd57ef69e1d2629fa3a1f1662dd11b377c784542bc7b9aec4b"
+      "bytes": 55605,
+      "rows": 414,
+      "sha256": "fad5d8ac039f918e86a595808b23c09990a31a4b4bfc1e6433df4fc468f1f2c4"
     },
     "data/private_capital/calpers_metadata.json": {
-      "bytes": 1046,
-      "sha256": "0ef45d4762e6aaa48eebd822e9b94c16d78d72adfff2bd4e03cf599d25841f23"
+      "bytes": 1244,
+      "sha256": "bcbf92448fc06a954cd2de4926ec4cb728ec128088d3ab0c292b2edd8bc354ea"
     },
     "data/private_capital/wsib_fund_performance.csv": {
-      "bytes": 28372,
-      "rows": 209,
-      "sha256": "f8dc6e8973bbb93d1f57d781b1392728a38397bf9d9d26b56e4ebc7f9d28dcac"
+      "bytes": 29153,
+      "rows": 215,
+      "sha256": "d260b90bdc76d890bd65893778394b0ec1990bf400375fc33a17cbe13dc84d51"
     },
     "data/private_capital/wsib_metadata.json": {
-      "bytes": 1020,
-      "sha256": "b2e98dc65d935dc7b2c72238505bacb530643993fe1263ffb0b8bcc556f2e57e"
+      "bytes": 1422,
+      "sha256": "8d6c46fbc07a25a1c97c20d12e4d77882f0a02c63cd7dedb4084b97938dda38f"
     },
     "data/refresh_graph_state.json": {
-      "bytes": 9726,
-      "sha256": "bb961ba32d81bf645c051fed35d80053443c2c7067360ece11576b3ca0e2a448"
+      "bytes": 8137,
+      "sha256": "1d83ce52e676744c6fcfba10277cf7bac675a9733111dc5858664bbdc0ef15ca"
     },
     "data/retained_state_manifest.json": {
-      "bytes": 83053,
-      "sha256": "b0fc5bf4de2becd551c3bf39ce178ecf1cac8111f9f3ac424db157de9f50f0a4"
+      "bytes": 85098,
+      "sha256": "f151b0325836c01959b4cf4e64851c5679ba11f813a63b79bbca22d8726f35d2"
     },
     "data/weekly_context_events.csv": {
-      "bytes": 490392,
-      "rows": 472,
-      "sha256": "2b51185e12d73851709f165c3514bad730fd9bba1fcc928bb7210747ce9f0b6a"
+      "bytes": 503211,
+      "rows": 483,
+      "sha256": "ae3d491aa6d53c41ecf7f2900ce394cc3f3360ff2340cb3ac489e5a6a4ddcf69"
     },
     "developer/load_report.py": {
       "bytes": 8466,
@@ -1022,8 +1030,8 @@
       "sha256": "2914f9101bc1a8f44774a2ee1ed5849bf89082e97ab66b71f9081fb5d703000d"
     },
     "loaders/adoption_loader.py": {
-      "bytes": 17749,
-      "sha256": "91a5e1f83435f57f56b3a4feea246cfca3afb209b60666f371186253b8d77c97"
+      "bytes": 28322,
+      "sha256": "185c45112bef8242b9cfd0b911c19e3784d18de2e031eb43264f490930909590"
     },
     "loaders/benchmark_loader.py": {
       "bytes": 941,
@@ -1034,16 +1042,16 @@
       "sha256": "b0a50c5ef8ed5cd1aa4d082c04b7c12922e6bf35ace488e5404c665c25bb7b2f"
     },
     "loaders/commercialization_loader.py": {
-      "bytes": 13761,
-      "sha256": "e1157bcc28341713feca5d845a2bccf66e69a3694d0e2ce4334e45fc2743b663"
+      "bytes": 38854,
+      "sha256": "e60134e81d3483d198dfe89dbbc1b984469764456b3dd86008bc37d625ccdc39"
     },
     "loaders/compute_manufacturing_loader.py": {
       "bytes": 21410,
       "sha256": "88c752919a851f41358407866efc88dce69971ac2c8617efa3c602fb970be806"
     },
     "loaders/connectivity_loader.py": {
-      "bytes": 38247,
-      "sha256": "ddf6d373bd30e49cf51fac0eb0322ec5da8f12773190d614ff82a414cae083b6"
+      "bytes": 48450,
+      "sha256": "0c962d371a5a2e395fa63d43307241ef4b342f729d96756b059d48d7761827bd"
     },
     "loaders/construction_loader.py": {
       "bytes": 7750,
@@ -1054,8 +1062,8 @@
       "sha256": "193ec77db12cc566a1121c0c5e9e7be5fad2e9c0b370ec637e189a6ee2b4adc0"
     },
     "loaders/current_context_discovery.py": {
-      "bytes": 121195,
-      "sha256": "752afb6ef4c85e6fb7e2f11681238db2f9a7358312153a9b816a9c5d31b91b68"
+      "bytes": 122607,
+      "sha256": "2270d909e204cc3dc8047a5a33bcd3be321a2c8a57730a1765e4475e776e2fdd"
     },
     "loaders/current_context_grounding.py": {
       "bytes": 121346,
@@ -1122,12 +1130,12 @@
       "sha256": "5bd205b681f9e562d1eee1621908d361e48a90e15250adfda3482a313f2d49f8"
     },
     "loaders/official_series_refresh.py": {
-      "bytes": 13965,
-      "sha256": "e3f3513f4b9a3657abc83fc82995af170f82384964c8c1e0b30e777e8426b3ae"
+      "bytes": 21891,
+      "sha256": "b29394cb403a70f7e135e26fcbeb9b1c4c85f9e9283afe783f724d72b1adc4cd"
     },
     "loaders/private_capital_loader.py": {
-      "bytes": 19013,
-      "sha256": "48c7548e866f8fb85d246e0f053f63bf81592fb0ddfb0943e873c739b888e091"
+      "bytes": 31607,
+      "sha256": "6a19bc2b52f2e461f29f43ae3645907711f973546920431fc149efad78bd78c4"
     },
     "loaders/snapshot_writer.py": {
       "bytes": 12017,
@@ -1158,8 +1166,8 @@
       "sha256": "85a58ff1bec5df726ac97f781912e0ecd61a057dd42b7bce2198d921bbd37902"
     },
     "rendering/charts_finance.py": {
-      "bytes": 18006,
-      "sha256": "56a15d0f25588462957a24930c74ac23c1e3b4c5c49840d9602d56fd68ca5c88"
+      "bytes": 18207,
+      "sha256": "9bf6fd7ba710165752c7ce5a9242699e2347aebabe8f6db1dfc983d026409157"
     },
     "rendering/charts_water.py": {
       "bytes": 22323,
@@ -1246,8 +1254,8 @@
       "sha256": "69075054c6d3bf5e0104bbc5d72895f380f050216a76ee8978dc4fbfd62f95e8"
     },
     "requirements.txt": {
-      "bytes": 218,
-      "sha256": "95e0506a25076cc9f466530943c09eb913bd6dbd01f7bac5a8ff6c52fd2eea9b"
+      "bytes": 230,
+      "sha256": "e21502a703dba66f0a89c28e361a2a0887449c0f9d7f6bc93860014ce70b453a"
     },
     "tooling/__init__.py": {
       "bytes": 51,
@@ -1270,12 +1278,12 @@
       "sha256": "945c3da85bf4d4d4f714f7f1e1dd58dbe5b044cce547f5b02d4c5b37ff47c1f1"
     },
     "tooling/git_guard.py": {
-      "bytes": 13692,
-      "sha256": "215c1fd203d45fa9095804ad06da17d795f283f874b5f87c08dfa5957c352312"
+      "bytes": 14274,
+      "sha256": "05a5f47c06a77880c4a432560676a634942d10c8518605c9bb6ffbe65f5d31cf"
     },
     "tooling/repository_policy.py": {
-      "bytes": 2312,
-      "sha256": "1bbc8da91638b9ba61f0945f0287ca774117567ef66b6acec45eefa0df0a2e8c"
+      "bytes": 2071,
+      "sha256": "82cab5f7482664e75178087c7f26a3b45233a1a0a5c4a812464aa35916f852df"
     },
     "water/epa_pws.py": {
       "bytes": 10021,
@@ -1302,7 +1310,7 @@
       "sha256": "e1f3c8ad8578745d62439e642333774982004f67590fac4fa31fc119ead1e8c6"
     }
   },
-  "generated_at_utc": "2026-12-03T15:55:43+00:00",
+  "generated_at_utc": "2026-12-04T21:33:13+00:00",
   "manifest_version": "1.0",
   "metric_versions": {
     "adi": "1.0",
@@ -1313,6 +1321,6 @@
     "power_stress": "3.0",
     "trading_pressure": "4.0"
   },
-  "release_id": "6964ece679aa6502e17e",
+  "release_id": "c1514076cf0337533ad7",
   "scope": "Critical retained archives, analytical contracts, and identity decisions"
 }

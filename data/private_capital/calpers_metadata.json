@@ -1,17 +1,21 @@
 {
   "source": "CalPERS Private Equity Program Fund Performance Review",
   "source_short": "CalPERS",
-  "source_url": "https://www.calpers.ca.gov/investments/about-investment-office/investment-organization/pep-fund-performance",
+  "source_url": "https://www.calpers.ca.gov/investments/about-investment-office/investment-organization/pep-fund-performance-print",
   "source_as_of": "2026-03-31",
-  "retrieved_at_utc": "2026-10-18T09:04:12.526485+00:00",
+  "retrieved_at_utc": "2026-12-04T21:32:10.170182+00:00",
+  "cohort_scope": "broad_pe",
   "year_basis": "initial investment year",
-  "selection_method": "CalPERS holdings in named technology-focused manager families with an initial investment in 2012 or later; excludes secondary and co-investment positions. Fund-level returns are not attributable solely to AI.",
+  "parser_version": "broad-pe-wsib-calpers-v5",
+  "selection_method": "All reported CalPERS private-equity fund holdings with an initial investment year of 2012 or later and positive paid-in capital; no manager- or sector-based filter.",
   "important_limitations": [
-    "Quarterly private-fund disclosures are published with a reporting lag.",
-    "Investment year reflects the reporting LP's first investment, and may differ from fund vintage.",
-    "Each LP's cash flows describe its own holdings. The displayed cohort uses one source and observation date.",
-    "CalPERS discloses active partnerships; exited partnerships are excluded."
+    "These are one pension investor's holdings, not an industry-wide fund-return estimate.",
+    "Valuations are reported fund NAV, not transaction valuation multiples.",
+    "Investment year reflects the reporting LP's first investment and may differ from fund vintage.",
+    "CalPERS lists active partnerships; exited partnerships are excluded."
   ],
-  "fund_count": 24,
-  "manager_count": 5
+  "fund_count": 414,
+  "manager_count": 278,
+  "source_html_sha256": "f472040af4345bbd1236ea5ca8870db6bc92ee6372b3aa4f4243440e4220b0af",
+  "snapshot_sha256": "fad5d8ac039f918e86a595808b23c09990a31a4b4bfc1e6433df4fc468f1f2c4"
 }
