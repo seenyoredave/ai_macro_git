@@ -40,7 +40,7 @@ def validate_private_capital_snapshot(frame: pd.DataFrame, *, expected_date=None
         if column == "Vintage":
             if not (values.ge(2012) & values.le(as_of.year) & values.mod(1).eq(0)).all():
                 raise ValueError("Private-fund snapshot has invalid investment years")
-        elif values.lt(0).any() or (column == "Paid In Capital" and values.le(0).any()):
+        elif (column != "NAV" and values.lt(0).any()) or (column == "Paid In Capital" and values.le(0).any()):
             raise ValueError(f"Private-fund snapshot has invalid {column}")
     if frame[["Manager", "Fund", "Exposure Tier"]].isna().any().any():
         raise ValueError("Private-fund snapshot has missing fund identifiers")

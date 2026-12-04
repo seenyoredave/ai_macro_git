@@ -72,7 +72,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_AUDIT_PATH = ROOT / "data" / "current_context_candidate_audit.csv"
 DEFAULT_MANIFEST_PATH = ROOT / "data" / "current_context_refresh_manifest.json"
 DEFAULT_RETROSPECTIVE_REGISTRY_PATH = ROOT / "audit" / "current_context_retrospective" / "retired_unproven_registry_rows_v730.csv"
-DISCOVERY_VERSION = "3.9"
+DISCOVERY_VERSION = "3.10"
 
 # Free second-layer sources are lead generators only.  The adapter harvests
 # outbound evidence links and discards the intermediary prose for selection.
@@ -152,8 +152,22 @@ class _AnchorExtractor(HTMLParser):
         self._text = []
 
 
+def _feed_shape(payload: bytes, *, atom_ok: bool = True) -> tuple[int, str]:
+    """Separate valid empty feeds from error pages and unreadable responses."""
+    try:
+        root = ET.fromstring(payload)
+    except (ET.ParseError, ValueError) as exc:
+        return 0, f"Unreadable XML feed: {exc}"
+    if root.tag == "rss" and root.find("channel") is not None:
+        return len(root.findall("./channel/item")), ""
+    if atom_ok and root.tag in {"feed", "{http://www.w3.org/2005/Atom}feed"}:
+        return sum(node.tag.rsplit("}", 1)[-1] == "entry" for node in root), ""
+    return 0, "Response is not a supported RSS or Atom feed"
+
+
 def _fetch_bytes(url: str) -> tuple[bytes, str]:
-    request = Request(url, headers={"User-Agent": NEWS_USER_AGENT})
+    request = Request(url, headers={"User-Agent": NEWS_USER_AGENT,
+                                    "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml, */*;q=0.1"})
     try:
         with urlopen(request, timeout=max(NEWS_TIMEOUT_SECONDS, 6)) as response:
             payload = response.read(NEWS_MAX_BYTES + 1)
@@ -231,13 +245,24 @@ def fetch_google_news(query: str, *, days: int) -> tuple[list[dict], str]:
     payload, error = _fetch_bytes(_feed_url(query, days=days))
     if error:
         return [], error
-    return _parse_google_news_rss(payload), ""
+    count, error = _feed_shape(payload, atom_ok=False)
+    if error:
+        return [], error
+    items = _parse_google_news_rss(payload)
+    if count and not items:
+        return [], "Google News feed contains items but none has readable dated source metadata"
+    return items, ""
 
 def fetch_primary_feed(source_name: str, feed_url: str) -> tuple[list[dict], str]:
     payload, error = _fetch_bytes(feed_url)
     if error:
         return [], error
+    count, error = _feed_shape(payload)
+    if error:
+        return [], error
     items = _generic_rss_items(payload, provider="primary_feed", source_name=source_name)
+    if count and not items:
+        return [], "Primary feed contains items but none has readable dated source metadata"
     for item in items:
         item["source_name"] = source_name
         item["source_url"] = f"https://{_host(item.get('link', ''))}" if _host(item.get("link", "")) else ""
@@ -250,7 +275,12 @@ def fetch_tier2_outbound(source_name: str, feed_url: str, *, max_links: int = 60
     payload, error = _fetch_bytes(feed_url)
     if error:
         return [], error
+    count, error = _feed_shape(payload)
+    if error:
+        return [], error
     feed_items = _generic_rss_items(payload, provider="tier2_feed", source_name=source_name)
+    if count and not feed_items:
+        return [], "Discovery feed contains items but none has readable dated source metadata"
     outbound: list[dict] = []
     for parent in feed_items:
         extractor = _AnchorExtractor()

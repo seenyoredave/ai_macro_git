@@ -1,8 +1,9 @@
 """Discover BDC quarterly filings and retain validated consolidated cost facts.
 
 Cost-based nonaccrual ratios are not interchangeable with fair-value ratios.
-The issuer-specific narrative/table fallbacks supplement inline XBRL when a
-registrant does not tag the consolidated ratio in its 10-Q or 10-K.
+Portfolio cost is acquired from structured XBRL facts. Human-readable
+disclosures are consulted only for a nonaccrual ratio not tagged by the
+issuer, or an independently reconciled structured nonaccrual table.
 """
 from __future__ import annotations
 
@@ -26,6 +27,10 @@ COST_CONCEPTS = {"investmentsownedatcost", "investmentownedatcost", "investments
                  "totalinvestmentsatamortizedcost", "investmentsatcost", "totalinvestmentsatcost"}
 NUM = r"\d[\d,]*(?:\.\d+)?"
 PCT = r"(\d+(?:\.\d+)?)\s*%"
+# Exact issuer extension observed in both original ARCC quarterly filings.
+# The similarly named fair-value concept is deliberately excluded.
+COST_RATIO_CONCEPTS = {"investmentownednonaccrualstatuspercentofcost"}
+PRIMARY_STATEMENT_ANCHORS = {"us-gaap:assets", "us-gaap:liabilities"}
 
 
 def _local(tag):
@@ -68,7 +73,11 @@ def _inline_candidates(root, period):
                 contexts[node.get("id")] = True
         elif _local(node.tag) == "unit":
             units[node.get("id")] = " ".join(str(child.text or "") for child in node.iter() if _local(child.tag) == "measure").lower()
-    candidates = {"cost": [], "nonaccrual": [], "cost_facts": []}
+    candidates = {"cost": [], "nonaccrual": [], "cost_facts": [], "statement_cost": []}
+    # Locate primary statements by machine-readable balance-sheet concepts,
+    # never by a printed heading, column position, or nearby prose. Only
+    # needed to preserve the primary statement precision of rounded duplicates.
+    statement_tables = {}
     for node in root.iter():
         if _local(node.tag) != "nonfraction" or node.get("contextref") not in contexts:
             continue
@@ -83,7 +92,8 @@ def _inline_candidates(root, period):
             continue
         if node.get("sign") == "-":
             value = -value
-        if concept in COST_CONCEPTS and "usd" in unit:
+        qualified = node.get("name", "").casefold()
+        if concept in COST_CONCEPTS and unit in {"iso4217:usd", "usd"}:
             candidates["cost"].append(value / 1e6)
             # XBRL decimals describes accuracy in the original USD unit, not
             # the displayed number of digits. Repeated consolidated facts may
@@ -99,13 +109,32 @@ def _inline_candidates(root, period):
                     raise ValueError("Invalid XBRL accuracy")
             except (InvalidOperation, ValueError, OverflowError):
                 exact, radius = None, None
-            candidates["cost_facts"].append((node.get("name", "").casefold(),
+            candidates["cost_facts"].append((qualified,
                                              node.get("contextref"), node.get("unitref"),
                                              exact, radius))
-        if ("nonaccrual" in concept and ("percentage" in concept or "percent" in concept)
-                and ("amortizedcost" in concept or "atcost" in concept)
-                and "fairvalue" not in concept and "debt" not in concept and "loan" not in concept
-                and "pure" in unit):
+            # Standard, consolidated investment-cost facts on a statement
+            # containing tagged consolidated assets and liabilities establish
+            # the statement's reporting precision without a text parser.
+            if qualified == "us-gaap:investmentownedatcost":
+                tables = node.xpath('ancestor::table[1]')
+                if tables:
+                    table = tables[0]
+                    key = (table, node.get("contextref"))
+                    if key not in statement_tables:
+                        statement_tables[key] = {
+                            other.get("name", "").casefold()
+                            for other in table.iter()
+                            if _local(other.tag) == "nonfraction"
+                            and other.get("contextref") == key[1]
+                            and units.get(other.get("unitref"), "") in {"iso4217:usd", "usd"}
+                        }
+                    if PRIMARY_STATEMENT_ANCHORS <= statement_tables[key]:
+                        candidates["statement_cost"].append(value / 1e6)
+        if ((concept in COST_RATIO_CONCEPTS or
+                ("nonaccrual" in concept and ("percentage" in concept or "percent" in concept)
+                 and ("amortizedcost" in concept or "atcost" in concept)
+                 and "fairvalue" not in concept and "debt" not in concept and "loan" not in concept))
+                and unit in {"xbrli:pure", "pure"}):
             candidates["nonaccrual"].append(100 * value)
     return candidates
 
@@ -119,12 +148,14 @@ def _unique(values, field):
     return unique.pop()
 
 
-def _consolidated_inline_cost(candidates, visible_cost):
+def _consolidated_inline_cost(candidates):
     """Resolve only documented rounding differences in the same XBRL fact.
 
     For different amounts, all tags must identify the same concept, context
-    and unit; their declared accuracy intervals must overlap. The rounded
-    balance-sheet total must independently match one of those reported facts.
+    and unit; their declared accuracy intervals must overlap. A tagged
+    primary-statement observation preserves the prior reporting precision.
+    Otherwise use the unique most precise reported observation. Neither
+    decision needs a printed heading or a visible balance-sheet label.
     A contradictory fact is never discarded to manufacture agreement.
     """
     values = sorted({round(float(v), 8) for v in candidates['cost'] if np.isfinite(v)})
@@ -141,15 +172,15 @@ def _consolidated_inline_cost(candidates, visible_cost):
     upper = min(v+r for _, _, _, v, r in facts)
     if lower > upper:
         reject('declared rounding intervals do not overlap')
-    if visible_cost is None or not any(abs(visible_cost-v) < 1e-8 for v in values):
-        reject('no independently matching consolidated balance-sheet total')
     best_radius = min(r for _, _, _, _, r in facts)
     most_precise = {v for _, _, _, v, r in facts if r == best_radius}
     if len(most_precise) != 1:
         reject('most precise values disagree')
-    # Keep the balance-sheet precision already used in the retained series;
-    # the higher-precision disclosure establishes that rounding is legitimate.
-    return visible_cost
+    # The primary tagged statement, when present, preserves the historical
+    # series' precision. If a publisher changes how it lays out its filing,
+    # the valid most precise duplicate is still the identical financial fact.
+    statement = _unique(candidates.get('statement_cost', []), 'tagged balance sheet cost')
+    return statement if statement is not None else float(next(iter(most_precise)) / Decimal(1_000_000))
 
 
 def _table_rows(table):
@@ -182,35 +213,6 @@ def _table_unit(table):
 def _period_is_first(header, period):
     dates = re.findall(r'\b(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2},?\s+\d{4}\b', header, re.I)
     return bool(dates and re.fullmatch(_date_pattern(period), dates[0], re.I))
-
-
-def _balance_cost(root, period, ticker):
-    # Exact consolidated total line, not a loan subtotal or subsidiary holding.
-    label = rf'^Total\s+investments\s*,?\s*at\s+fair\s+value\s*\(\s*amortized\s+cost\s*(?:of\s*|[—–-]\s*)?\$\s*({NUM})\s+and\s+\$\s*{NUM}\s*,?\s*respectively\s*\)'
-    values = []
-    for table in root.xpath('//table'):
-        rows = _table_rows(table)
-        for idx, row in enumerate(rows):
-            match = re.match(label, row, re.I)
-            if not match:
-                # GBDC's earnings exhibit labels the consolidated total simply
-                # Investments, at fair value (cost of ...), with no subtotals.
-                if ticker != 'GBDC':
-                    continue
-                match = re.match(rf'^Investments\s*,?\s*at\s+fair\s+value\s*\(\s*cost\s+of\s+\$\s*({NUM})\s+and\s+\$\s*{NUM}\s*,?\s*respectively\s*\)', row, re.I)
-                if not match:
-                    continue
-            if not _period_is_first(' '.join(rows[:idx]), period):
-                continue
-            # The consolidated balance sheet has assets and liabilities, unlike
-            # a schedule of investments or portfolio company balance sheet.
-            table_text = ' '.join(rows)
-            if not re.search(r'\bTotal\s+assets\b', table_text, re.I) or not re.search(r'\bTotal\s+liabilities\b', table_text, re.I):
-                continue
-            unit = _table_unit(table)
-            if unit is not None:
-                values.append(_number(match[1]) * unit)
-    return _unique(values, 'balance sheet cost')
 
 
 def _obdc_table(root, period):
@@ -274,15 +276,20 @@ def _extract(content, *, period, ticker):
     root = _root(content)
     candidates = _inline_candidates(root, period)
     ratio = _unique(candidates['nonaccrual'], 'inline XBRL nonaccrual')
-    visible_cost = _balance_cost(root, period, ticker)
-    visible_ratio = _narrative_ratio(root, period, ticker)
-    if ticker == 'OBDC':
-        table_cost, table_ratio = _obdc_table(root, period)
-        visible_cost = _reconcile(visible_cost, table_cost, 'OBDC cost', .001)
-        visible_ratio = _reconcile(visible_ratio, table_ratio, 'OBDC nonaccrual', .06)
-    cost = _consolidated_inline_cost(candidates, visible_cost)
-    return (_reconcile(cost, visible_cost, 'consolidated cost', .5),
-            _reconcile(ratio, visible_ratio, 'cost-based nonaccrual', .06))
+    # Evaluate structured facts before touching presentation-dependent code.
+    # In particular, an unrecognized label or changed narrative must not
+    # invalidate a complete, unambiguous XBRL disclosure.
+    cost = _consolidated_inline_cost(candidates)
+    if ratio is None:
+        if ticker == 'OBDC':
+            table_cost, ratio = _obdc_table(root, period)
+            # The ratio's denominator is independently reconciled to the
+            # consolidated tagged cost, whenever the publisher tags it.
+            if cost is not None:
+                _reconcile(cost, table_cost, 'OBDC cost', .001)
+        else:
+            ratio = _narrative_ratio(root, period, ticker)
+    return cost, ratio
 
 
 def parse_bdc_filing(content, *, period, ticker, source_url, filed, supplemental=None):

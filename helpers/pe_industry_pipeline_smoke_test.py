@@ -282,7 +282,8 @@ class PEIndustryRefreshTests(unittest.TestCase):
                 raise SourceFormatError("SEC rate limited")
             return acg_rows, []
         with tempfile.TemporaryDirectory() as tmp:
-            with patch.object(pipeline, "source_candidate", side_effect=candidate):
+            with patch.object(pipeline, "source_candidate", side_effect=candidate), patch.object(
+                    pipeline, "fetch", side_effect=SourceFormatError("SEC rate limited")):
                 outcome = pipeline.run(out_dir=Path(tmp), selected=("sec", "acg"))
             self.assertEqual([row["status"] for row in outcome], ["unavailable", "updated"])
             self.assertTrue((Path(tmp) / "pe_industry_acg.csv").exists())

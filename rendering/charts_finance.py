@@ -248,14 +248,15 @@ def private_capital_ledger_chart(metrics: dict, *, height=190):
         )
     )
     total = float(dpi + rvpi)
-    upper = max(2.5, total * 1.20)
+    upper = max(2.5, total * 1.20, float(dpi) * 1.20, float(rvpi) * 1.20)
+    lower = min(0.0, float(rvpi) * 1.20, float(dpi) * 1.20)
     fig.add_vline(
         x=1.0, line_dash="dot", line_color=COLORS["slate"], line_width=1.2,
         annotation_text="1.0x paid in", annotation_position="top",
         annotation_font={"color": COLORS["slate"], "size": 10},
     )
-    fig.update_layout(barmode="stack", bargap=0.48, legend_traceorder="normal")
-    fig.update_xaxes(range=[0, upper], title="Value relative to paid-in capital", ticksuffix="x")
+    fig.update_layout(barmode="relative", bargap=0.48, legend_traceorder="normal")
+    fig.update_xaxes(range=[lower, upper], title="Value relative to paid-in capital", ticksuffix="x")
     fig.update_yaxes(showticklabels=False, title=None)
     return _base_layout(
         fig,
@@ -325,7 +326,8 @@ def private_capital_realization_map(funds: pd.DataFrame, *, height=430, year_lab
     raw_x = max(4.25, float(frame["DPI"].max())) if not frame.empty else 4.25
     raw_y = max(4.25, float(frame["TVPI"].max())) if not frame.empty else 4.25
     _, x_max, x_step = _nice_axis_range(0.0, raw_x, upper=0.16, lower=0.0, include_zero=True)
-    _, y_max, y_step = _nice_axis_range(0.0, raw_y, upper=0.16, lower=0.0, include_zero=True)
+    raw_y_min = min(0.0, float(frame["TVPI"].min())) if not frame.empty else 0.0
+    y_min, y_max, y_step = _nice_axis_range(raw_y_min, raw_y, upper=0.16, lower=0.0, include_zero=True)
     fig.add_vline(x=1.0, line_dash="dot", line_color=COLORS["slate"], opacity=0.72)
     fig.add_hline(y=1.5, line_dash="dot", line_color=COLORS["slate"], opacity=0.72)
     fig.add_annotation(
@@ -337,7 +339,7 @@ def private_capital_realization_map(funds: pd.DataFrame, *, height=430, year_lab
         xanchor="right", yanchor="bottom", font={"color": COLORS["slate"], "size": 10},
     )
     fig.update_xaxes(range=[0, x_max], dtick=x_step, title="Cash returned (DPI)", ticksuffix="x")
-    fig.update_yaxes(range=[0, y_max], dtick=y_step, title="Total value (TVPI)", ticksuffix="x")
+    fig.update_yaxes(range=[y_min, y_max], dtick=y_step, title="Total value (TVPI)", ticksuffix="x")
     return _base_layout(
         fig,
         height=height,

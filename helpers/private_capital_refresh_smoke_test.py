@@ -97,7 +97,7 @@ class PrivateCapitalTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             loader.parse_calpers(calpers_html().replace("$80", "N/A", 1))
         with self.assertRaises(ValueError):
-            loader.parse_calpers(calpers_html().replace("table below reflects", "unidentified report"))
+            loader.parse_calpers(calpers_html().replace("all active PE partnership investments", "unidentified report"))
 
     def test_legacy_manager_filtered_sources_cannot_replace_broad_data(self):
         source = fixture("2026-09-30").iloc[:24].copy()

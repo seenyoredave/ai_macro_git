@@ -126,6 +126,49 @@ def check_bdc(replay, directory):
         print('PASS BDC exact captured local history: four missing periods repaired')
 
 
+def check_bdc_structured(replay):
+    """Prove production structured paths using the exact captured filings."""
+    from loaders import bdc_filings_loader as b
+    for (ticker, period), expected in EXPECTED_BDC.items():
+        filename = f'{ticker.lower()}-{period.replace("-", "")}.htm'
+        doc = next(d for d in replay.index['documents']
+                   if d['path'].startswith(f'sec/{ticker}/{period}/')
+                   and d['path'].endswith('/'+filename))
+        content = replay.archive.read(doc['path'])
+        root = b._root(content)
+        candidates = b._inline_candidates(root, period)
+        assert abs(b._consolidated_inline_cost(candidates) - expected[0]) < 1e-8
+        if ticker == 'ARCC':
+            assert b._unique(candidates['nonaccrual'], 'ratio') == expected[1]
+            with patch.object(b, '_narrative_ratio', side_effect=AssertionError('Prose used for tagged ARCC ratio')), \
+                 patch.object(b, '_obdc_table', side_effect=AssertionError('Table used for tagged ARCC ratio')):
+                assert b._extract(content, period=period, ticker=ticker) == expected
+        # Remove presentation wrappers from the REAL filing's numeric facts;
+        # preserve original tag names, contexts, units, scale and decimals.
+        # This is a transformation test, not another publisher document.
+        from lxml import etree
+        import copy
+        stripped = etree.Element('html')
+        body = etree.SubElement(stripped, 'body')
+        for node in root.iter():
+            if b._local(node.tag) in {'context', 'unit', 'nonfraction'}:
+                body.append(copy.deepcopy(node))
+        flat = b._inline_candidates(stripped, period)
+        original = b._consolidated_inline_cost(candidates)
+        transformed = b._consolidated_inline_cost(flat)
+        # A changed presentation can change which duplicate displays more
+        # precision, but the selected value must be a reported structured fact
+        # within the overlapping accuracy of the same consolidated amount.
+        assert transformed in flat['cost'] or abs(transformed-original) < 1e-8
+        if len(set(flat['cost'])) == 1:
+            assert abs(transformed-original) < 1e-8
+        else:
+            assert abs(transformed-original) <= .5
+        if ticker == 'ARCC':
+            assert b._unique(flat['nonaccrual'], 'ratio') == expected[1]
+        print('PASS BDC structured facts, no presentation cost parser', ticker, period, original, transformed)
+
+
 def check_pe(replay, directory):
     from loaders import pe_us_returns_retained as p
     from analytics.pe_us_conditions import validated_return_rows
@@ -187,6 +230,7 @@ def main():
         replay = Replay(archive)
         directory = Path(tmp)
         check_bdc(replay,directory)
+        check_bdc_structured(replay)
         check_pe(replay,directory)
         check_btos(replay)
         print(f'PASS all source-capture replay checks; {len(replay.calls)} recorded source responses used')
