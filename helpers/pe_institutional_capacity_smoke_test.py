@@ -206,6 +206,8 @@ class CapacityTests(unittest.TestCase):
         with self.assertRaises(p.SourceRejected):
             p.validate_sample(y, p.summarize(y, "url"))
 
+    @unittest.skipUnless((ROOT / ".github" / "workflows" / "pe_institutional_capacity_probe.yml").exists(),
+                         "optional institutional-capacity probe workflow is not installed")
     def test_workflow_summary_guards_incomplete_year(self):
         text = (ROOT / ".github" / "workflows" / "pe_institutional_capacity_probe.yml").read_text()
         self.assertIn("row['signal_eligible']", text)

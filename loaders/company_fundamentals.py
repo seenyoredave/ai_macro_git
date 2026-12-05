@@ -99,7 +99,7 @@ def calc_revenue_growth(ticker_obj, info):
 def _normalized_label(value):
     return "".join(ch for ch in str(value).lower().strip() if ch.isalnum() or ch == "+")
 
-def calc_forward_revenue(ticker_obj, info, latest_revenue=np.nan):
+def calc_forward_revenue(ticker_obj, info, latest_revenue=np.nan, *, allow_absolute=True):
     try:
         estimate = getattr(ticker_obj, "revenue_estimate")
     except Exception:
@@ -125,7 +125,7 @@ def calc_forward_revenue(ticker_obj, info, latest_revenue=np.nan):
             "estimate",
         )
 
-        for period in period_candidates:
+        for period in (period_candidates if allow_absolute else ()):
             normalized_period = _normalized_label(period)
             if normalized_period not in row_lookup:
                 continue
@@ -137,7 +137,7 @@ def calc_forward_revenue(ticker_obj, info, latest_revenue=np.nan):
                     if pd.notna(value) and value > 0:
                         return value
 
-        for value_name in value_candidates:
+        for value_name in (value_candidates if allow_absolute else ()):
             normalized_value = _normalized_label(value_name)
             if normalized_value not in row_lookup:
                 continue
@@ -470,6 +470,10 @@ def extract_fundamental_fields(ticker_obj, info):
         ticker_obj,
         info,
         latest_revenue=latest_revenue,
+        # Estimates lack currency provenance for cross-currency ADRs. Use
+        # dimensionless growth against reported revenue in those cases.
+        allow_absolute=(str((info or {}).get("financialCurrency") or "USD").upper() ==
+                        str((info or {}).get("currency") or "USD").upper()),
     )
     forward_ebit = (
         forward_revenue * operating_margin
@@ -478,6 +482,7 @@ def extract_fundamental_fields(ticker_obj, info):
     )
 
     return {
+        "Revenue": latest_revenue,
         "Revenue Growth": calc_revenue_growth(ticker_obj, info),
         "CapEx": capex,
         "CapEx Growth": capex_growth,

@@ -162,7 +162,8 @@ def load_sector_history():
     return read_archive(ARCHIVE_PATHS["sector"])
 
 def load_yf_history():
-    return read_archive(ARCHIVE_PATHS["yf"])
+    from loaders.market_currency import normalize_legacy_amounts
+    return normalize_legacy_amounts(read_archive(ARCHIVE_PATHS["yf"]))
 
 def rows_for_date(
     df: pd.DataFrame,

@@ -34,6 +34,8 @@ YF_ARCHIVE_COLUMNS = [
     "YTD Start Market Cap", "YTD Year", "Price Extension 200D",
     "Momentum Acceleration", "Volatility Expansion", "Volume Activity",
     "Basket Score", "Basket Tier", "Basket Weight",
+    "Quote Currency", "Financial Currency", "Financial USD Rate",
+    "Financial FX Date", "Financial Currency Status",
 ]
 
 def _validate_keys(frame, keys, archive_file, *, require_values=False):

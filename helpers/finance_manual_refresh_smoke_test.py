@@ -72,21 +72,20 @@ class FinanceRefreshTests(unittest.TestCase):
         # The normal publisher functions are reused; network is not exercised.
         import types
         fake_industry = types.ModuleType('loaders.pe_industry_pipeline')
-        fake_industry.source_candidate = lambda name: ([{'source': name}], [])
-        fake_industry.validate_observations = lambda rows, name: rows
-        fake_industry.persist_source = lambda name, frame, path: {'source': name, 'status': 'unchanged'}
+        fake_industry.refresh_source = lambda name, path: {'source': name, 'status': 'unchanged'}
         with patch.object(manual, 'repository_writes_enabled', return_value=True), \
              patch.dict(sys.modules, {'loaders.pe_industry_pipeline': fake_industry}), \
              patch.object(manual, 'refresh_liquidity', return_value=[{'source':'cambridge','status':'updated'},
                                                                      {'source':'kpmg','status':'retained_on_failure','error':'blocked'}]), \
              patch.object(manual, 'refresh_returns', return_value={'source':'cambridge_return','status':'unchanged'}), \
+             patch.object(manual, 'refresh_private_capital', return_value={'source_mode':'checked_current','providers':{}}), \
              patch.object(manual, '_record_successful_retrievals') as record:
             report = manual.refresh_finance_pe_sources()
         self.assertEqual(len(report['industry']),2)
         self.assertEqual(len(report['liquidity']),3)
         self.assertEqual(report['source_mode'],'partial_refresh')
         self.assertEqual(report['errors'], {'kpmg':'blocked'})
-        self.assertEqual(record.call_count, 2)
+        self.assertEqual(record.call_count, 3)
 
     def test_retrieval_timestamp_requires_success(self):
         fixed = datetime(2026,10,19,18,0,tzinfo=timezone.utc)

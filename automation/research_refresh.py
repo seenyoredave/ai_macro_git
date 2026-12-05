@@ -167,7 +167,7 @@ def _node_outcome(report: Any, *, attempted_live: bool) -> tuple[str, str]:
     fallback_only = "fallback" in mode and "live" not in mode and "refresh" not in mode
     if any(token in mode for token in fatal_tokens) or fallback_only:
         return "failed", error_text or f"source_mode={mode or 'unknown'}"
-    if any(payload.get(k) for k in ("live_failed_tickers", "live_rejected_quality_tickers", "missing_tickers", "archive_fallback_tickers", "invalid_price_tickers")):
+    if any(payload.get(k) for k in ("live_failed_tickers", "live_rejected_quality_tickers", "missing_tickers", "archive_fallback_tickers", "invalid_price_tickers", "financial_currency_failures", "filing_check_failed_tickers")):
         return "partial", error_text or "Incomplete market/issuer coverage"
     if payload.get("missing_series"):
         return "partial", error_text or "Incomplete series coverage"

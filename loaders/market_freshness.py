@@ -5,6 +5,7 @@ import pandas as pd
 
 from config.market_clock import utc_now
 from config.sector_config import UNIVERSE_VERSION, RETIRED_TICKERS, all_tickers
+from loaders.market_currency import CURRENCY_FIELDS, MONETARY_FIELDS, monetary_backfill_compatible
 
 # These values describe the market observation itself, rather than a company
 # reporting period. Do not attach an older quote or rolling return to a newly
@@ -167,6 +168,11 @@ def merge_live_with_archive(
             if column in {"Ticker", "Market Data Date"} or (check_ytd and column in _YTD_FIELDS):
                 continue
             if pd.isna(row.get(column)) and pd.notna(retained.get(column)):
+                if column in CURRENCY_FIELDS:
+                    continue
+                if column in MONETARY_FIELDS and not monetary_backfill_compatible(row, retained):
+                    blocked_details.append(f"{ticker}: {column}")
+                    continue
                 if column in _MARKET_DATE_FIELDS and not same_date:
                     blocked_details.append(f"{ticker}: {column}")
                     continue

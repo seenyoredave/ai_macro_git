@@ -16,7 +16,7 @@ from bs4 import BeautifulSoup
 
 from config.deployment import repository_writes_enabled
 from config.market_clock import market_date, utc_now
-from helpers.atomic_io import atomic_write_csv
+from helpers.atomic_io import atomic_write_csv, atomic_write_bundle
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = PROJECT_ROOT / "data"
@@ -259,11 +259,56 @@ def _valid_generation_history(frame):
     return frame.loc[~(annual & dates.dt.year.isin(bad_years))].copy()
 
 
+def _validate_generator_rows(frame, label, *, operating=False):
+    required = {"Plant ID", "Generator ID", "Technology", "Plant State", "Status",
+                "Nameplate Capacity (MW)", "Net Summer Capacity (MW)"}
+    required |= ({"Nameplate Energy Capacity (MWh)", "Planned Retirement Year", "Planned Retirement Month"}
+                 if operating else {"Planned Operation Year", "Planned Operation Month"})
+    missing = required.difference(frame.columns)
+    if missing:
+        raise ValueError(f"EIA {label} missing columns: {', '.join(sorted(missing))}")
+    # Workbook footer rows are not generators. A row carrying a numeric
+    # plant ID must, however, carry a generator ID and usable capacity.
+    plants = _number(frame["Plant ID"])
+    rows = frame.loc[plants.notna()].copy()
+    if rows.empty:
+        raise ValueError(f"EIA {label} has no generator records")
+    ids = _text(rows["Generator ID"])
+    if ids.eq("").any():
+        raise ValueError(f"EIA {label} missing generator identity")
+    keys = pd.DataFrame({"plant": plants.loc[rows.index], "generator": ids})
+    if keys.duplicated().any():
+        raise ValueError(f"EIA {label} duplicate generator identity")
+    for column in ("Nameplate Capacity (MW)", "Net Summer Capacity (MW)") + (("Nameplate Energy Capacity (MWh)",) if operating else ()):
+        raw = rows[column]
+        numeric = _number(raw)
+        invalid = (raw.notna() & _text(raw).ne("") & numeric.isna()) | (numeric.notna() & (~np.isfinite(numeric) | numeric.lt(0)))
+        if invalid.any() or (column == "Nameplate Capacity (MW)" and numeric.isna().any()):
+            raise ValueError(f"EIA {label} invalid {column}")
+
+
+def _validate_generator_replacement(updates, retained):
+    old = retained.get("operating_generators", pd.DataFrame())
+    new = updates["operating_generators"]
+    column = "Nameplate Energy Capacity (MWh)"
+    # Missing all storage energy observations is a schema/coverage failure,
+    # not evidence that the entire existing storage fleet disappeared.
+    if column in old and _number(old[column]).gt(0).any() and not _number(new[column]).gt(0).any():
+        raise ValueError("EIA operating generator storage energy coverage missing")
+    old_pipeline = retained.get("generator_pipeline", pd.DataFrame())
+    if "Pipeline Type" in old_pipeline:
+        missing = set(old_pipeline["Pipeline Type"].dropna()) - set(updates["generator_pipeline"]["Pipeline Type"].dropna())
+        if missing:
+            raise ValueError("EIA generator pipeline missing retained category: " + ", ".join(sorted(missing)))
+
+
 def _parse_generators(content):
     # Both sheets are required: the operable-generator API omits planned
     # additions and storage MWh. Read the official workbook once.
     sheets = pd.read_excel(BytesIO(content), sheet_name=["Operating", "Planned"], header=2, engine="openpyxl")
     operating, planned = sheets["Operating"], sheets["Planned"]
+    _validate_generator_rows(operating, "Operating", operating=True)
+    _validate_generator_rows(planned, "Planned")
     numeric = ["Nameplate Capacity (MW)", "Net Summer Capacity (MW)", "Net Winter Capacity (MW)", "Nameplate Energy Capacity (MWh)", "DC Net Capacity (MW)", "Latitude", "Longitude"]
     for column in numeric:
         if column in operating:
@@ -566,10 +611,19 @@ def _refresh(scope: str = "all"):
                     retained_latest = parse(previous[date_column], errors="coerce").max()
                     if pd.isna(latest) or (pd.notna(retained_latest) and latest < retained_latest):
                         raise ValueError(f"{name} source is older than retained data; retained data preserved")
-            for name, frame in updates.items():
-                _write(frame, PATHS[name])
-                frames[name] = frame
-                refreshed.append(name)
+            if label == "generators":
+                _validate_generator_replacement(updates, frames)
+            if len(updates) > 1:
+                if repository_writes_enabled():
+                    atomic_write_bundle(
+                        {PATHS[name]: frame.to_csv(index=False).encode("utf-8") for name, frame in updates.items()},
+                        transaction_key=PATHS[next(iter(updates))],
+                    )
+            else:
+                for name, frame in updates.items():
+                    _write(frame, PATHS[name])
+            frames.update(updates)
+            refreshed.extend(updates)
         except Exception as exc:
             errors[label] = f"{type(exc).__name__}: {exc}"
 

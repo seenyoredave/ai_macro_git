@@ -23,7 +23,7 @@ import hashlib
 import html as html_lib
 import json
 import re
-from urllib.parse import urljoin, urlparse
+from urllib.parse import urljoin, urlparse, urlencode
 from urllib.request import Request, urlopen
 import xml.etree.ElementTree as ET
 
@@ -74,7 +74,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_AUDIT_PATH = ROOT / "data" / "current_context_candidate_audit.csv"
 DEFAULT_MANIFEST_PATH = ROOT / "data" / "current_context_refresh_manifest.json"
 DEFAULT_RETROSPECTIVE_REGISTRY_PATH = ROOT / "audit" / "current_context_retrospective" / "retired_unproven_registry_rows_v730.csv"
-DISCOVERY_VERSION = "3.11"
+DISCOVERY_VERSION = "3.12"
 
 # Free second-layer sources are lead generators only.  The adapter harvests
 # outbound evidence links and discards the intermediary prose for selection.
@@ -88,24 +88,58 @@ TIER2_DISCOVERY_FEEDS = {
     ),
 }
 
-# Approved specialist publisher, acquired once by the existing run feed cache.
-# These are discovery candidates, subject to the existing evidence policy.
+# Direct feeds from already approved publishers. Shared across relevant domains.
+_CNBC_TECH = ("CNBC", "https://www.cnbc.com/id/19854910/device/rss/rss.html")
+_CNBC_TOP = ("CNBC", "https://www.cnbc.com/id/100003114/device/rss/rss.html")
+_DCD = ("Data Center Dynamics", "https://www.datacenterdynamics.com/rss/")
+_UTILITY = ("Utility Dive", "https://www.utilitydive.com/feeds/news/")
+_CONSTRUCTION = ("Construction Dive", "https://www.constructiondive.com/feeds/news/")
+_SEMI = ("Semiconductor Engineering", "https://semiengineering.com/feed/")
+_TEXAS = ("The Texas Tribune", "https://feeds.texastribune.org/feeds/main/")
 DIRECT_PUBLISHER_FEEDS = {
-    domain: (("Data Center Dynamics", "https://www.datacenterdynamics.com/rss/"),)
-    for domain in ("finance", "data_center", "connectivity")
+    "market": (_CNBC_TOP, _CNBC_TECH),
+    "finance": (_DCD, _CNBC_TOP),
+    "compute": (_CNBC_TECH, _SEMI),
+    "data_center": (_DCD, _CONSTRUCTION, _TEXAS),
+    "connectivity": (_DCD, _CNBC_TECH),
+    "power": (_UTILITY, _DCD, _TEXAS),
+    "grid_storage": (_UTILITY, _CONSTRUCTION, _TEXAS),
+    "water": (_DCD, _UTILITY, _CONSTRUCTION, _TEXAS),
+    "adoption": (_CNBC_TECH, _CNBC_TOP),
+    "workforce": (_CNBC_TOP, _CNBC_TECH),
+    "economic_impact": (_CNBC_TOP, _CNBC_TECH),
 }
 
-# Direct primary feeds add an independent path that does not depend on a news
-# index or curator.  Domain filters still decide whether an item is relevant.
+# Official releases are acquired independently of the commercial news index.
+_BLS = ("U.S. Bureau of Labor Statistics", "https://www.bls.gov/feed/bls_latest.rss")
+_CENSUS = ("U.S. Census Bureau", "https://www.census.gov/content/census/en/newsroom/press-releases.xml")
+_EIA = ("U.S. Energy Information Administration", "https://www.eia.gov/rss/todayinenergy.xml")
 PRIMARY_DISCOVERY_FEEDS = {
-    "market": (
-        ("U.S. Securities and Exchange Commission", "https://www.sec.gov/news/pressreleases.rss"),
-    ),
+    "market": (("U.S. Securities and Exchange Commission", "https://www.sec.gov/news/pressreleases.rss"),),
     "finance": (
         ("Federal Reserve Board", "https://www.federalreserve.gov/feeds/press_monetary.xml"),
         ("U.S. Securities and Exchange Commission", "https://www.sec.gov/news/pressreleases.rss"),
     ),
+    "power": (_EIA,),
+    "grid_storage": (_EIA,),
+    "adoption": (_CENSUS,),
+    "workforce": (_BLS, _CENSUS),
+    "economic_impact": (_BLS, _CENSUS),
 }
+
+# One broad publisher-restricted index request per refresh. Direct specialist
+# feeds provide depth. Every domain uses the same result rather than issuing
+# separate, overlapping searches to a rate-limited public index.
+_INDEX_TERMS = ('AI', '"artificial intelligence"', 'OpenAI', 'Anthropic', 'Nvidia',
+                '"data center"', 'datacenter', 'semiconductor', 'hyperscaler',
+                '"AI spending"', '"AI investment"', '"large load"', 'interconnection',
+                '"electricity demand"', '"fiber optic"', '"submarine cable"',
+                '"AI adoption"', 'productivity', 'workforce')
+_INDEX_DOMAINS = tuple(dict.fromkeys(re.findall(r'site:([a-z0-9.]+)',
+                            ' '.join(query for _, query in APPROVED_SOURCE_SWEEP_QUERIES))))
+INDEX_QUERY = '(' + ' OR '.join(_INDEX_TERMS) + ') (' + ' OR '.join('domain:' + host for host in _INDEX_DOMAINS) + ')'
+
+GDELT_ENDPOINT = "https://api.gdeltproject.org/api/v2/doc/doc"
 
 _SOURCE_NAMES_BY_DOMAIN = {
     "wsj.com": "The Wall Street Journal",
@@ -210,9 +244,9 @@ def _fetch_bytes(url: str) -> tuple[bytes, str]:
 
 def _fetch_bytes_uncached(url: str) -> tuple[bytes, str]:
     request = Request(url, headers={"User-Agent": NEWS_USER_AGENT,
-                                    "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml, */*;q=0.1"})
+                                    "Accept": "application/json, application/rss+xml, application/atom+xml, application/xml, text/xml, */*;q=0.1"})
     try:
-        with urlopen(request, timeout=max(NEWS_TIMEOUT_SECONDS, 6)) as response:
+        with urlopen(request, timeout=30 if _host(url) == "api.gdeltproject.org" else max(NEWS_TIMEOUT_SECONDS, 6)) as response:
             payload = response.read(NEWS_MAX_BYTES + 1)
     except Exception as exc:
         return b"", f"{type(exc).__name__}: {exc}"
@@ -296,6 +330,56 @@ def fetch_google_news(query: str, *, days: int) -> tuple[list[dict], str]:
         return [], "Google News feed contains items but none has readable dated source metadata"
     return items, ""
 
+def fetch_news_index(query: str, *, days: int) -> tuple[list[dict], str]:
+    """GDELT DOC Article List, with original publisher links.
+
+    GDELT's seendate is the index observation time, not proof of publication.
+    Grounding must establish the publisher's actual date before use.
+    """
+    query = " ".join(str(query).split()).replace("site:", "domain:")
+    params = {"query": query + " sourcelang:english", "mode": "artlist", "format": "json",
+              "maxrecords": 250, "timespan": f"{int(days)}d", "sort": "HybridRel"}
+    payload, error = _fetch_bytes(GDELT_ENDPOINT + "?" + urlencode(params))
+    if error:
+        return [], error
+    try:
+        data = json.loads(payload)
+    except (ValueError, UnicodeError):
+        return [], "News index returned invalid JSON"
+    articles = data.get("articles") if isinstance(data, dict) else None
+    if not isinstance(articles, list):
+        return [], "News index response missing articles array"
+    items = []
+    for article in articles:
+        if not isinstance(article, dict):
+            continue
+        url = str(article.get("url") or "").strip()
+        title = " ".join(html_lib.unescape(str(article.get("title") or "")).split())
+        if not title or not _valid_https_url(url) or not _host(url):
+            continue
+        try:
+            seen = datetime.strptime(str(article.get("seendate") or ""), "%Y%m%dT%H%M%SZ")
+        except ValueError:
+            continue
+        items.append({"title": title, "link": url, "published": pd.Timestamp(seen).normalize(),
+                      "description": "", "source_name": _source_name_for_url(url),
+                      "source_url": "https://" + _host(url), "provider": "gdelt_doc",
+                      "discovery_query": query, "discovery_date_unverified": True,
+                      "discovered_via": "GDELT Project", "discovery_source_url": "https://www.gdeltproject.org/"})
+    if articles and not items:
+        return [], "News index contained no usable dated article metadata"
+    return _dedupe_items(items), ""
+
+
+def _index_items(domain: str, *, days: int) -> tuple[list[dict], list[FetchStatus]]:
+    # Same URL for every caller: the existing per-refresh cache shares both
+    # successful and failed responses. No retries or per-event index queries.
+    window = CURRENT_CONTEXT_HARD_WINDOW_DAYS
+    found, error = fetch_news_index(INDEX_QUERY, days=window)
+    return found, [FetchStatus(domain, "gdelt_doc", INDEX_QUERY, window,
+                              "error" if error else "ok", len(found), error)]
+
+
 def fetch_primary_feed(source_name: str, feed_url: str) -> tuple[list[dict], str]:
     payload, error = _fetch_bytes(feed_url)
     if error:
@@ -319,6 +403,8 @@ def fetch_publisher_feed(source_name: str, feed_url: str) -> tuple[list[dict], s
     if error:
         return [], error
     publisher = _host(feed_url)
+    if publisher == "feeds.texastribune.org":
+        publisher = "texastribune.org"
     owned = [item for item in items if _host(item.get("link", "")) == publisher
              and _valid_https_url(item.get("link", ""))]
     if items and not owned:
@@ -417,7 +503,7 @@ def _item_key(item: dict) -> str:
 def _dedupe_items(items: list[dict]) -> list[dict]:
     selected: list[dict] = []
     seen: set[str] = set()
-    for item in items:
+    for item in sorted(items, key=lambda value: bool(value.get("discovery_date_unverified"))):
         key = _item_key(item)
         if key in seen:
             continue
@@ -618,6 +704,8 @@ def evaluate_item(
             "discovered_via": str(item.get("discovered_via") or provider),
             "discovery_source_url": str(item.get("discovery_source_url") or ""),
             "discovery_title": headline,
+            "discovery_date_unverified": bool(item.get("discovery_date_unverified")),
+            "discovery_as_of": current.date().isoformat(),
             "discovery_description": str(item.get("description") or ""),
             "grounding_version": GROUNDING_VERSION,
             "grounding_status": "pending",
@@ -829,6 +917,8 @@ def _alternate_evidence_candidate(
         "source_tier": assessment.tier,
         "evidence_role": assessment.evidence_role,
         "requires_approved_evidence": False,
+        "discovery_date_unverified": bool(item.get("discovery_date_unverified")),
+        "discovery_as_of": current.date().isoformat(),
         "evidence_resolution_similarity": round(float(similarity), 4),
         "evidence_resolution_query": resolution_query,
         "evidence_resolution_mode": "alternate_source",
@@ -902,20 +992,26 @@ def _ground_domain_candidates(
     not allowed to veto an otherwise material event.  When direct grounding
     fails for a non-disqualifying reason, the same event is researched through
     other eligible evidence already in the discovery pool and then through a
-    small source-independent Google News event search.  Every alternate source
+    source-independent alternate evidence search when explicitly supplied. Every alternate source
     still has to pass the exact same source-body grounding contract.
     """
     current = pd.Timestamp(current or pd.Timestamp.now()).normalize()
     discovery_items = list(discovery_items or [])
     statuses = statuses if statuses is not None else []
     grounder = grounder or ground_candidate
-    event_searcher = event_searcher or fetch_google_news
+    original_grounder = grounder
+    def grounder(item, *, domain):
+        # Old retained Google wrapper links are leads, not live acquisition routes.
+        # Resolve them only through already-discovered direct publisher evidence.
+        if original_grounder is ground_candidate and _host(str(item.get("source_url") or "")) == "news.google.com":
+            return None, GroundingResult(False, reason="legacy news link requires direct publisher evidence")
+        return original_grounder(item, domain=domain)
     by_event = {str(row.get("event_id") or ""): row for row in audit_rows if row.get("event_id")}
     grounded: list[dict] = []
     attempted: set[str] = set()
     target = max(1, int(target_grounded))
     budget = max(target, int(max_attempts))
-    event_search_budget = 8 if domain in {"market", "finance"} else 4
+    event_search_budget = (8 if domain in {"market", "finance"} else 4) if event_searcher is not None else 0
     alternate_fetch_budget = 14 if domain in {"market", "finance"} else 8
     event_search_cache: dict[tuple[str, int], tuple[list[dict], str]] = {}
     tried_evidence_urls: set[str] = set()
@@ -1884,33 +1980,24 @@ def discover_approved_sources(
 ) -> tuple[dict[str, list[dict]], list[dict], list[FetchStatus]]:
     """Sweep approved publishers directly, then route stories by domain.
 
-    Broad Google News queries are excellent for awareness but poor as the sole
-    acquisition path because high-authority articles can be crowded out by
-    syndicated and SEO-heavy coverage.  Publisher-restricted searches create an
-    independent high-recall lane for the sources AI Macro has already approved.
+    Reuse the shared publisher-restricted index responses and route articles
+    through the existing domain and evidence policy.
     """
     current = pd.Timestamp(as_of or pd.Timestamp.now()).normalize()
     days = CURRENT_CONTEXT_HARD_WINDOW_DAYS
     statuses: list[FetchStatus] = []
     items: list[dict] = []
-    fetcher = fetcher or fetch_google_news
-
-    for lane, query in APPROVED_SOURCE_SWEEP_QUERIES:
-        found, error = fetcher(query, days=days)
-        for item in found:
-            item["provider"] = "approved_source_sweep"
-            item["discovery_query"] = query
-            item["discovered_via"] = f"approved_source_sweep:{lane}"
-        statuses.append(FetchStatus(
-            "approved_sources",
-            "approved_source_sweep",
-            query,
-            days,
-            "ok" if not error else "error",
-            len(found),
-            error,
-        ))
-        items.extend(found)
+    if fetcher is None:
+        items, statuses = _index_items("approved_sources", days=days)
+    else:
+        # Explicit fixture/owner-supplied search implementation.
+        for lane, query in APPROVED_SOURCE_SWEEP_QUERIES:
+            found, error = fetcher(query, days=days)
+            for item in found:
+                items.append({**item, "provider": "approved_source_sweep",
+                              "discovery_query": query, "discovered_via": f"approved_source_sweep:{lane}"})
+            statuses.append(FetchStatus("approved_sources", "approved_source_sweep", query, days,
+                                        "error" if error else "ok", len(found), error))
 
     items = _dedupe_items(items)
     audit: list[dict] = []
@@ -1956,19 +2043,8 @@ def discover_domain(domain: str, *, as_of=None, ground_candidates: bool = True) 
     current = pd.Timestamp(as_of or pd.Timestamp.now()).normalize()
     policy = DOMAIN_CONTEXT_POLICY.get(domain, {}) or {}
     days = current_context_max_lookback_days(domain)
-    queries = domain_news_queries(domain)
     statuses: list[FetchStatus] = []
     items: list[dict] = []
-
-    # Google News gets the narrow query set.  This is independent of any Tier-2
-    # bibliography and therefore helps prevent curator selection bias.
-    for query in queries:
-        google_items, google_error = fetch_google_news(query, days=days)
-        for item in google_items:
-            item["provider"] = "google_news_rss"
-            item["discovery_query"] = query
-        statuses.append(FetchStatus(domain, "google_news_rss", query, days, "ok" if not google_error else "error", len(google_items), google_error))
-        items.extend(google_items)
 
     # Primary feeds are direct evidence discovery.  They are intentionally few
     # and domain-filtered rather than a general government-document fire hose.
@@ -1989,6 +2065,9 @@ def discover_domain(domain: str, *, as_of=None, ground_candidates: bool = True) 
         statuses.append(FetchStatus(domain, "tier2_outbound", feed_url, days, "ok" if not error else "error", len(outbound), error))
         items.extend(outbound)
 
+    indexed, index_statuses = _index_items(domain, days=days)
+    items.extend(indexed)
+    statuses.extend(index_statuses)
     items = _dedupe_items(items)
     audit: list[dict] = []
     evaluated: list[tuple[dict, dict]] = []
@@ -2058,22 +2137,7 @@ def discover_global(*, as_of=None, ground_candidates: bool = True) -> tuple[dict
     days = CURRENT_CONTEXT_HARD_WINDOW_DAYS
     statuses: list[FetchStatus] = []
     items: list[dict] = []
-    for query in GLOBAL_CONTEXT_QUERIES:
-        google_items, google_error = fetch_google_news(query, days=days)
-        for item in google_items:
-            item["provider"] = "google_news_rss"
-            item["discovery_query"] = query
-            item["discovered_via"] = "global_ai_discovery"
-        statuses.append(FetchStatus(
-            "global",
-            "google_news_rss",
-            query,
-            days,
-            "ok" if not google_error else "error",
-            len(google_items),
-            google_error,
-        ))
-        items.extend(google_items)
+    items, statuses = _index_items("global", days=days)
 
     items = _dedupe_items(items)
     audit: list[dict] = []
@@ -2087,7 +2151,7 @@ def discover_global(*, as_of=None, ground_candidates: bool = True) -> tuple[dict
                 item,
                 domain=domain,
                 current=current,
-                provider=str(item.get("provider") or "google_news_rss"),
+                provider=str(item.get("provider") or "gdelt_doc"),
             )
             record["discovery_scope"] = "global"
             if candidate is None:
@@ -2272,6 +2336,10 @@ def _portable_manifest_path(path: Path) -> str:
         return path.name
 
 
+from loaders.acquisition_scope import scoped_refresh as _context_acquisition_scope
+
+
+@_context_acquisition_scope
 def refresh_current_context(*, as_of=None, audit_path=DEFAULT_AUDIT_PATH, manifest_path=DEFAULT_MANIFEST_PATH, registry_path=DEFAULT_EVENT_PATH, merge_registry=True) -> dict:
     cache = _RunFeedCache()
     token = _RUN_FEEDS.set(cache)
@@ -2392,6 +2460,15 @@ def _refresh_current_context(*, as_of, audit_path, manifest_path, registry_path,
     clustered_by_domain = _cluster_all_grounding_candidates(
         nominated_by_domain, audit_rows, retained_events=retained_events
     )
+    evidence_pool = _dedupe_items([
+        {"title": row.get("discovery_title") or row.get("verified_fact", ""),
+         "link": row.get("source_url", ""), "source_name": row.get("source_name", ""),
+         "source_url": row.get("publisher_url", ""), "published": row.get("event_date"),
+         "description": row.get("discovery_description", ""),
+         "discovery_date_unverified": bool(row.get("discovery_date_unverified"))}
+        for candidates in nominated_by_domain.values() for row in candidates
+        if row.get("source_url") and row.get("event_date")
+    ])
     for domain in DOMAIN_KEYS:
         candidates = clustered_by_domain.get(domain, []) or []
         if not candidates:
@@ -2408,7 +2485,7 @@ def _refresh_current_context(*, as_of, audit_path, manifest_path, registry_path,
             target_grounded=target_grounded,
             max_attempts=max(target_grounded, max_attempts),
             current=current,
-            discovery_items=[],
+            discovery_items=evidence_pool,
             statuses=fetch_statuses,
         )
         accepted_by_domain[domain].extend(grounded)
@@ -2429,7 +2506,7 @@ def _refresh_current_context(*, as_of, audit_path, manifest_path, registry_path,
             target_grounded=len(seeds),
             max_attempts=len(seeds),
             current=current,
-            discovery_items=[],
+            discovery_items=evidence_pool,
             statuses=fetch_statuses,
         )
         continuity_recovered += len(recovered)
@@ -2618,7 +2695,7 @@ def _refresh_current_context(*, as_of, audit_path, manifest_path, registry_path,
         "snapshot_id": snapshot_id,
         "as_of": current.date().isoformat(),
         "retrieved_at": retrieved_at,
-        "providers": ["approved_source_sweep", "google_news_rss", "global_ai_discovery", "primary_feed", "publisher_feed", "tier2_outbound"],
+        "providers": sorted({status.provider for status in fetch_statuses}),
         "domains": list(DOMAIN_KEYS),
         "fetch_status": [asdict(status) for status in fetch_statuses],
         "feed_transport": {"requests": _RUN_FEEDS.get().requests, "reused": _RUN_FEEDS.get().reuses},

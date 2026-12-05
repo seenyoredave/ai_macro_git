@@ -76,10 +76,11 @@ def load_ticker_cik_map():
 
         for _, row in raw.items():
             ticker = str(row.get("ticker", "")).upper().strip()
-            cik = str(row.get("cik_str", "")).zfill(10)
-
-            if ticker and cik:
-                ticker_map[ticker] = cik
+            raw_cik = str(row.get("cik_str", "")).strip()
+            if ticker and raw_cik.isdigit() and 0 < int(raw_cik) < 10**10:
+                ticker_map[ticker] = raw_cik.zfill(10)
+        if not ticker_map:
+            raise ValueError("SEC ticker map has no valid issuer identities")
 
         return ticker_map
     return acquire(("SEC", "ticker-map"), retrieve)[0]

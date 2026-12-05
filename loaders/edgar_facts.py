@@ -154,7 +154,7 @@ def _annual_fact_rows(taxonomy_facts, concepts, *, unit="USD", prefer_concept=Fa
             end_date = _fact_end_date(fact)
             fiscal_year = _fact_fiscal_year(fact)
 
-            if end_date is None or fiscal_year is None:
+            if end_date is None or fiscal_year is None or end_date > market_date():
                 continue
 
             try:
@@ -361,7 +361,7 @@ def _extract_taxonomy_metrics(company_facts, taxonomy, revenue_concepts, capex_c
         for concept in discover_capex_concepts(taxonomy_facts, unit=unit)
         if concept not in curated_capex
     ]
-    capex_series = _annual_fact_rows(taxonomy_facts, curated_capex + discovered_capex, unit=unit)
+    capex_series = _annual_fact_rows(taxonomy_facts, curated_capex + discovered_capex, unit=unit, prefer_concept=True)
 
     non_usd = _has_non_usd_annual_facts(taxonomy_facts, revenue_concepts)
 
@@ -421,6 +421,7 @@ def _extract_taxonomy_metrics(company_facts, taxonomy, revenue_concepts, capex_c
         capex_series,
         latest_revenue_end,
         use_abs=True,
+        same_concept=True,
     )
 
     capex_concept = None

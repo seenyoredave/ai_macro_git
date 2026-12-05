@@ -25,6 +25,7 @@ from config.market_clock import (
     yfinance_load_decision,
 )
 from loaders.company_fundamentals import extract_fundamental_fields, safe_float
+from loaders.market_currency import CURRENCY_FIELDS, normalize_financial_amounts, quarantine_legacy_amounts
 from loaders.yahoo_statement_cache import StatementPlan
 from loaders.edgar_client import load_ticker_cik_map
 from automation.refresh_graph import force_full_refresh_requested
@@ -119,6 +120,7 @@ YF_REQUIRED_COLUMNS = [
     "Basket Score",
     "Basket Tier",
     "Basket Weight",
+    *CURRENCY_FIELDS,
 ]
 
 def ensure_yf_schema(df):
@@ -142,9 +144,10 @@ def _latest_valid_market_rows(history, tickers, sector=None):
     filtered = filtered.dropna(subset=["_market_day", "_archive_day"])
     if filtered.empty:
         return None
-    return (filtered.sort_values(["Ticker", "_market_day", "_archive_day"], kind="stable")
-            .drop_duplicates(subset=["Ticker"], keep="last")
-            .drop(columns=["_market_day", "_archive_day"]).reset_index(drop=True))
+    latest = (filtered.sort_values(["Ticker", "_market_day", "_archive_day"], kind="stable")
+              .drop_duplicates(subset=["Ticker"], keep="last")
+              .drop(columns=["_market_day", "_archive_day"]).reset_index(drop=True))
+    return quarantine_legacy_amounts(latest)
 
 
 def _history_for_date(history, tickers, sector=None, target_date=None):
@@ -353,6 +356,8 @@ def _fetch_company_attempt(ticker, company, statement_plan=None):
         market_cap = price * shares if pd.notna(shares) and shares > 0 else _safe_market_number({}, info, "marketCap")
         view = statement_plan.view(ticker,ticker_obj,info) if statement_plan is not None else None
         fundamentals = extract_fundamental_fields(view if view is not None else ticker_obj, info)
+        fundamentals.setdefault("Revenue", _safe_market_number(fast_info, info, "totalRevenue", "total_revenue"))
+        fundamentals = normalize_financial_amounts(fundamentals, info, market_data_date.date())
         net_debt = pd.to_numeric(fundamentals.get("Net Debt", np.nan), errors="coerce")
         forward_ebit = pd.to_numeric(
             fundamentals.get("Forward EBIT", np.nan), errors="coerce"
@@ -360,7 +365,8 @@ def _fetch_company_attempt(ticker, company, statement_plan=None):
         enterprise_value = (
             float(market_cap) + float(net_debt)
             if pd.notna(market_cap) and pd.notna(net_debt)
-            else _safe_market_number(fast_info, info, "enterprise_value", "enterpriseValue")
+            else (_safe_market_number(fast_info, info, "enterprise_value", "enterpriseValue")
+                  if fundamentals["Financial Currency Status"] == "USD" else np.nan)
         )
         forward_ev_ebit = (
             float(enterprise_value) / float(forward_ebit)
@@ -385,7 +391,6 @@ def _fetch_company_attempt(ticker, company, statement_plan=None):
             "Forward EV/EBIT": forward_ev_ebit,
             "Market Cap": market_cap,
             "Enterprise Value": enterprise_value,
-            "Revenue": _safe_market_number(fast_info, info, "total_revenue", "totalRevenue"),
             **fundamentals,
             "52W High": safe_float(trailing["High"].max()),
             "52W Low": safe_float(trailing["Low"].min()),
@@ -704,6 +709,8 @@ def _load_yfinance_cached(
             "provider_market_date_retry_tickers": (
                 provider_report.get("market_date_retry_tickers") or []
             ),
+            "financial_currency_failures": sorted(merged.loc[merged["Financial Currency Status"].isin(
+                ["missing_reporting_currency", "exchange_rate_unavailable", "legacy_currency_unverified", "legacy_converted_partial"]), "Ticker"].tolist()),
             "provider_failed_tickers": provider_report.get("failed_tickers") or [],
             "provider_failed_errors": provider_report.get("failed_errors") or {},
             "provider_retry_delays_sec": provider_report.get("retry_delays_sec") or [],

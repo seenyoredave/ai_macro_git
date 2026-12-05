@@ -264,6 +264,14 @@ def edgar_archive_rows_to_dict(archived_rows, source_label="Archive"):
             field: row.get(field, np.nan)
             for field in EDGAR_RESTORE_FIELDS
         }
+        # Old snapshots can contain prior-dollar values in FY fields, or
+        # fallback Yahoo amounts in an unavailable SEC row. Never let these
+        # outrank current financial observations merely because they exist.
+        status = _status_prefix(restored)
+        for metric in ("Revenue", "CapEx"):
+            if not status.startswith(("OK", "PARTIAL")) or not _valid_fiscal_year(restored.get(metric + " FY")):
+                for field in (metric, metric + " Growth", metric + " FY"):
+                    restored[field] = np.nan
         restored["EDGAR Source"] = source_label
         restored["EDGAR Archive Date"] = row.get("Date", None)
 

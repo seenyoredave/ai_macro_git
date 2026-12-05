@@ -39,6 +39,7 @@ from config.current_context_policy import (
     term_present,
 )
 from loaders.current_context_news import NEWS_USER_AGENT, _valid_https_url
+from loaders.acquisition_scope import acquire
 from loaders.current_context_composer import compose_development, strict_domain_fit
 
 
@@ -525,6 +526,12 @@ def _publisher_candidate_urls(html: str, base_url: str, expected_host: str) -> l
 
 
 def _request_html(url: str) -> tuple[str, str, str]:
+    # One transient publisher response per URL in a refresh, including failed
+    # requests. Qualification still runs independently for each event/domain.
+    return acquire(("Current Context", "publisher-page", url), lambda: _fetch_html(url))[0]
+
+
+def _fetch_html(url: str) -> tuple[str, str, str]:
     headers = {
         "User-Agent": SOURCE_BROWSER_USER_AGENT,
         "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.5",
@@ -2321,6 +2328,8 @@ def _trusted_headline_fallback(
     Article-body retrieval may corroborate or enrich the event but is not
     required to restate it. Unknown publishers never acquire this privilege.
     """
+    if candidate.get("discovery_date_unverified") and not source_published_date:
+        return None, GroundingResult(False, reason="indexed article requires a verified publisher publication date", error=failure_detail)
     source_name = _spaces(candidate.get("source_name"))
     publisher_url = _spaces(candidate.get("publisher_url"))
     article_url = _spaces(candidate.get("source_url"))
@@ -2454,6 +2463,23 @@ def ground_candidate(
     # ``modified`` timestamp on an old article is not enough to turn a recrawl
     # into a new development.  Modified date is used only when publication date
     # is unavailable.
+    if candidate.get("discovery_date_unverified"):
+        # An index timestamp is only a lead. Verify actual publication date
+        # against the refresh date before trusting any headline or source body.
+        try:
+            import pandas as pd
+            if not doc.published_date or not candidate.get("discovery_as_of"):
+                raise ValueError("missing publication date")
+            publication = pd.Timestamp(doc.published_date).normalize()
+            as_of = pd.Timestamp(candidate["discovery_as_of"]).normalize()
+            age = int((as_of - publication).days)
+            if not 0 <= age < max(1, int(candidate.get("lookback_days", 7))):
+                raise ValueError("publication outside window")
+        except (ValueError, TypeError, OverflowError):
+            return None, GroundingResult(False, resolved_url=doc.resolved_url,
+                reason="indexed article lacks a current verified publisher publication date",
+                source_published_date=doc.published_date)
+        candidate = {**candidate, "event_date": publication.date().isoformat()}
     freshness_date = doc.published_date or doc.modified_date
     if freshness_date:
         try:

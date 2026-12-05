@@ -25,6 +25,7 @@ FRED_API_URL = "https://api.stlouisfed.org/fred/series/observations"
 BLS_API_URL = "https://api.bls.gov/publicAPI/v2/timeseries/data/"
 _BLS_V1_URL = "https://api.bls.gov/publicAPI/v1/timeseries/data/"
 _FULL_FRED_IDS = set(FRED_INDICATORS.values()) | {spec["series_id"] for spec in (*ENERGY_PUBLIC_SERIES.values(), *ENERGY_POWER_SERIES.values())}
+_FULL_FRED_IDS.add("DEXCAUS")  # shared annual CAD translation and market FX
 DEFAULT_TIMEOUT = 30
 AUTOMATION_TIMEOUT = 12
 _API_LOCK = threading.Lock()
@@ -177,17 +178,17 @@ def fetch_fred_series_batch(
             else:
                 output[series_id] = frame
         return output
-    params = {"id": ",".join(ids)}
-    if start_date:
-        params["cosd"] = str(start_date)
-    response = requests.get(
-        FRED_CSV_URL,
-        params=params,
-        timeout=_request_timeout(timeout),
-        headers={"User-Agent": "ai-macro-domain-refresh/1.1"},
-    )
-    response.raise_for_status()
-    output = FredSeriesBatch(_parse_fred_response(response.content, ids), network_requests=1,
+    def retrieve_csv():
+        params = {"id": ",".join(sorted(ids))}
+        if start_date:
+            params["cosd"] = str(start_date)
+        response = requests.get(FRED_CSV_URL, params=params,
+                                timeout=_request_timeout(timeout),
+                                headers={"User-Agent": "ai-macro-domain-refresh/1.1"})
+        response.raise_for_status()
+        return _parse_fred_response(response.content, ids)
+    data, called = acquire(("FRED", "CSV", tuple(sorted(ids)), start_date), retrieve_csv)
+    output = FredSeriesBatch(data, network_requests=int(called),
                              providers={sid: "FRED" for sid in ids})
     output.errors = {sid: "FRED CSV returned no numeric observations" for sid in ids
                      if sid not in output or output[sid].empty}
