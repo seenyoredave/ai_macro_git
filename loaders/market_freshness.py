@@ -5,7 +5,7 @@ import pandas as pd
 
 from config.market_clock import utc_now
 from config.sector_config import UNIVERSE_VERSION, RETIRED_TICKERS, all_tickers
-from loaders.market_currency import CURRENCY_FIELDS, MONETARY_FIELDS, monetary_backfill_compatible
+from loaders.market_currency import CURRENCY_FIELDS, MONETARY_FIELDS, monetary_backfill_compatible, record_retained_fx, restore_missing_valuations
 
 # These values describe the market observation itself, rather than a company
 # reporting period. Do not attach an older quote or rolling return to a newly
@@ -170,13 +170,15 @@ def merge_live_with_archive(
             if pd.isna(row.get(column)) and pd.notna(retained.get(column)):
                 if column in CURRENCY_FIELDS:
                     continue
-                if column in MONETARY_FIELDS and not monetary_backfill_compatible(row, retained):
+                if column in MONETARY_FIELDS and not monetary_backfill_compatible(row, retained, column):
                     blocked_details.append(f"{ticker}: {column}")
                     continue
                 if column in _MARKET_DATE_FIELDS and not same_date:
                     blocked_details.append(f"{ticker}: {column}")
                     continue
                 row[column] = retained[column]
+                if column in MONETARY_FIELDS:
+                    record_retained_fx(row, retained, column)
                 if column not in metadata:
                     record_fill(column)
 
@@ -204,6 +206,7 @@ def merge_live_with_archive(
             for field in _YTD_FIELDS:
                 if pd.isna(row.get(field)) and pd.notna(retained.get(field)):
                     blocked_details.append(f"{ticker}: {field}")
+        restore_missing_valuations(row)
         merged_rows.append(row)
 
     merged = _normalize_rows(pd.DataFrame(merged_rows), expected, required_columns)

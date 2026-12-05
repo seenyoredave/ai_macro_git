@@ -72,14 +72,22 @@ class FinalIntegrityTests(unittest.TestCase):
         fetch.assert_called_once()
 
     def test_missing_currency_and_old_future_or_failed_rates(self):
-        for rates in (pd.DataFrame({'Date':pd.to_datetime(['2026-11-01']), 'Value':[150.]}),
-                      pd.DataFrame({'Date':pd.to_datetime(['2026-12-05']), 'Value':[150.]}),
-                      pd.DataFrame({'Date':pd.to_datetime(['2026-12-03']), 'Value':[-1.]})):
-            with patch.object(currency,'fetch_fred_series_batch',return_value={'DEXJPUS':rates}):
+        # The retained source is isolated here so each acquisition case is explicit.
+        with patch.object(currency, '_legacy_rates', return_value=pd.DataFrame()):
+            old = pd.DataFrame({'Date':pd.to_datetime(['2026-11-01']), 'Value':[150.]})
+            with patch.object(currency,'fetch_fred_series_batch',return_value={'DEXJPUS':old}):
                 result = currency.normalize_financial_amounts({'Revenue':100.,'Revenue Growth':.2}, {'currency':'USD','financialCurrency':'JPY'}, DAY)
-            self.assertTrue(pd.isna(result['Revenue']))
-            self.assertEqual(result['Revenue Growth'],.2)
-            self.assertEqual(result['Financial Currency Status'],'exchange_rate_unavailable')
+            self.assertAlmostEqual(result['Revenue'],100./150.)
+            self.assertEqual(result['Financial FX Date'],'2026-11-01')
+            self.assertEqual(json.loads(result['Financial FX Provenance'])['Revenue']['status'],'approximation')
+            for rates in (pd.DataFrame({'Date':pd.to_datetime(['2026-12-05']), 'Value':[150.]}),
+                          pd.DataFrame({'Date':pd.to_datetime(['2026-12-03']), 'Value':[-1.]})):
+                with patch.object(currency,'fetch_fred_series_batch',return_value={'DEXJPUS':rates}):
+                    result = currency.normalize_financial_amounts({'Revenue':100.,'Revenue Growth':.2}, {'currency':'USD','financialCurrency':'JPY'}, DAY)
+                self.assertTrue(pd.isna(result['Revenue']))
+                self.assertEqual(result['Revenue Growth'],.2)
+                self.assertEqual(result['Financial Currency Status'],'exchange_rate_unavailable')
+                self.assertEqual(json.loads(result['Financial FX Provenance'])['Revenue']['native_amount'],100.)
         with patch.object(currency,'fetch_fred_series_batch') as fetch:
             missing = currency.normalize_financial_amounts({'Revenue':100.},{'currency':'USD'},DAY)
             self.assertTrue(pd.isna(missing['Revenue']))
@@ -107,16 +115,44 @@ class FinalIntegrityTests(unittest.TestCase):
         merged=freshness.merge_live_with_archive(pd.DataFrame([row]),pd.DataFrame([compatible]),['FANUY'],required_columns=columns)
         self.assertEqual(merged['Revenue'].iloc[0],100.)
 
+    def test_normalized_retained_field_survives_different_fx_dates(self):
+        row={'Ticker':'FANUY','Market Data Date':'2026-12-04','Price':10.,'Revenue':np.nan,'Financial Currency':'JPY','Financial USD Rate':1/150,'Financial FX Date':'2026-12-02','Financial Currency Status':'converted','Quote Currency':'USD'}
+        old={**row,'Market Data Date':'2026-12-03','Revenue':100.,'Financial USD Rate':1/155,'Financial FX Date':'2026-11-27'}
+        merged=freshness.merge_live_with_archive(pd.DataFrame([row]),pd.DataFrame([old]),['FANUY'],required_columns=list(row))
+        self.assertEqual(merged['Revenue'].iloc[0],100.)
+        self.assertEqual(json.loads(merged['Financial FX Provenance'].iloc[0])['Revenue']['retained_market_date'],'2026-12-03')
+        self.assertTrue(pd.isna(merged['Financial USD Rate'].iloc[0]))
+
+    def test_recovered_financials_keep_latest_market_and_derive_missing_valuation(self):
+        old={'Ticker':'FANUY','Date':'2026-12-03','Market Data Date':'2026-12-03','Price':9.,'Market Cap':900.,'Revenue':100.,'Net Debt':-20.,'Forward EBIT':10.,'Financial Currency':'JPY','Financial Currency Status':'converted','Financial USD Rate':1/150.,'Financial FX Date':'2026-11-27'}
+        new={**old,'Date':'2026-12-05','Market Data Date':'2026-12-04','Price':10.,'Market Cap':1000.,'Revenue':np.nan,'Net Debt':np.nan,'Forward EBIT':np.nan,'Enterprise Value':np.nan,'Forward EV/EBIT':np.nan,'Financial Currency Status':'exchange_rate_unavailable','Financial USD Rate':np.nan,'Financial FX Date':None}
+        future={**old,'Date':'2026-12-06','Market Data Date':'2026-12-06','Revenue':999.}
+        history=pd.DataFrame([old,new,future])
+        result=currency.restore_latest_financial_fields(pd.DataFrame([new]),history).iloc[0]
+        self.assertEqual(result['Revenue'],100.)
+        self.assertEqual(result['Price'],10.)
+        self.assertEqual(result['Enterprise Value'],980.)
+        self.assertEqual(result['Forward EV/EBIT'],98.)
+        self.assertEqual(json.loads(result['Financial FX Provenance'])['Revenue']['retained_market_date'],'2026-12-03')
+        self.assertTrue(currency.monetary_backfill_compatible(new,result,'Revenue'))
+        merged=freshness.merge_live_with_archive(pd.DataFrame([new]),pd.DataFrame([old]),['FANUY'],required_columns=list(new))
+        self.assertEqual(merged['Enterprise Value'].iloc[0],980.)
+        self.assertEqual(merged['Forward EV/EBIT'].iloc[0],98.)
+
     def test_actual_legacy_history_converted_without_changing_original(self):
         path=ROOT/'archive/yf_history.csv'
-        data=pd.read_csv(path)
+        data=pd.read_csv(path, low_memory=False)
         prior=data.copy(deep=True)
         result=currency.normalize_legacy_amounts(data)
         pd.testing.assert_frame_equal(prior,data)
         pd.testing.assert_frame_equal(result,currency.normalize_legacy_amounts(result))
         foreign=result[result['Ticker'].isin(currency.LEGACY_NON_USD)]
         self.assertGreater(len(foreign),0)
-        latest=market._latest_valid_market_rows(data,list(currency.LEGACY_NON_USD))
+        raw_latest=market._latest_valid_market_rows(result,list(currency.LEGACY_NON_USD))
+        with patch.object(market,'load_yf_history',return_value=result):
+            latest=market.read_latest_yf_history(list(currency.LEGACY_NON_USD))
+        pd.testing.assert_series_equal(latest['Price'],raw_latest['Price'])
+        pd.testing.assert_series_equal(latest['Market Data Date'],raw_latest['Market Data Date'])
         self.assertEqual(len(latest),9)
         self.assertTrue(latest['Revenue'].gt(0).all())
         self.assertTrue(latest['Enterprise Value'].notna().all())

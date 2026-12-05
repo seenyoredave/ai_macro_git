@@ -107,17 +107,21 @@ class StatementPlan:
     def view(self,symbol,ticker,info):
         # Both provider legs use the same acquisition scope; the SEC submission
         # request is coalesced with EDGAR, even when the legs overlap.
-        from loaders.edgar_client import fetch_submissions
+        from loaders.edgar_client import fetch_submissions, resolve_issuer_cik
         from loaders.edgar_loader import _filing_fingerprint
-        cik=self.cik_map.get(symbol)
+        cik=resolve_issuer_cik(symbol,self.cik_map)
         fingerprint=None
+        submissions=None
         if cik:
             try:
-                fingerprint=_filing_fingerprint(fetch_submissions(cik),cik)
+                submissions=fetch_submissions(cik)
+                fingerprint=_filing_fingerprint(submissions,cik)
             except Exception:
                 pass
-        return StatementView(ticker,(self.updated.get(symbol,{}) if self.force else self.old.get(symbol,{})),fingerprint=fingerprint,
+        view = StatementView(ticker,(self.updated.get(symbol,{}) if self.force else self.old.get(symbol,{})),fingerprint=fingerprint,
                              quarter=quote_period(info),today=self.today,force=self.force and symbol not in self.updated)
+        view.fx_submissions = submissions
+        return view
 
     def accept(self,symbol,view):
         if view.pending:

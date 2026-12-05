@@ -25,7 +25,7 @@ from config.market_clock import (
     yfinance_load_decision,
 )
 from loaders.company_fundamentals import extract_fundamental_fields, safe_float
-from loaders.market_currency import CURRENCY_FIELDS, normalize_financial_amounts, quarantine_legacy_amounts
+from loaders.market_currency import CURRENCY_FIELDS, normalize_financial_amounts, quarantine_legacy_amounts, restore_latest_financial_fields
 from loaders.yahoo_statement_cache import StatementPlan
 from loaders.edgar_client import load_ticker_cik_map
 from automation.refresh_graph import force_full_refresh_requested
@@ -164,7 +164,9 @@ def read_yf_history_for_date(tickers, sector=None, target_date=None):
 
 
 def read_latest_yf_history(tickers, sector=None):
-    latest = _latest_valid_market_rows(load_yf_history(), tickers, sector=sector)
+    history = load_yf_history()
+    latest = _latest_valid_market_rows(history, tickers, sector=sector)
+    latest = restore_latest_financial_fields(latest, history)
     return ensure_yf_schema(latest) if latest is not None else None
 
 def describe_yf_archive_status(tickers, sector=None):
@@ -355,9 +357,26 @@ def _fetch_company_attempt(ticker, company, statement_plan=None):
         shares = _safe_market_number({}, info, "sharesOutstanding")
         market_cap = price * shares if pd.notna(shares) and shares > 0 else _safe_market_number({}, info, "marketCap")
         view = statement_plan.view(ticker,ticker_obj,info) if statement_plan is not None else None
-        fundamentals = extract_fundamental_fields(view if view is not None else ticker_obj, info)
+        fx_periods = {}
+        fundamentals = extract_fundamental_fields(view if view is not None else ticker_obj, info, periods=fx_periods)
         fundamentals.setdefault("Revenue", _safe_market_number(fast_info, info, "totalRevenue", "total_revenue"))
-        fundamentals = normalize_financial_amounts(fundamentals, info, market_data_date.date())
+        submissions = getattr(view, "fx_submissions", None) if view is not None else None
+        # Manual refreshes lack a StatementPlan. For foreign observations with
+        # an actual period, use the same SEC date proxy when available.
+        if view is None and any(v for k, v in fx_periods.items() if k != "_derived"):
+            from loaders.market_currency import _code, LEGACY_CURRENCIES
+            native_currency = _code(info.get("financialCurrency")) or LEGACY_CURRENCIES.get(str(ticker).upper(), "")
+            if native_currency and native_currency != "USD":
+                try:
+                    from loaders.edgar_client import fetch_submissions, resolve_issuer_cik
+                    cik = resolve_issuer_cik(ticker, load_ticker_cik_map())
+                    if cik:
+                        submissions = fetch_submissions(cik)
+                except Exception:
+                    pass  # Fiscal-period or quote-date proxy remains available.
+        fundamentals = normalize_financial_amounts(
+            fundamentals, info, market_data_date.date(), periods=fx_periods, ticker=ticker,
+            submissions=submissions)
         net_debt = pd.to_numeric(fundamentals.get("Net Debt", np.nan), errors="coerce")
         forward_ebit = pd.to_numeric(
             fundamentals.get("Forward EBIT", np.nan), errors="coerce"
@@ -710,7 +729,7 @@ def _load_yfinance_cached(
                 provider_report.get("market_date_retry_tickers") or []
             ),
             "financial_currency_failures": sorted(merged.loc[merged["Financial Currency Status"].isin(
-                ["missing_reporting_currency", "exchange_rate_unavailable", "legacy_currency_unverified", "legacy_converted_partial"]), "Ticker"].tolist()),
+                ["missing_reporting_currency", "exchange_rate_unavailable", "converted_partial", "legacy_currency_unverified", "legacy_converted_partial"]), "Ticker"].tolist()),
             "provider_failed_tickers": provider_report.get("failed_tickers") or [],
             "provider_failed_errors": provider_report.get("failed_errors") or {},
             "provider_retry_delays_sec": provider_report.get("retry_delays_sec") or [],

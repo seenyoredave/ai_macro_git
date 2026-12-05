@@ -53,13 +53,26 @@ def _statement(ticker_obj, attr):
         return pd.DataFrame()
     return value if isinstance(value, pd.DataFrame) else pd.DataFrame()
 
-def calc_capex_metrics(ticker_obj):
+def _record_period(periods, field, values):
+    if periods is None or field is None:
+        return
+    # The actual source periods selected by the existing extraction logic.
+    # A positional/integer index is not a fiscal date.
+    from datetime import date
+    labels = [v for v in values.index if isinstance(v, (str, pd.Timestamp, np.datetime64, date))]
+    dates = pd.to_datetime(labels, errors="coerce")
+    dates = dates[~pd.isna(dates)]
+    periods[field] = max(dates).date().isoformat() if len(dates) else None
+
+
+def calc_capex_metrics(ticker_obj, *, periods=None):
     quarterly = _statement(ticker_obj, "quarterly_cashflow")
     row = get_statement_row(quarterly, CAPEX_ROW_NAMES)
 
     if row is not None:
         values = pd.to_numeric(row, errors="coerce").dropna()
         if len(values) >= 8:
+            _record_period(periods, "CapEx", values.iloc[:4])
             current = abs(float(values.iloc[:4].sum()))
             prior = abs(float(values.iloc[4:8].sum()))
             return current, (current / prior) - 1 if prior > 0 else np.nan
@@ -70,6 +83,7 @@ def calc_capex_metrics(ticker_obj):
     if row is not None:
         values = pd.to_numeric(row, errors="coerce").dropna()
         if len(values) >= 2:
+            _record_period(periods, "CapEx", values.iloc[:1])
             current = abs(float(values.iloc[0]))
             prior = abs(float(values.iloc[1]))
             return current, (current / prior) - 1 if prior > 0 else np.nan
@@ -191,7 +205,7 @@ def _safe_info_number(info, *keys):
             return value
     return np.nan
 
-def _latest_statement_value(ticker_obj, statement_attrs, row_names, *, ttm=False):
+def _latest_statement_value(ticker_obj, statement_attrs, row_names, *, ttm=False, periods=None, field=None):
     for attr in statement_attrs:
         row = get_statement_row(_statement(ticker_obj, attr), row_names)
         if row is None:
@@ -203,9 +217,11 @@ def _latest_statement_value(ticker_obj, statement_attrs, row_names, *, ttm=False
 
         if ttm and attr.startswith("quarterly"):
             if len(values) >= 4:
+                _record_period(periods, field, values.iloc[:4])
                 return float(values.iloc[:4].sum())
 
             continue
+        _record_period(periods, field, values.iloc[:1])
         return float(values.iloc[0])
 
     return np.nan
@@ -340,7 +356,7 @@ def calc_financial_deterioration_fields(ticker_obj):
         ),
     }
 
-def calc_financial_condition_fields(ticker_obj, info, capex_value=np.nan):
+def calc_financial_condition_fields(ticker_obj, info, capex_value=np.nan, *, periods=None):
     info = info or {}
 
     operating_cash_flow = _safe_info_number(info, "operatingCashflow", "operating_cashflow")
@@ -354,7 +370,7 @@ def calc_financial_condition_fields(ticker_obj, info, capex_value=np.nan):
                 "Net Cash Provided By Operating Activities",
                 "Cash Flow From Continuing Operating Activities",
             ],
-            ttm=True,
+            ttm=True, periods=periods, field="Operating Cash Flow",
         )
 
     free_cash_flow = _safe_info_number(info, "freeCashflow", "free_cashflow")
@@ -363,10 +379,12 @@ def calc_financial_condition_fields(ticker_obj, info, capex_value=np.nan):
             ticker_obj,
             ["quarterly_cashflow", "cashflow"],
             ["Free Cash Flow", "FreeCashFlow"],
-            ttm=True,
+            ttm=True, periods=periods, field="Free Cash Flow",
         )
     if pd.isna(free_cash_flow) and pd.notna(operating_cash_flow) and pd.notna(capex_value):
         free_cash_flow = operating_cash_flow - abs(float(capex_value))
+        if periods is not None:
+            periods.setdefault("_derived", {})["Free Cash Flow"] = ["Operating Cash Flow", "CapEx"]
 
     net_income = _safe_info_number(info, "netIncomeToCommon", "netIncome")
     if pd.isna(net_income):
@@ -374,7 +392,7 @@ def calc_financial_condition_fields(ticker_obj, info, capex_value=np.nan):
             ticker_obj,
             ["quarterly_income_stmt", "income_stmt"],
             ["Net Income", "Net Income Common Stockholders"],
-            ttm=True,
+            ttm=True, periods=periods, field="Net Income",
         )
 
     ebitda = _safe_info_number(info, "ebitda")
@@ -383,7 +401,7 @@ def calc_financial_condition_fields(ticker_obj, info, capex_value=np.nan):
             ticker_obj,
             ["quarterly_income_stmt", "income_stmt"],
             ["EBITDA", "Normalized EBITDA"],
-            ttm=True,
+            ttm=True, periods=periods, field="EBITDA",
         )
 
     total_debt = _safe_info_number(info, "totalDebt")
@@ -397,6 +415,7 @@ def calc_financial_condition_fields(ticker_obj, info, capex_value=np.nan):
                 "Long Term Debt And Capital Lease Obligation",
                 "Long Term Debt",
             ],
+            periods=periods, field="Total Debt",
         )
 
     cash = _safe_info_number(info, "totalCash")
@@ -409,9 +428,12 @@ def calc_financial_condition_fields(ticker_obj, info, capex_value=np.nan):
                 "Cash Cash Equivalents And Short Term Investments",
                 "Cash Equivalents",
             ],
+            periods=periods, field="Cash",
         )
 
     net_debt = total_debt - cash if pd.notna(total_debt) and pd.notna(cash) else np.nan
+    if periods is not None and pd.notna(net_debt):
+        periods.setdefault("_derived", {})["Net Debt"] = ["Total Debt", "Cash"]
 
     return {
         "Operating Cash Flow": operating_cash_flow,
@@ -441,23 +463,29 @@ class _FundamentalView:
         return value
 
 
-def extract_fundamental_fields(ticker_obj, info):
+def extract_fundamental_fields(ticker_obj, info, *, periods=None):
     ticker_obj = _FundamentalView(ticker_obj)
-    capex, capex_growth = calc_capex_metrics(ticker_obj)
+    if periods is not None:
+        # Summary fields identify the latest reported quarter, not a document.
+        from loaders.market_currency import _quote_period_day
+        day = _quote_period_day(info)
+        for field in ("Revenue", "Operating Cash Flow", "Free Cash Flow", "Net Income", "EBITDA", "Total Debt", "Cash", "Net Debt"):
+            periods[field] = day.isoformat() if day else None
+    capex, capex_growth = calc_capex_metrics(ticker_obj, periods=periods)
     latest_revenue = _safe_info_number(info, "totalRevenue", "total_revenue")
     if pd.isna(latest_revenue):
         latest_revenue = _latest_statement_value(
             ticker_obj,
             ["quarterly_income_stmt", "income_stmt"],
             REVENUE_ROW_NAMES,
-            ttm=True,
+            ttm=True, periods=periods, field="Revenue",
         )
 
     operating_income = _latest_statement_value(
         ticker_obj,
         ["quarterly_income_stmt", "income_stmt"],
         OPERATING_INCOME_ROW_NAMES,
-        ttm=True,
+        ttm=True, periods=periods, field="Operating Income",
     )
     operating_margin = (
         operating_income / latest_revenue
@@ -490,5 +518,5 @@ def extract_fundamental_fields(ticker_obj, info):
         "Operating Income": operating_income,
         "Operating Margin": operating_margin,
         "Forward EBIT": forward_ebit,
-        **calc_financial_condition_fields(ticker_obj, info, capex_value=capex),
+        **calc_financial_condition_fields(ticker_obj, info, capex_value=capex, periods=periods),
     }
