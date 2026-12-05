@@ -182,10 +182,14 @@ def fetch_public_vip(start_year):
     def retrieve():
         key = require_provider_key('CENSUS_API_KEY')
         try:
-            response = requests.get(VIP_URL, params={**public_vip_params(start_year), 'key':key}, timeout=60)
+            response = requests.get(VIP_URL, params={**public_vip_params(start_year), 'key':key}, timeout=(10, 45))
             response.raise_for_status()
             payload = response.json()
-        except Exception as exc:
-            raise RuntimeError(f'Census VIP request failed ({type(exc).__name__})') from None
+        except requests.RequestException as exc:
+            status = getattr(getattr(exc, 'response', None), 'status_code', None)
+            detail = f'; HTTP {status}' if isinstance(status, int) else ''
+            raise RuntimeError(f'Census VIP request failed ({type(exc).__name__}{detail})') from None
+        except ValueError:
+            raise RuntimeError('Census VIP returned invalid JSON') from None
         return normalize_public_vip(payload, start_year=start_year)
     return acquire(('Census','VIP-public',int(start_year)), retrieve)[0]

@@ -307,7 +307,15 @@ def main() -> int:
 
         status["phases"]["deterministic_refresh"] = {"status": "running"}
         refresh_started = time.perf_counter()
-        bundle = refresh_research_state(run_id=run_id)
+        from automation.acquisition_metrics import measure_requests, source_diagnostics
+        from loaders.acquisition_scope import acquisition_scope
+        with measure_requests() as request_metrics, acquisition_scope() as shared_scope:
+            bundle = refresh_research_state(run_id=run_id)
+        acquisition_diagnostics = {
+            "http": request_metrics.summary(),
+            "shared_acquisition": shared_scope.summary(),
+            "source_details": source_diagnostics(bundle),
+        }
         refresh_elapsed = max(0.0, time.perf_counter() - refresh_started)
         warnings = refresh_warnings(bundle)
         if warnings:
@@ -317,6 +325,7 @@ def main() -> int:
             status["phases"]["deterministic_refresh"] = {
                 "status": "failed",
                 "errors": refresh_failures,
+                "acquisition": acquisition_diagnostics,
             }
             status["errors"].extend(refresh_failures)
             _finish(status, result="deterministic_refresh_failed")
@@ -326,6 +335,7 @@ def main() -> int:
             "elapsed_sec": round(refresh_elapsed, 3),
             "subphases": dict(bundle.timings),
             "refresh_graph": dict(bundle.refresh_graph_report or {}),
+            "acquisition": acquisition_diagnostics,
         }
         _log(f"deterministic refresh complete · {refresh_elapsed:.1f}s")
         status["current_context_snapshot_id"] = str(

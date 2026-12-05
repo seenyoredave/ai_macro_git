@@ -19,7 +19,6 @@ from loaders.official_series_refresh import refresh_templated_history
 from loaders import btos_api
 from loaders.acquisition_scope import acquire
 from config.deployment import automation_mode
-from automation.refresh_graph import force_full_refresh_requested
 from loaders.adoption_depth_loader import load_adoption_depth, persist_adoption_depth_source, BTOS_REQUEST_HEADERS
 from analytics.adoption_depth import build_adoption_depth_snapshot
 
@@ -349,6 +348,14 @@ def _merge_national_history(retained, candidate):
     return merged.sort_values('Date',kind='stable').reset_index(drop=True), revisions
 
 
+def _sector_diagnostics(sector):
+    return {
+        'sector_rows':len(sector),
+        'suppressed_current_sectors':sector.loc[sector['Current AI Use'].isna(),'Sector Code'].astype(str).tolist(),
+        'suppressed_expected_sectors':sector.loc[sector['Expected AI Use'].isna(),'Sector Code'].astype(str).tolist(),
+    }
+
+
 def _refresh_core_btos(local_national, local_sector, *, today=None):
     """Return validated core release candidates. Off-cycle calls are unnecessary.
 
@@ -357,7 +364,7 @@ def _refresh_core_btos(local_national, local_sector, *, today=None):
     workbook are parsed on the normal incremental path.
     """
     today = today or date.today()
-    if local_national.empty or local_sector.empty or (automation_mode() and force_full_refresh_requested()):
+    if local_national.empty or local_sector.empty:
         # Full historical bootstrap remains the direct published bulk download;
         # the API would require one data request per historical period.
         def workbook(url):
@@ -370,6 +377,7 @@ def _refresh_core_btos(local_national, local_sector, *, today=None):
     latest = pd.Timestamp(local_national['Date'].max()).normalize()
     if pd.Timestamp(local_sector['Observation Date'].max()).normalize() != latest:
         raise ValueError('BTOS retained national and sector dates disagree')
+    # Force refresh schedules the node, not a historical reconstruction.
     # 2025-12-31 was one day early. Allow a two-day holiday margin while
     # suppressing repeated probes of an already published biweekly release.
     if automation_mode() and today < latest.date() + timedelta(days=12):
@@ -595,7 +603,9 @@ def load_adoption_data(
     try:
         candidate_national, candidate_sector, acquisition = _refresh_core_btos(local_national,local_sector)
         if candidate_national is None:
-            reports['business'] = acquisition
+            reports['business'] = {**acquisition,
+                **_sector_diagnostics(local_sector),
+            }
         else:
             latest_national = candidate_national['Date'].max()
             sector_dates = pd.to_datetime(candidate_sector['Observation Date'], errors='raise').unique()
@@ -615,7 +625,7 @@ def load_adoption_data(
                 'errors':{'historical_revisions':f'{len(revisions)} historical revisions held; {revisions[:5]}'} if revisions else {},
                 'latest_publication_date':str(latest_national.date()),
                 'comparable_from':str(COMPARABLE_FROM.date()),
-                'national_rows':len(national),'sector_rows':len(sector),
+                'national_rows':len(national), **_sector_diagnostics(sector),
             }
     except Exception as exc:
         debug_print(f"BTOS adoption refresh failed -> {exc}")

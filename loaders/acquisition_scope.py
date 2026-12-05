@@ -18,11 +18,19 @@ class AcquisitionScope:
     def __init__(self):
         self.lock = Lock()
         self.results = {}
+        self.counts = {}
+
+    def summary(self):
+        with self.lock:
+            return deepcopy(self.counts)
 
     def fetch(self, key, fetcher):
         with self.lock:
             future = self.results.get(key)
             owner = future is None
+            provider = str(key[0]) if isinstance(key, tuple) and key else "other"
+            counts = self.counts.setdefault(provider, {"unique":0,"shared":0,"failed":0})
+            counts["unique" if owner else "shared"] += 1
             if owner:
                 future = self.results[key] = Future()
         if owner:
@@ -30,6 +38,8 @@ class AcquisitionScope:
                 future.set_result(fetcher())
             except BaseException as exc:
                 future.set_exception(exc)
+                with self.lock:
+                    counts["failed"] += 1
                 raise
         return deepcopy(future.result()), owner
 

@@ -27,7 +27,7 @@ class IncrementalTests(unittest.TestCase):
     def test_btos_off_cycle_no_requests(self):
         national=pd.DataFrame({'Date':[pd.Timestamp('2026-12-03')]})
         sector=pd.DataFrame({'Observation Date':[pd.Timestamp('2026-12-03')]})
-        with patch.object(a,'automation_mode',return_value=True),patch.object(a,'force_full_refresh_requested',return_value=False),patch.object(b,'fetch_json') as api,patch.object(a.requests,'get') as get:
+        with patch.object(a,'automation_mode',return_value=True),patch.object(b,'fetch_json') as api,patch.object(a.requests,'get') as get:
             n,s,report=a._refresh_core_btos(national,sector,today=TODAY)
         self.assertIsNone(n);self.assertIsNone(s);self.assertEqual(report['acquisition'],'no_release_due');api.assert_not_called();get.assert_not_called()
 
@@ -47,7 +47,7 @@ class IncrementalTests(unittest.TestCase):
         wb=Workbook();sheet=wb.active;sheet.title='Collection and Reference Dates';sheet.append(['Smpdt','Publication Date'])
         for cycle,day in dates.items():sheet.append([int(cycle),day.to_pydatetime()])
         raw=BytesIO();wb.save(raw)
-        with patch.object(a,'automation_mode',return_value=True),patch.object(a,'force_full_refresh_requested',return_value=False),patch.object(b,'fetch_json',side_effect=[periods,payload]) as api,patch.object(a.requests,'get',return_value=Mock(content=raw.getvalue())) as get:
+        with patch.object(a,'automation_mode',return_value=True),patch.object(b,'fetch_json',side_effect=[periods,payload]) as api,patch.object(a.requests,'get',return_value=Mock(content=raw.getvalue())) as get:
             n,s,report=a._refresh_core_btos(prior,prior_sector,today=TODAY)
         self.assertEqual(report['period_ids'],[114]);self.assertEqual(api.call_count,2);get.assert_called_once();self.assertEqual(get.call_args.args[0],a.BTOS_NATIONAL_URL)
         fields=['Current AI Use','Expected AI Use','Current AI Use SE','Expected AI Use SE']

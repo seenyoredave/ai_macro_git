@@ -10,7 +10,6 @@ import requests
 from openpyxl import load_workbook
 
 from config.deployment import repository_writes_enabled, automation_mode
-from automation.refresh_graph import force_full_refresh_requested
 from helpers.atomic_io import atomic_write_csv
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -271,7 +270,7 @@ def load_adoption_depth(*, force_refresh: bool = False, allow_live: bool = False
         )
     )
 
-    if force_refresh and allow_live and (retained.empty or not automation_mode() or force_full_refresh_requested()):
+    if force_refresh and allow_live and (retained.empty or not automation_mode()):
         try:
             response = requests.get(BTOS_AI_SUPPLEMENT_URL, timeout=60, headers=BTOS_REQUEST_HEADERS)
             response.raise_for_status()

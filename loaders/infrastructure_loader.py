@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import date
 from hashlib import sha256
 import json
+import time
 from pathlib import Path
 
 import numpy as np
@@ -227,6 +228,7 @@ def load_infrastructure_data(
     construction_refresh = bool(construction_requested and allow_construction_live); data_center_refresh = bool(data_center_requested and allow_data_center_live and repository_writes_enabled()); compute_refresh = bool(compute_requested and allow_compute_live)
     refresh_errors: dict[str, str] = {}; refreshed_datasets: list[str] = []
 
+    construction_started = time.perf_counter()
     construction = _load_local_construction_history(); construction_source = "Census Retained History"
     if construction_refresh:
         try:
@@ -238,6 +240,8 @@ def load_infrastructure_data(
         except Exception as exc:
             debug_print(f"Infrastructure construction refresh failed -> {exc}"); refresh_errors["construction"] = f"{type(exc).__name__}: {exc}"
 
+    construction_elapsed = time.perf_counter() - construction_started
+    data_center_started = time.perf_counter()
     map_source = "Universal Data Center Registry: IM3, FracTracker, Gigawatt Map, and curated primary evidence"
     map_refreshed = False
     fractracker_report = {"source_mode": "retained_registry", "error": ""}
@@ -301,12 +305,15 @@ def load_infrastructure_data(
     retained_gigawatt_count = int(gigawatt_mask.sum())
     gigawatt_verified_count = int((gigawatt_mask & source_classes.eq("Secondary project inventory")).sum())
 
+    data_center_elapsed = time.perf_counter() - data_center_started
+    compute_started = time.perf_counter()
     compute_manufacturing = load_compute_manufacturing_data(force_refresh=compute_requested, refresh_token=refresh_token if compute_refresh else 0, allow_live=allow_compute_live)
     compute_report = dict(compute_manufacturing.get("load_report", {}) or {})
     if compute_refresh:
         refreshed_datasets.extend(f"compute_{name}" for name in compute_report.get("refreshed_datasets", []))
         for name, message in (compute_report.get("errors", {}) or {}).items():
             refresh_errors[f"compute_{name}"] = str(message)
+    compute_elapsed = time.perf_counter() - compute_started
     data_center_inventory = load_data_center_inventory()
     identity_decisions = load_data_center_identity_decisions()
 
@@ -336,6 +343,7 @@ def load_infrastructure_data(
             "compute_requested": compute_requested, "compute_authorized": bool(allow_compute_live), "compute_executed": compute_refresh,
             "map_refreshed": map_refreshed, "compute_source_mode": compute_manufacturing.get("source_mode"), "refreshed_datasets": refreshed_datasets,
             "errors": refresh_errors, "fractracker": fractracker_report, "gigawatt": gigawatt_report,
+            "node_elapsed_sec": {"construction": construction_elapsed, "data_centers": data_center_elapsed, "compute": compute_elapsed},
             "registry_retained": bool(registry_payload.get("retained", False)),
             "registry_source_fingerprint": str(registry_payload.get("source_fingerprint") or ""),
         },

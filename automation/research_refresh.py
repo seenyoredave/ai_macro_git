@@ -330,14 +330,14 @@ def refresh_research_state(*, as_of=None, live: bool = True, run_id: str = "") -
         allow_compute_live=compute_live,
     )
     infra_elapsed = _elapsed(infra_started)
-    infra_divisor = max(1, int(construction_live) + int(compute_live) + int(data_centers_live))
+    infra_node_times = (infrastructure_data.get("refresh_report") or {}).get("node_elapsed_sec") or {}
     _record_node(
         plan,
         "construction",
         attempted_live=construction_live,
         report=_infrastructure_node_report(infrastructure_data, "construction"),
         semantic_output=(infrastructure_data or {}).get("construction_history"),
-        elapsed_sec=infra_elapsed / infra_divisor,
+        elapsed_sec=float(infra_node_times.get("construction", infra_elapsed)),
     )
     _record_node(
         plan,
@@ -345,7 +345,7 @@ def refresh_research_state(*, as_of=None, live: bool = True, run_id: str = "") -
         attempted_live=compute_live,
         report=_infrastructure_node_report(infrastructure_data, "compute"),
         semantic_output=(infrastructure_data or {}).get("compute_manufacturing"),
-        elapsed_sec=infra_elapsed / infra_divisor,
+        elapsed_sec=float(infra_node_times.get("compute", infra_elapsed)),
     )
     _record_node(
         plan,
@@ -358,7 +358,7 @@ def refresh_research_state(*, as_of=None, live: bool = True, run_id: str = "") -
             "observations": (infrastructure_data or {}).get("data_center_observations"),
             "summary": (infrastructure_data or {}).get("data_center_registry_summary"),
         },
-        elapsed_sec=infra_elapsed / infra_divisor,
+        elapsed_sec=float(infra_node_times.get("data_centers", infra_elapsed)),
     )
 
     if plan.node_changed("data_centers"):

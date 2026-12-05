@@ -142,6 +142,14 @@ def _can_retain_facts(record, fallback, fingerprint, today):
         return False
 
 
+def _safe_failure(exc):
+    status = getattr(getattr(exc, "response", None), "status_code", None)
+    detail = {"type": type(exc).__name__}
+    if isinstance(status, int):
+        detail["http_status"] = status
+    return detail
+
+
 def _fetch_live_edgar_subset(tickers_to_fetch, ticker_cik_map, archive_fallback_data, *, refresh_token=0):
     edgar_data = {}
     attempted = []
@@ -150,12 +158,16 @@ def _fetch_live_edgar_subset(tickers_to_fetch, ticker_cik_map, archive_fallback_
     rejected_quality = []
     verified_unchanged = []
     filing_check_failed = []
+    failures = {}
+    quality_rejections = {}
+    filing_failures = {}
     filing_aware = automation_mode() and repository_writes_enabled()
     state = _read_filing_state() if filing_aware else {}
     today = date.today()
     force_all = force_full_refresh_requested()
 
     for ticker_upper in sorted(tickers_to_fetch):
+        stage = "ticker_mapping"
         try:
             cik = ticker_cik_map.get(ticker_upper)
             if not cik:
@@ -166,15 +178,18 @@ def _fetch_live_edgar_subset(tickers_to_fetch, ticker_cik_map, archive_fallback_
             if filing_aware:
                 try:
                     fingerprint = _filing_fingerprint(fetch_submissions(cik), cik)
-                except Exception:
+                except Exception as exc:
                     filing_check_failed.append(ticker_upper)
+                    filing_failures[ticker_upper] = _safe_failure(exc)
                 if fingerprint and not force_all and _can_retain_facts(state.get(ticker_upper, {}), fallback, fingerprint, today):
                     edgar_data[ticker_upper] = fallback.copy()
                     edgar_data[ticker_upper]["EDGAR Source"] = "Archive Filing Verified"
                     verified_unchanged.append(ticker_upper)
                     continue
             attempted.append(ticker_upper)
+            stage = "companyfacts"
             company_facts = fetch_company_facts(cik, refresh_token=int(refresh_token))
+            stage = "metric_extraction"
             metrics = extract_company_metrics(company_facts)
             live_payload = {
                 "Revenue": metrics["Revenue"],
@@ -202,6 +217,11 @@ def _fetch_live_edgar_subset(tickers_to_fetch, ticker_cik_map, archive_fallback_
                 )
                 edgar_data[ticker_upper] = retained
                 rejected_quality.append(ticker_upper)
+                quality_rejections[ticker_upper] = {
+                    "live_score": _edgar_quality_score(live_payload),
+                    "retained_score": _edgar_quality_score(fallback),
+                    "live_status": str(live_payload.get("EDGAR Status") or "")[:160],
+                }
             else:
                 edgar_data[ticker_upper] = live_payload
                 succeeded.append(ticker_upper)
@@ -215,6 +235,7 @@ def _fetch_live_edgar_subset(tickers_to_fetch, ticker_cik_map, archive_fallback_
         except Exception as exc:
             debug_print(f"EDGAR failed: {ticker_upper} -> {exc}")
             failed.append(ticker_upper)
+            failures[ticker_upper] = {**_safe_failure(exc), "stage":stage}
             fallback = archive_fallback_data.get(ticker_upper)
 
             if fallback:
@@ -239,6 +260,9 @@ def _fetch_live_edgar_subset(tickers_to_fetch, ticker_cik_map, archive_fallback_
         "live_succeeded_tickers": succeeded,
         "live_failed_tickers": failed,
         "live_rejected_quality_tickers": rejected_quality,
+        "live_failure_details": failures,
+        "quality_rejection_details": quality_rejections,
+        "filing_failure_details": filing_failures,
     }
 
 
@@ -320,6 +344,7 @@ def load_edgar_with_report(tickers, force_refresh=False, allow_live=False, refre
         debug_print(f"EDGAR ticker-CIK map failed -> {exc}")
         report["source_mode"] = "archive_fallback_map_failed"
         report["live_failed_tickers"] = tickers_to_fetch
+        report["ticker_map_failure"] = _safe_failure(exc)
 
         for ticker_upper in tickers_to_fetch:
             edgar_data[ticker_upper] = archive_fallback_data.get(
