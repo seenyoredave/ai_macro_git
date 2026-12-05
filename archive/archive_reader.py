@@ -55,6 +55,7 @@ EDGAR_REQUIRED_COLUMNS = [
     "CapEx FY",
     "CIK",
     "EDGAR Status",
+    "EDGAR Taxonomy", "Revenue Period End", "CapEx Period End", "Revenue Concept", "CapEx Concept", "EDGAR Field Provenance",
 ]
 
 def today_iso() -> str:
@@ -122,7 +123,7 @@ def read_archive(
     if not path.exists() or path.stat().st_size == 0:
         return pd.DataFrame()
 
-    df = pd.read_csv(path)
+    df = pd.read_csv(path, low_memory=False)
 
     if df.empty:
         return df

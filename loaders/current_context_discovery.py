@@ -28,6 +28,8 @@ from urllib.request import Request, urlopen
 import xml.etree.ElementTree as ET
 
 import pandas as pd
+import sys
+from loaders.news_discovery_sources import feed_items, portal, PORTAL_QUERIES, YAHOO_FEEDS
 
 from config.current_context_policy import (
     DOMAIN_CONTEXT_POLICY,
@@ -74,7 +76,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_AUDIT_PATH = ROOT / "data" / "current_context_candidate_audit.csv"
 DEFAULT_MANIFEST_PATH = ROOT / "data" / "current_context_refresh_manifest.json"
 DEFAULT_RETROSPECTIVE_REGISTRY_PATH = ROOT / "audit" / "current_context_retrospective" / "retired_unproven_registry_rows_v730.csv"
-DISCOVERY_VERSION = "3.12"
+DISCOVERY_VERSION = "3.13"
 
 # Free second-layer sources are lead generators only.  The adapter harvests
 # outbound evidence links and discards the intermediary prose for selection.
@@ -372,12 +374,35 @@ def fetch_news_index(query: str, *, days: int) -> tuple[list[dict], str]:
 
 
 def _index_items(domain: str, *, days: int) -> tuple[list[dict], list[FetchStatus]]:
-    # Same URL for every caller: the existing per-refresh cache shares both
-    # successful and failed responses. No retries or per-event index queries.
     window = CURRENT_CONTEXT_HARD_WINDOW_DAYS
     found, error = fetch_news_index(INDEX_QUERY, days=window)
-    return found, [FetchStatus(domain, "gdelt_doc", INDEX_QUERY, window,
-                              "error" if error else "ok", len(found), error)]
+    items = list(found)
+    statuses = [FetchStatus(domain, "gdelt_doc", INDEX_QUERY, window,
+                            "error" if error else "ok", len(found), error)]
+    if domain == "global":
+        queries = list(GLOBAL_CONTEXT_QUERIES)
+    elif domain == "approved_sources":
+        queries = [q for _, q in APPROVED_SOURCE_SWEEP_QUERIES] + list(PORTAL_QUERIES)
+    else:
+        queries = list(domain_news_queries(domain))
+    api = sys.modules[__name__]
+    for query in dict.fromkeys(queries):
+        more, err = feed_items(api, query, provider="google_news", days=window)
+        items.extend(more)
+        statuses.append(FetchStatus(domain, "google_news", query, window, "error" if err else "ok", len(more), err))
+    # Bing is an independent supplemental index; one domain-specific search and
+    # the publisher/portal sweep avoid repeating all Google queries verbatim.
+    bing_queries = queries if domain == "approved_sources" else queries[:1]
+    for query in dict.fromkeys(bing_queries):
+        more, err = feed_items(api, query, provider="bing_news", days=window)
+        items.extend(more)
+        statuses.append(FetchStatus(domain, "bing_news", query, window, "error" if err else "ok", len(more), err))
+    if domain in {"global", "approved_sources", "market", "finance", "compute"}:
+        for label, url in YAHOO_FEEDS:
+            more, err = feed_items(api, label, provider="yahoo_finance", days=window, url=url)
+            items.extend(more)
+            statuses.append(FetchStatus(domain, "yahoo_finance", url, window, "error" if err else "ok", len(more), err))
+    return _dedupe_items(items), statuses
 
 
 def fetch_primary_feed(source_name: str, feed_url: str) -> tuple[list[dict], str]:
@@ -1003,7 +1028,8 @@ def _ground_domain_candidates(
     def grounder(item, *, domain):
         # Old retained Google wrapper links are leads, not live acquisition routes.
         # Resolve them only through already-discovered direct publisher evidence.
-        if original_grounder is ground_candidate and _host(str(item.get("source_url") or "")) == "news.google.com":
+        if (original_grounder is ground_candidate and _host(str(item.get("source_url") or "")) == "news.google.com"
+                and item.get("discovery_provider") != "google_news"):
             return None, GroundingResult(False, reason="legacy news link requires direct publisher evidence")
         return original_grounder(item, domain=domain)
     by_event = {str(row.get("event_id") or ""): row for row in audit_rows if row.get("event_id")}
@@ -1038,7 +1064,8 @@ def _ground_domain_candidates(
         attempted.add(event_id)
         row = by_event.get(event_id)
 
-        if bool(candidate.get("requires_approved_evidence")):
+        if (bool(candidate.get("requires_approved_evidence"))
+                and not (portal(candidate.get("source_url")) or portal(candidate.get("publisher_url")))):
             # Unknown/manual/discovery-only publishers may nominate an event, but
             # their prose is never evidence. Resolve the event through an approved
             # source in the existing discovery pool or a bounded event search.
@@ -1665,7 +1692,10 @@ def _routine_grounding_candidates(candidates: list[dict], audit_rows: list[dict]
     by_event = {str(row.get("event_id") or ""): row for row in audit_rows if str(row.get("event_id") or "")}
     approved: list[dict] = []
     for candidate in candidates:
-        if not bool(candidate.get("requires_approved_evidence")):
+        # Portal copies are leads until the fetched article proves its original
+        # publisher. They can enter grounding, but never directly publication.
+        if (not bool(candidate.get("requires_approved_evidence"))
+                or portal(candidate.get("source_url")) or portal(candidate.get("publisher_url"))):
             approved.append(candidate)
             continue
         row = by_event.get(str(candidate.get("event_id") or ""))
@@ -2745,6 +2775,10 @@ def _refresh_current_context(*, as_of, audit_path, manifest_path, registry_path,
                 and str(row.get("grounding_status") or "") == "grounded"
             ),
             "unique_grounded_after_dedup": int(sum(len(items) for items in assigned.values())),
+            "qualified_developments_by_discovery_provider": dict(sorted(Counter(
+                str(event.get("discovery_provider") or "unknown")
+                for events in fresh_assigned.values() for event in events
+            ).items())),
             "reader_qualified_after_dedup": int(fresh_reader_qualified_count),
             "rejection_reasons": [
                 {"reason": reason, "count": count}

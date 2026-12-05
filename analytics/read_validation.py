@@ -13,10 +13,11 @@ from typing import Any, Iterable
 
 from analytics.read_briefing import briefing_event_ids, briefing_fact_ids
 from analytics.editorial_quality import diagnose_passage
+from analytics.editorial_numeric_claims import percentage_number_support
 from analytics.read_evidence import evidence_fact_index
 from analytics.read_models import GeneratedEditorialSynthesis, SupportedPassage
 
-EDITORIAL_VALIDATOR_VERSION = "5.1.0"
+EDITORIAL_VALIDATOR_VERSION = "5.2.0"
 
 _NUMBER_RE = re.compile(
     r"(?<![A-Za-z0-9])"
@@ -172,11 +173,20 @@ def _validate_passage(
         if event:
             allowed_numbers.update(_allowed_numbers_from_event(event))
 
-    unsupported = [
-        rendered
-        for rendered, normalized in _numeric_tokens(passage.text).items()
-        if not _number_supported(passage.text, rendered, normalized, allowed_numbers)
-    ]
+    scoped_support = percentage_number_support(
+        passage.text, fact_index, [f for f in fact_ids if f in supplied_fact_ids]
+    )
+    unsupported = []
+    for match in _NUMBER_RE.finditer(passage.text):
+        rendered = match.group(0).strip().lstrip("+")
+        normalized = _normalized_number(rendered)
+        if normalized is None:
+            continue
+        supported = scoped_support.get(match.span())
+        if supported is None:
+            supported = _number_supported(passage.text, rendered, normalized, allowed_numbers)
+        if not supported and rendered not in unsupported:
+            unsupported.append(rendered)
     if unsupported:
         hard.append(_failure(
             label,

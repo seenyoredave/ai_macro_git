@@ -18,6 +18,7 @@ ANNUAL_FORMS = {
     "20-F/A",
     "40-F",
     "40-F/A",
+    "6-K", "6-K/A", "8-K", "8-K/A",
 }
 
 
@@ -166,6 +167,8 @@ def _annual_fact_rows(taxonomy_facts, concepts, *, unit="USD", prefer_concept=Fa
                 continue
 
             filed = pd.to_datetime(fact.get("filed"), errors="coerce")
+            if pd.notna(filed) and (filed.date() > market_date() or filed.date() < end_date):
+                continue
             fp = str(fact.get("fp", "")).upper().strip()
 
             rows.append({
@@ -502,79 +505,56 @@ def ats_cad_fx_start(company_facts):
 
 
 def _translate_cad_series(rows, rates):
-    """Translate annual flows using the mean daily USD-per-CAD rate.
-
-    DEXCAUS is CAD per USD; invert each daily observation before averaging.
-    Reject incomplete fiscal-year FX windows instead of extrapolating a rate.
-    """
+    """Compatibility helper: use the filing date (or labelled period proxy)."""
     if rows is None or rows.empty:
         return pd.DataFrame()
-    if not isinstance(rates, pd.DataFrame) or not {"Date", "Value"}.issubset(rates):
-        raise ValueError("CAD exchange-rate observations unavailable")
-    fx = rates[["Date", "Value"]].copy()
-    fx["Date"] = pd.to_datetime(fx["Date"], errors="coerce").dt.normalize()
-    fx["Value"] = pd.to_numeric(fx["Value"], errors="coerce")
-    fx = fx.dropna().sort_values("Date")
-    if fx["Date"].duplicated().any() or not np.isfinite(fx["Value"]).all() or (fx["Value"] <= 0).any():
-        raise ValueError("Invalid CAD exchange-rate observations")
     translated = []
     for _, row in rows.iterrows():
-        start, end = pd.Timestamp(row["StartDate"]), pd.Timestamp(row["EndDate"])
-        window = fx.loc[fx["Date"].between(start, end)]
-        expected = len(pd.bdate_range(start, end))
-        if (window.empty or len(window) < expected * .9
-                or window["Date"].min() > start + pd.Timedelta(days=7)
-                or window["Date"].max() < end - pd.Timedelta(days=7)):
+        observation = _normalize_sec_amount("Revenue", float(row["Value"]), "CAD",
+                                            row["EndDate"], pd.to_datetime(row.get("Filed"), errors="coerce"),
+                                            market_date(), rates)
+        if observation["value"] is None:
             continue
         converted = row.copy()
-        converted["Value"] = float(row["Value"]) * float((1 / window["Value"]).mean())
+        converted["NativeValue"] = row["Value"]
+        converted["Value"] = observation["value"]
         converted["Unit"] = "USD"
+        converted["FXProvenance"] = observation["provenance"]
         translated.append(converted)
-    return pd.DataFrame(translated, columns=rows.columns).reset_index(drop=True)
+    return pd.DataFrame(translated).reset_index(drop=True) if translated else pd.DataFrame(columns=rows.columns)
+
+
+def _normalize_sec_amount(metric, value, unit, period, filed, as_of, cad_rates=None):
+    from loaders.market_currency import normalize_financial_amounts, _fx_rows, _select_fx
+    from loaders.edgar_observations import day, number
+    import json
+    filed = day(filed)
+    if unit == "CAD" and cad_rates is not None:
+        # Explicit fixture/supplied observations are already raw DEXCAUS.
+        rows = _fx_rows(cad_rates, "FRED DEXCAUS supplied")
+        rows["value"] = 1. / rows["value"]
+        rows = rows.sort_values("date")
+        target = filed or period
+        selected = _select_fx(rows, target, as_of)
+        entry = {"native_amount": value, "native_currency": unit,
+                 "target_date": target.isoformat(), "date_basis": "SEC_filing_publication_date" if filed else "fiscal_period_end_proxy"}
+        if selected is None:
+            return {"value": None, "provenance": {**entry, "status": "unavailable"}}
+        entry.update(selected)
+        entry["status"] = "exact" if filed and selected["fx_match"] == "same_day" else "approximation"
+        return {"value": value * selected["rate"], "provenance": entry}
+    output = normalize_financial_amounts({metric: value}, {"currency": "USD", "financialCurrency": unit},
+                                         as_of, periods={metric: period},
+                                         publication_dates={metric: filed} if filed else {})
+    entry = json.loads(output.get("Financial FX Provenance") or "{}").get(metric, {})
+    if filed and entry.get("date_basis") == "document_publication_date":
+        entry["date_basis"] = "SEC_filing_publication_date"
+    return {"value": number(output.get(metric)), "provenance": entry}
 
 
 def extract_company_metrics(company_facts, *, cad_rates=None):
-    candidates = [
-        _extract_taxonomy_metrics(
-            company_facts,
-            "us-gaap",
-            US_GAAP_REVENUE_CONCEPTS,
-            US_GAAP_CAPEX_CONCEPTS,
-        ),
-        _extract_taxonomy_metrics(
-            company_facts,
-            "ifrs-full",
-            IFRS_REVENUE_CONCEPTS,
-            IFRS_CAPEX_CONCEPTS,
-        ),
-    ]
-
-    selected = max(candidates, key=_taxonomy_result_rank)
-    if cad_rates is not None and ats_cad_fx_start(company_facts):
-        for taxonomy, revenue_concepts, capex_concepts in (
-            ("us-gaap", US_GAAP_REVENUE_CONCEPTS, US_GAAP_CAPEX_CONCEPTS),
-            ("ifrs-full", IFRS_REVENUE_CONCEPTS, IFRS_CAPEX_CONCEPTS),
-        ):
-            raw = _annual_fact_rows(get_taxonomy_facts(company_facts, taxonomy), revenue_concepts,
-                                    unit="CAD", prefer_concept=True)
-            if raw.empty:
-                continue
-            candidate = _extract_taxonomy_metrics(company_facts, taxonomy, revenue_concepts,
-                                                  capex_concepts, unit="CAD", cad_rates=cad_rates)
-            if _taxonomy_result_rank(candidate) > _taxonomy_result_rank(selected):
-                selected = candidate
-                selected["Status"] += "; CAD flows translated using fiscal-period mean daily USD/CAD (FRED DEXCAUS)"
-
-    return {
-        "Revenue": selected["Revenue"],
-        "Revenue Growth": selected["Revenue Growth"],
-        "CapEx": selected["CapEx"],
-        "CapEx Growth": selected["CapEx Growth"],
-        "Revenue FY": selected["Revenue FY"],
-        "CapEx FY": selected["CapEx FY"],
-        "EDGAR Status": selected["Status"],
-        "EDGAR Taxonomy": selected["Taxonomy"],
-        "Revenue Period End": selected["Revenue Period End"],
-        "CapEx Period End": selected["CapEx Period End"],
-        "CapEx Concept": selected["CapEx Concept"],
-    }
+    import sys
+    from loaders.edgar_observations import extract_observations
+    from loaders.market_currency import FX_SERIES
+    return extract_observations(company_facts, api=sys.modules[__name__], normalize=_normalize_sec_amount,
+                                fx_currencies=FX_SERIES, cad_rates=cad_rates)

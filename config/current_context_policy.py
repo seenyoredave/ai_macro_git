@@ -2549,6 +2549,9 @@ def assess_source(source_name: str, source_url: str = "", article_url: str = "")
                 "primary institutional source",
             )
 
+    if name == "yahoo finance" and "finance.yahoo.com" in hosts:
+        return SourceAssessment("preferred", 84.0, True, "secondary", "Yahoo Finance attributed reporting")
+
     if name in PREFERRED_NEWS_SOURCES:
         return SourceAssessment("preferred", PREFERRED_NEWS_SOURCES[name], True, "secondary", "preferred general news source")
     if name in SPECIALIST_NEWS_SOURCES:

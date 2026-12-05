@@ -43,7 +43,8 @@ from loaders.acquisition_scope import acquire
 from loaders.current_context_composer import compose_development, strict_domain_fit
 
 
-GROUNDING_VERSION = "4.6"
+GROUNDING_VERSION = "4.7"
+from loaders.news_discovery_sources import portal, syndicated_identity
 SOURCE_TIMEOUT = (4, 9)
 SOURCE_MAX_BYTES = 2_500_000
 # Publisher HTML is fetched as a normal browser navigation. The RSS/discovery
@@ -199,6 +200,8 @@ class SourceDocument:
     error: str = ""
     published_date: str = ""
     modified_date: str = ""
+    syndicated_source: str = ""
+    syndicated_publisher_url: str = ""
 
     @property
     def text_chars(self) -> int:
@@ -848,16 +851,24 @@ def fetch_source_document(
     # Re-assess the page that was actually fetched.  Discovery metadata can
     # nominate a publisher, but a trusted source name must not bless a redirect
     # onto an unrelated host.
+    identity = syndicated_identity(html, resolved) if portal(resolved) else None
+    if portal(resolved) and identity is None:
+        return SourceDocument(requested, resolved, "", "", "", "", "portal copy has no verified original publisher attribution")
     assessment = assess_source_for_qualification(
-        "", "", resolved, provider=discovery_provider, tier_key=qualification_tier
+        identity[0] if identity else "", identity[1] if identity else "", resolved,
+        provider=discovery_provider, tier_key=qualification_tier
     )
     if not assessment.auto_eligible:
         return SourceDocument(requested, resolved, "", "", "", "", f"resolved page is not eligible evidence: {assessment.reason}")
 
     doc = _extract_article(html, resolved)
+    if identity and not doc.published_date:
+        return SourceDocument(requested, resolved, doc.title, doc.description, doc.body_text,
+                              doc.extraction_method, "syndicated article lacks verified publication date")
     doc = SourceDocument(
         requested, doc.resolved_url, doc.title, doc.description, doc.body_text,
         doc.extraction_method, doc.error, doc.published_date, doc.modified_date,
+        *(identity or ("", "")),
     )
     minimum_chars = max(80, int(current_context_qualification_tier(qualification_tier).minimum_source_text_chars))
     if doc.text_chars < minimum_chars or len(_split_sentences(doc.body_text)) < MIN_SOURCE_SENTENCES:
@@ -2434,6 +2445,10 @@ def ground_candidate(
         discovery_provider=str(candidate.get("discovery_provider") or ""),
     )
     if doc.error:
+        # A portal's metadata cannot by itself establish the original publisher.
+        if portal(article_url) or portal(publisher_url) or portal(doc.resolved_url):
+            return None, GroundingResult(False, resolved_url=doc.resolved_url,
+                                         reason="syndicated source could not be verified", error=doc.error)
         # Transport/decode/paywall failures should not make the feed blind to
         # Reuters/Axios/etc.  Preserve only a clean publisher-edited headline;
         # never manufacture details from RSS metadata.
@@ -2456,6 +2471,21 @@ def ground_candidate(
             error=doc.error,
         )
 
+    if portal(doc.resolved_url):
+        if not doc.syndicated_source or not doc.syndicated_publisher_url or not doc.published_date:
+            return None, GroundingResult(False, resolved_url=doc.resolved_url,
+                                         reason="syndicated source identity/date unavailable")
+        assessment = assess_source_for_qualification(doc.syndicated_source, doc.syndicated_publisher_url, doc.resolved_url,
+                                                     provider=str(candidate.get("discovery_provider") or ""),
+                                                     tier_key=str(candidate.get("qualification_tier") or "A"))
+        if not assessment.auto_eligible:
+            return None, GroundingResult(False, reason="syndicated original publisher not eligible")
+        candidate = {**candidate, "source_name": doc.syndicated_source, "source_label": doc.syndicated_source,
+                     "publisher_url": doc.syndicated_publisher_url, "source_tier": assessment.tier,
+                     "evidence_role": assessment.evidence_role, "source_type": "news", "verification_status": "reported",
+                     "status": "Reported", "requires_approved_evidence": False, "discovery_date_unverified": True,
+                     "evidence_resolution_mode": "verified_syndicated_copy"}
+        source_name, publisher_url = doc.syndicated_source, doc.syndicated_publisher_url
     # Google News can resurface/reindex old pages with a fresh feed timestamp.
     # If the publisher exposes its own publication/update date, that date—not
     # the RSS crawl date—must be inside the domain lookback window.

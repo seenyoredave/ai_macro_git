@@ -14,6 +14,7 @@ from config.deployment import automation_mode, repository_writes_enabled
 from automation.refresh_graph import force_full_refresh_requested
 from helpers.atomic_io import atomic_write_json
 from loaders.edgar_client import fetch_submissions, resolve_issuer_cik
+from loaders.edgar_observations import reconcile_edgar_payload, METADATA
 
 import numpy as np
 import pandas as pd
@@ -161,6 +162,7 @@ def _fetch_live_edgar_subset(tickers_to_fetch, ticker_cik_map, archive_fallback_
     filing_check_failed = []
     failures = {}
     quality_rejections = {}
+    reconciled_fields = {}
     filing_failures = {}
     filing_aware = automation_mode() and repository_writes_enabled()
     state = _read_filing_state() if filing_aware else {}
@@ -192,18 +194,6 @@ def _fetch_live_edgar_subset(tickers_to_fetch, ticker_cik_map, archive_fallback_
             company_facts = fetch_company_facts(cik, refresh_token=int(refresh_token))
             stage = "metric_extraction"
             metrics = extract_company_metrics(company_facts)
-            # ATS's annual filings are denominated in CAD. Fetch one shared
-            # FRED series only if USD annual revenue is unavailable or stale.
-            fx_start = ats_cad_fx_start(company_facts)
-            if fx_start and (pd.isna(metrics["Revenue"]) or str(metrics["EDGAR Status"]).startswith("Stale")):
-                from loaders.official_series_refresh import fetch_fred_series_batch
-                stage = "cad_fx_acquisition"
-                fx = fetch_fred_series_batch(["DEXCAUS"], start_date=fx_start)
-                rates = fx.get("DEXCAUS")
-                if rates is None or rates.empty:
-                    raise ValueError("CAD exchange-rate observations unavailable")
-                stage = "cad_metric_extraction"
-                metrics = extract_company_metrics(company_facts, cad_rates=rates)
             live_payload = {
                 "Revenue": metrics["Revenue"],
                 "Revenue Growth": metrics["Revenue Growth"],
@@ -219,30 +209,30 @@ def _fetch_live_edgar_subset(tickers_to_fetch, ticker_cik_map, archive_fallback_
                 "Revenue Period End": metrics.get("Revenue Period End"),
                 "CapEx Period End": metrics.get("CapEx Period End"),
                 "CapEx Concept": metrics.get("CapEx Concept"),
+                "Revenue Concept": metrics.get("Revenue Concept"),
+                "EDGAR Field Provenance": metrics.get("EDGAR Field Provenance"),
             }
 
             fallback = archive_fallback_data.get(ticker_upper)
-            if fallback and _edgar_quality_score(live_payload) < _edgar_quality_score(fallback):
-                retained = fallback.copy()
-                retained["EDGAR Source"] = "Archive Fallback"
-                retained["EDGAR Status"] = (
-                    f"Live lower quality; retained archive: {live_payload.get('EDGAR Status', '')}"
-                )
-                edgar_data[ticker_upper] = retained
-                rejected_quality.append(ticker_upper)
-                quality_rejections[ticker_upper] = {
-                    "live_score": _edgar_quality_score(live_payload),
-                    "retained_score": _edgar_quality_score(fallback),
-                    "live_status": str(live_payload.get("EDGAR Status") or "")[:160],
-                }
-            else:
-                edgar_data[ticker_upper] = live_payload
+            reconciled, actions, live_amounts = reconcile_edgar_payload(live_payload, fallback)
+            edgar_data[ticker_upper] = reconciled
+            if actions:
+                reconciled_fields[ticker_upper] = actions
+            if live_amounts:
                 succeeded.append(ticker_upper)
-                if filing_aware and fingerprint and _is_usable_edgar_row(live_payload):
+                if filing_aware and fingerprint and _is_usable_edgar_row(reconciled):
                     state[ticker_upper] = {"filing_fingerprint": fingerprint,
-                                          "facts_signature": _facts_signature(live_payload),
+                                          "facts_signature": _facts_signature(reconciled),
                                           "facts_date": today.isoformat()}
                 elif filing_aware:
+                    state.pop(ticker_upper, None)
+            else:
+                # A true lack of new financial observations is distinguishable
+                # from an incomplete but useful live record. No quality-score veto.
+                failed.append(ticker_upper)
+                failures[ticker_upper] = {"type": "NoNewNormalizedFinancialAmounts", "stage": stage,
+                                           "live_status": str(live_payload.get("EDGAR Status") or "")[:160]}
+                if filing_aware:
                     state.pop(ticker_upper, None)
 
         except Exception as exc:
@@ -253,7 +243,7 @@ def _fetch_live_edgar_subset(tickers_to_fetch, ticker_cik_map, archive_fallback_
 
             if fallback:
                 fallback = fallback.copy()
-                fallback["EDGAR Status"] = f"Live Failed; Archive Fallback: {exc}"
+                # Preserve the retained financial status; live failure is recorded separately.
                 fallback["EDGAR Source"] = "Archive Fallback"
                 edgar_data[ticker_upper] = fallback
             else:
@@ -275,6 +265,7 @@ def _fetch_live_edgar_subset(tickers_to_fetch, ticker_cik_map, archive_fallback_
         "live_rejected_quality_tickers": rejected_quality,
         "live_failure_details": failures,
         "quality_rejection_details": quality_rejections,
+        "field_reconciliation_details": reconciled_fields,
         "filing_failure_details": filing_failures,
     }
 
@@ -307,7 +298,8 @@ def load_edgar_with_report(tickers, force_refresh=False, allow_live=False, refre
         # Use the newest retained row for every ticker. Freshness is reported
         # separately; it is never a reason to contact EDGAR during startup.
         retained_data = dict(archive_fallback_data)
-        retained_data.update(recent_data)
+        for ticker, recent in recent_data.items():
+            retained_data[ticker], _, _ = reconcile_edgar_payload(recent, retained_data.get(ticker))
         edgar_data = {}
         missing_retained = []
         for ticker_upper in sorted(expected):
@@ -413,6 +405,7 @@ def build_edgar_archive_snapshot(sector_data, raw_edgar_data):
     columns = [
         "Sector", "Ticker", "Revenue", "Revenue Growth", "CapEx",
         "CapEx Growth", "Revenue FY", "CapEx FY", "CIK", "EDGAR Status",
+        *METADATA,
     ]
     if not raw_edgar_data:
         return pd.DataFrame(columns=columns)
@@ -437,6 +430,7 @@ def build_edgar_archive_snapshot(sector_data, raw_edgar_data):
                 "CapEx FY": payload.get("CapEx FY", np.nan),
                 "CIK": payload.get("CIK", np.nan),
                 "EDGAR Status": payload.get("EDGAR Status", np.nan),
+                **{field: payload.get(field, np.nan) for field in METADATA},
             })
 
     return pd.DataFrame(rows, columns=columns)

@@ -15,6 +15,7 @@ from analytics.read_evidence import (
     EvidencePacket,
     build_evidence_packets,
     evidence_snapshot_id,
+    evidence_fact_index,
 )
 from analytics.read_generation import (
     generate_editorial_synthesis,
@@ -29,12 +30,13 @@ from analytics.read_store import (
     persist_read_attempt,
 )
 from analytics.read_validation import EDITORIAL_VALIDATOR_VERSION, validate_editorial_synthesis
+from analytics.editorial_numeric_claims import repair_failed_passages
 from config.openai_config import OpenAIConfig
 
-READ_SERVICE_VERSION = "6.1.0"
+READ_SERVICE_VERSION = "6.2.0"
 READ_SERVICE_COMPATIBLE_VERSIONS = {
     READ_SERVICE_VERSION,
-    "6.0.0", "5.1.0", "5.0.0", "4.5.0", "4.4.0", "4.3.0", "4.2.0", "4.1.0", "3.2.0", "3.0.0",
+    "6.1.0", "6.0.0", "5.1.0", "5.0.0", "4.5.0", "4.4.0", "4.3.0", "4.2.0", "4.1.0", "3.2.0", "3.0.0",
 }
 COMMENTARY_PUBLICATION_LEASE_HOURS = 24
 MAX_MACRO_REFERENCES = 6
@@ -635,7 +637,7 @@ def generate_validated_read_artifact(
     materiality: dict[str, Any] | None = None,
     force_preview: bool = False,
 ) -> dict[str, Any]:
-    """Generate one publication candidate; reject bad output without retrying or replacing the prior Read."""
+    """Generate one candidate; permit one local exact-value repair and fully revalidate before publication."""
     packets = build_evidence_packets(context)
     packet_dicts = _packet_dicts(packets)
     snapshot = evidence_snapshot_id(packets)
@@ -740,7 +742,27 @@ def generate_validated_read_artifact(
     )
     attempt["validation"] = validation
     if not validation.get("passed"):
-        return _generation_failure(attempt, status="rejected_hard_validation", persist=persist)
+        repaired, repair_log = repair_failed_passages(
+            synthesis, evidence_fact_index(packet_dicts), validation
+        )
+        if repaired is not None:
+            repaired_validation = validate_editorial_synthesis(
+                repaired, packet_dicts, briefing=briefing,
+                candidate_domains=candidates, bootstrap=bootstrap,
+            )
+            attempt["local_repair"] = {
+                "initial_validation": validation,
+                "passages": repair_log,
+                "repaired_output": repaired.model_dump(mode="json"),
+                "validation": repaired_validation,
+                "paid_calls": 0,
+            }
+            if repaired_validation.get("passed"):
+                synthesis = repaired
+                validation = repaired_validation
+                attempt["validation"] = validation
+        if not validation.get("passed"):
+            return _generation_failure(attempt, status="rejected_hard_validation", persist=persist)
 
     generated_at = datetime.now(timezone.utc).isoformat()
     try:

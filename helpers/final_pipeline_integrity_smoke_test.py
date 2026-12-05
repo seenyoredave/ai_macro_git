@@ -187,7 +187,6 @@ class FinalIntegrityTests(unittest.TestCase):
         def transport(url):
             if url.startswith(discovery.GDELT_ENDPOINT):
                 return payload,''
-            self.assertNotIn('news.google.com',url)
             return empty_rss,''
         token=discovery._RUN_FEEDS.set(discovery._RunFeedCache())
         try:
@@ -200,6 +199,9 @@ class FinalIntegrityTests(unittest.TestCase):
                 self.assertEqual(len(calls),len(set(calls)))
                 index=[url for url in calls if url.startswith(discovery.GDELT_ENDPOINT)]
                 self.assertEqual(len(index),1)
+                self.assertTrue(any('news.google.com' in url for url in calls))
+                self.assertTrue(any('bing.com/news/search' in url for url in calls))
+                self.assertTrue(any('finance.yahoo.com' in url for url in calls))
                 self.assertEqual(parse_qs(urlparse(index[0]).query)['mode'],['artlist'])
         finally:
             discovery._RUN_FEEDS.reset(token)

@@ -11,6 +11,7 @@ from archive.archive_reader import (
     parse_archive_dates,
 )
 from config.market_clock import market_date
+from loaders.edgar_observations import reconcile_edgar_payload, METADATA
 
 EDGAR_FRESHNESS_DAYS = 7
 
@@ -46,6 +47,7 @@ EDGAR_RESTORE_FIELDS = [
     "CapEx FY",
     "CIK",
     "EDGAR Status",
+    *METADATA,
 ]
 
 
@@ -152,7 +154,8 @@ def _is_usable_edgar_row(payload) -> bool:
         )
 
     if status.startswith("PARTIAL"):
-        return _is_present(payload.get("Revenue")) and _valid_fiscal_year(payload.get("Revenue FY"))
+        return any(_is_present(payload.get(metric)) and _valid_fiscal_year(payload.get(metric + " FY"))
+                   for metric in ("Revenue", "CapEx"))
 
     return True
 
@@ -197,9 +200,29 @@ def _latest_edgar_rows(tickers, *, max_age_days=None):
             return pd.DataFrame(columns=df.columns)
 
     filtered = filtered.sort_values(["_parsed_date"], kind="stable")
-    latest = filtered.groupby("Ticker", dropna=False, sort=False).tail(1)
-
-    return latest.drop(columns=["_parsed_date"], errors="ignore").copy()
+    # Recover independently available SEC observations from older rows when
+    # the latest snapshot is incomplete. Do not alter archive files or dates.
+    rows = []
+    for ticker, group in filtered.groupby("Ticker", dropna=False, sort=False):
+        latest = group.iloc[-1].to_dict()
+        current = edgar_archive_rows_to_dict(pd.DataFrame([latest]), source_label="Archive").get(str(ticker).upper().strip(), {})
+        if not current:
+            rows.append(latest)
+            continue
+        needs = any(not _is_present(current.get(k)) for k in EDGAR_CORE_FIELDS)
+        if needs and len(group) > 1:
+            eligible = group.iloc[:-1]
+            eligible = eligible.loc[eligible["EDGAR Status"].fillna("").astype(str).str.upper().str.startswith(("OK", "PARTIAL"))]
+            for _, older in eligible.iloc[::-1].iterrows():
+                prior = edgar_archive_rows_to_dict(pd.DataFrame([older]), source_label="Archive").get(str(ticker).upper().strip(), {})
+                if not prior:
+                    continue
+                current, actions, _ = reconcile_edgar_payload(current, prior)
+                if all(_is_present(current.get(k)) for k in EDGAR_CORE_FIELDS):
+                    break
+        latest.update({k: current.get(k, latest.get(k)) for k in EDGAR_RESTORE_FIELDS})
+        rows.append(latest)
+    return pd.DataFrame(rows).drop(columns=["_parsed_date"], errors="ignore").copy()
 
 
 def _usable_tickers_from_rows(rows):
