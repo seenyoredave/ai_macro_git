@@ -917,7 +917,7 @@ def _ground_domain_candidates(
     budget = max(target, int(max_attempts))
     event_search_budget = 8 if domain in {"market", "finance"} else 4
     alternate_fetch_budget = 14 if domain in {"market", "finance"} else 8
-    event_search_cache: dict[str, tuple[list[dict], str]] = {}
+    event_search_cache: dict[tuple[str, int], tuple[list[dict], str]] = {}
     tried_evidence_urls: set[str] = set()
 
     # Do not let one inaccessible publisher consume the entire grounding budget.
@@ -1008,85 +1008,87 @@ def _ground_domain_candidates(
                 candidate, discovery_items, domain=domain, current=current
             )
 
-            if result_candidate is None and event_search_budget > 0:
-                queries = _event_resolution_queries(candidate, domain=domain)
-                allowed_queries = min(len(queries), event_search_budget)
-                searched: list[dict] = []
-                for query in queries[:allowed_queries]:
-                    event_search_budget -= 1
-                    if query not in event_search_cache:
-                        found, error = event_searcher(query, days=max(int(candidate.get("lookback_days", 7) or 7), 1))
-                        event_search_cache[query] = (found, error)
+            def try_alternatives(alternatives):
+                nonlocal alternate_fetch_budget, evidence_attempts, result_candidate, result
+                deduped_alternatives: list[dict] = []
+                local_seen: set[str] = set()
+                for alternate in sorted(
+                    alternatives,
+                    key=lambda item: float(item.get("evidence_resolution_similarity", 0)),
+                    reverse=True,
+                ):
+                    alt_url = str(alternate.get("source_url") or "").strip().casefold()
+                    if not alt_url or alt_url in local_seen or alt_url in tried_evidence_urls:
+                        continue
+                    local_seen.add(alt_url)
+                    deduped_alternatives.append(alternate)
+
+                for alternate in ([] if result_candidate is not None else deduped_alternatives[:4]):
+                    if alternate_fetch_budget <= 0:
+                        break
+                    alternate_fetch_budget -= 1
+                    evidence_attempts += 1
+                    tried_evidence_urls.add(str(alternate.get("source_url") or "").strip().casefold())
+                    alt_candidate, alt_result = grounder(alternate, domain=domain)
+                    if alt_candidate is None:
+                        alternate_errors.append(
+                            f"{alternate.get('source_name', 'alternate source')}: "
+                            f"{alt_result.reason or alt_result.error or 'grounding rejected'}"
+                        )
+                        continue
+
+                    # Preserve the event's discovery/ranking identity while replacing
+                    # the evidentiary endpoint with the source that actually grounded it.
+                    for key in (
+                        "event_id", "domain", "owner_domain", "priority", "owner_score",
+                        "rank_score", "event_type", "lookback_days", "discovery_provider",
+                        "discovery_query", "discovered_via", "discovery_source_url",
+                        "qualification_tier", "qualification_tier_label",
+                        "effective_minimum_materiality", "topic_anchor_required",
+                        "minimum_source_text_chars",
+                    ):
+                        if key in candidate:
+                            alt_candidate[key] = candidate[key]
+                    alt_candidate.update({
+                        "evidence_resolution_mode": "alternate_source",
+                        "evidence_seed_source_name": str(candidate.get("source_name") or ""),
+                        "evidence_seed_source_url": str(candidate.get("source_url") or ""),
+                        "evidence_resolution_query": str(alternate.get("evidence_resolution_query") or ""),
+                        "evidence_resolution_similarity": alternate.get("evidence_resolution_similarity", ""),
+                    })
+                    result_candidate = alt_candidate
+                    result = alt_result
+                    break
+
+            # Ground evidence already acquired by another discovery lane before
+            # asking a news index to find additional evidence for the same event.
+            try_alternatives(alternatives)
+            if result_candidate is None and alternate_fetch_budget > 0 and event_search_budget > 0:
+                days = max(int(candidate.get("lookback_days", 7) or 7), 1)
+                for query in _event_resolution_queries(candidate, domain=domain):
+                    if result_candidate is not None or alternate_fetch_budget <= 0 or event_search_budget <= 0:
+                        break
+                    key = (query, days)
+                    if key not in event_search_cache:
+                        event_search_budget -= 1
+                        found, error = event_searcher(query, days=days)
+                        event_search_cache[key] = (found, error)
                         statuses.append(FetchStatus(
-                            domain,
-                            "event_evidence_search",
-                            query,
-                            max(int(candidate.get("lookback_days", 7) or 7), 1),
-                            "ok" if not error else "error",
-                            len(found),
-                            error,
+                            domain, "event_evidence_search", query, days,
+                            "ok" if not error else "error", len(found), error,
                         ))
-                    found, error = event_search_cache[query]
+                    found, error = event_search_cache[key]
                     if error:
                         alternate_errors.append(f"event search {query!r}: {error}")
                         continue
+                    searched = []
                     for item in found:
                         alternate = _alternate_evidence_candidate(
                             candidate, item, domain=domain, current=current, resolution_query=query
                         )
                         if alternate is not None:
                             searched.append(alternate)
-                alternatives.extend(searched)
-
-            deduped_alternatives: list[dict] = []
-            local_seen: set[str] = set()
-            for alternate in sorted(
-                alternatives,
-                key=lambda item: float(item.get("evidence_resolution_similarity", 0)),
-                reverse=True,
-            ):
-                alt_url = str(alternate.get("source_url") or "").strip().casefold()
-                if not alt_url or alt_url in local_seen or alt_url in tried_evidence_urls:
-                    continue
-                local_seen.add(alt_url)
-                deduped_alternatives.append(alternate)
-
-            for alternate in ([] if result_candidate is not None else deduped_alternatives[:4]):
-                if alternate_fetch_budget <= 0:
-                    break
-                alternate_fetch_budget -= 1
-                evidence_attempts += 1
-                tried_evidence_urls.add(str(alternate.get("source_url") or "").strip().casefold())
-                alt_candidate, alt_result = grounder(alternate, domain=domain)
-                if alt_candidate is None:
-                    alternate_errors.append(
-                        f"{alternate.get('source_name', 'alternate source')}: "
-                        f"{alt_result.reason or alt_result.error or 'grounding rejected'}"
-                    )
-                    continue
-
-                # Preserve the event's discovery/ranking identity while replacing
-                # the evidentiary endpoint with the source that actually grounded it.
-                for key in (
-                    "event_id", "domain", "owner_domain", "priority", "owner_score",
-                    "rank_score", "event_type", "lookback_days", "discovery_provider",
-                    "discovery_query", "discovered_via", "discovery_source_url",
-                    "qualification_tier", "qualification_tier_label",
-                    "effective_minimum_materiality", "topic_anchor_required",
-                    "minimum_source_text_chars",
-                ):
-                    if key in candidate:
-                        alt_candidate[key] = candidate[key]
-                alt_candidate.update({
-                    "evidence_resolution_mode": "alternate_source",
-                    "evidence_seed_source_name": str(candidate.get("source_name") or ""),
-                    "evidence_seed_source_url": str(candidate.get("source_url") or ""),
-                    "evidence_resolution_query": str(alternate.get("evidence_resolution_query") or ""),
-                    "evidence_resolution_similarity": alternate.get("evidence_resolution_similarity", ""),
-                })
-                result_candidate = alt_candidate
-                result = alt_result
-                break
+                    try_alternatives(searched)
 
         if row is not None:
             row.update({

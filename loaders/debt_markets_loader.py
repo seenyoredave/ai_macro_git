@@ -146,6 +146,45 @@ def _fetch_history() -> pd.DataFrame:
         raise ValueError("New York Fed workbook returned no recognized CMDI history")
     return history
 
+def _reconcile_live_history(local: pd.DataFrame, live: pd.DataFrame, *, release_date: date) -> pd.DataFrame:
+    """Accept only a complete, current weekly CMDI release.
+
+    The release is normally Wednesday; weekly observations are dated Friday.
+    A previous month's workbook must not advance the release watermark.
+    """
+    live = _normalize_history(live)
+    local = _normalize_history(local)
+    columns = list(DEBT_MARKET_SERIES)
+    if live.empty:
+        raise ValueError("NY Fed release contains no observations")
+    latest = live["Date"].max().date()
+    expected = release_date - timedelta(days=(release_date.weekday() - 4) % 7 or 7)
+    if latest < expected:
+        raise ValueError(f"NY Fed workbook ends {latest}; expected at least {expected} for release {release_date}")
+    if latest > eastern_now().date():
+        raise ValueError("NY Fed workbook contains a future observation")
+    if not local.empty and latest < local["Date"].max().date():
+        raise ValueError("NY Fed workbook predates retained history")
+    if live.loc[live["Date"].eq(live["Date"].max()), columns].isna().any().any():
+        raise ValueError("NY Fed latest weekly observation is incomplete")
+    # Accept revisions, but do not let missing cells erase earlier observations.
+    # The union preserves older weeks outside the delivered revision window.
+    prior = local.set_index("Date")[columns]
+    candidate = live.set_index("Date")[columns]
+    merged = candidate.combine_first(prior).reset_index()
+    # Every new week must have all three series; old sparse observations
+    # retain their existing missing values rather than being fabricated.
+    if not local.empty:
+        new = candidate.loc[candidate.index > prior.index.max()]
+        expected_weeks = pd.date_range(prior.index.max() + pd.Timedelta(days=7),
+                                       candidate.index.max(), freq="W-FRI")
+        if not new.index.equals(expected_weeks):
+            raise ValueError("NY Fed new weekly observation dates are discontinuous")
+        if new.isna().any().any():
+            raise ValueError("NY Fed new weekly observations are incomplete")
+    return _normalize_history(merged)
+
+
 def _series_payload(history: pd.DataFrame, name: str, source: str) -> dict:
     if history.empty or name not in history.columns:
         series = pd.DataFrame(columns=["Date", "Value"])
@@ -261,9 +300,7 @@ def _load_debt_markets_cached(
 
     try:
         live = _fetch_history()
-        merged = _normalize_history(
-            pd.concat([local, live], ignore_index=True, sort=False)
-        )
+        merged = _reconcile_live_history(local, live, release_date=required_release)
         _persist_local_history(merged, release_date=required_release)
         return _snapshot(
             merged,
@@ -278,7 +315,7 @@ def _load_debt_markets_cached(
             local,
             source_mode="archive_fallback" if not local.empty else "unavailable",
             elapsed=time_module.perf_counter() - started,
-            release_date=required_release,
+            release_date=metadata_release.date() if pd.notna(metadata_release) else required_release,
             archive_snapshot_date=retained_snapshot_date,
             error=str(exc),
         )

@@ -338,30 +338,64 @@ def _parse_mixed_dates(values: pd.Series) -> pd.Series:
 
 
 def _fractracker_raw_frame(*, force_refresh: bool = False, timeout: int = 30) -> pd.DataFrame:
-    if not force_refresh and FRACTRACKER_PATH.exists() and FRACTRACKER_PATH.stat().st_size:
-        try:
+    if not force_refresh:
+        if FRACTRACKER_PATH.exists() and FRACTRACKER_PATH.stat().st_size:
             return pd.read_csv(FRACTRACKER_PATH)
-        except Exception:
-            pass
-    response = requests.get(
-        FRACTRACKER_FEATURE_URL,
-        params={"where": "1=1", "outFields": "*", "returnGeometry": "true", "outSR": "4326", "f": "json"},
-        timeout=timeout,
-    )
-    response.raise_for_status()
-    payload = response.json()
-    if payload.get("error"):
-        raise ValueError(f"FracTracker feature service error: {payload['error']}")
+        return pd.DataFrame()
+
+    def query(params):
+        response = requests.get(FRACTRACKER_FEATURE_URL, params={"f": "json", **params}, timeout=timeout)
+        response.raise_for_status()
+        payload = response.json()
+        if not isinstance(payload, dict) or payload.get("error"):
+            raise ValueError("FracTracker feature service returned an error")
+        return payload
+
+    # ArcGIS returns a complete object-ID inventory separately from its capped
+    # feature responses. Reconcile exact membership rather than assuming a
+    # successful HTTP response contains every facility.
+    manifest = query({"where": "1=1", "returnIdsOnly": "true"})
+    oid = manifest.get("objectIdFieldName")
+    ids = manifest.get("objectIds")
+    if (not isinstance(oid, str) or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", oid)
+            or not isinstance(ids, list) or not ids
+            or any(type(value) is not int for value in ids) or len(set(ids)) != len(ids)
+            or manifest.get("exceededTransferLimit")):
+        raise ValueError("FracTracker object-ID inventory is incomplete or invalid")
+    expected = set(ids)
+    seen = set()
     rows = []
-    for feature in payload.get("features", []):
-        attributes = dict(feature.get("attributes") or {})
-        geometry = feature.get("geometry") or {}
-        attributes["_geometry_x"] = geometry.get("x")
-        attributes["_geometry_y"] = geometry.get("y")
-        rows.append(attributes)
+    # Keep the normal path to one feature query when the service can return
+    # all records. If capped, request subsequent pages in stable ID order.
+    while len(seen) < len(expected):
+        payload = query({"where": "1=1", "outFields": "*", "returnGeometry": "true",
+                         "outSR": "4326", "orderByFields": f"{oid} ASC",
+                         "resultOffset": len(seen), "resultRecordCount": 2000})
+        features = payload.get("features")
+        if not isinstance(features, list) or not features:
+            raise ValueError("FracTracker feature page is empty or invalid")
+        for feature in features:
+            if not isinstance(feature, dict) or not isinstance(feature.get("attributes"), dict):
+                raise ValueError("FracTracker feature attributes missing")
+            attributes = dict(feature["attributes"])
+            value = attributes.get(oid)
+            if type(value) is not int or value not in expected or value in seen:
+                raise ValueError("FracTracker unexpected or duplicate object ID")
+            seen.add(value)
+            attributes["OBJECTID"] = value
+            geometry = feature.get("geometry") or {}
+            if not isinstance(geometry, dict):
+                raise ValueError("FracTracker invalid feature geometry")
+            attributes["_geometry_x"] = geometry.get("x")
+            attributes["_geometry_y"] = geometry.get("y")
+            rows.append(attributes)
+        if seen != expected and not payload.get("exceededTransferLimit"):
+            raise ValueError("FracTracker feature coverage differs from object-ID inventory")
+        if seen == expected and payload.get("exceededTransferLimit"):
+            raise ValueError("FracTracker transfer-limit flag contradicts complete inventory")
     raw = pd.DataFrame(rows)
-    if not raw.empty and repository_writes_enabled():
-        atomic_write_csv(raw, FRACTRACKER_PATH)
+    if not {"state", "status"}.issubset(raw.columns) or not {"name", "facility_name"}.intersection(raw.columns):
+        raise ValueError("FracTracker required facility fields missing")
     return raw
 
 
@@ -376,20 +410,33 @@ def load_fractracker_data_center_observations(*, force_refresh: bool = False, al
 
     try:
         raw = _fractracker_raw_frame(force_refresh=live_refresh)
+        frame = _normalize_fractracker_observations(raw)
         if live_refresh:
+            if frame.empty:
+                raise ValueError("FracTracker returned no usable facility observations")
+            # Commit only after full acquisition and successful normalization.
+            if repository_writes_enabled():
+                atomic_write_csv(raw, FRACTRACKER_PATH)
             source_mode = "live_refresh"
+        elif frame.empty:
+            source_mode = "unavailable"
+            error = "No retained FracTracker observations available"
     except Exception as exc:
         error = f"{type(exc).__name__}: {exc}"
-        source_mode = "retained_fallback"
-        if not FRACTRACKER_PATH.exists() or not FRACTRACKER_PATH.stat().st_size:
-            return finish(_normalize_observations(None))
+        source_mode = "retained_fallback" if live_refresh else "unavailable"
         try:
-            raw = pd.read_csv(FRACTRACKER_PATH)
+            frame = _normalize_fractracker_observations(_fractracker_raw_frame(force_refresh=False))
         except Exception as fallback_exc:
             error = f"{error}; fallback {type(fallback_exc).__name__}: {fallback_exc}"
-            return finish(_normalize_observations(None))
+            frame = _normalize_observations(None)
+        if frame.empty:
+            source_mode = "unavailable"
+    return finish(frame)
+
+
+def _normalize_fractracker_observations(raw: pd.DataFrame) -> pd.DataFrame:
     if raw.empty:
-        return finish(_normalize_observations(None))
+        return _normalize_observations(None)
 
     aliases = {
         "OBJECTID": ("OBJECTID", "objectid", "fid"), "name": ("name", "facility_name"), "operator": ("operator", "operator_name"),
@@ -467,7 +514,7 @@ def load_fractracker_data_center_observations(*, force_refresh: bool = False, al
     other = column("other_info").fillna("").astype(str)
     information = column("information_source").fillna("").astype(str)
     out["Notes"] = [" ".join(item for item in [a.strip(), b.strip()] if item) for a, b in zip(other, information)]
-    return finish(_normalize_observations(out.dropna(subset=["Latitude", "Longitude"])))
+    return _normalize_observations(out.dropna(subset=["Latitude", "Longitude"]))
 
 
 def load_data_center_identity_decisions() -> pd.DataFrame:
