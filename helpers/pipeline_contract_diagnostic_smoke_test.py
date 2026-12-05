@@ -42,7 +42,7 @@ class DiagnosticTests(unittest.TestCase):
         self.assertEqual(probe._safe_eia_error(ValueError('https://example.invalid/?api_key=private')), 'ValueError')
 
     def test_only_eia_selected(self):
-        with patch.object(probe, 'eia') as eia, patch.object(probe, 'peeringdb') as peering, patch.object(probe, 'bls') as bls, patch.object(probe, 'vip') as vip, patch.object(probe, 'btos') as btos, contextlib.redirect_stdout(io.StringIO()) as output:
+        with patch.object(probe, 'eia') as eia, patch.object(probe, 'peeringdb') as peering, patch.object(probe, 'bls') as bls, patch.object(probe, 'vip_public') as vip, patch.object(probe, 'btos') as btos, contextlib.redirect_stdout(io.StringIO()) as output:
             self.assertEqual(probe.main(['--checks','eia']), 0)
             eia.assert_called_once()
             for check in (peering, bls, vip, btos):

@@ -4,11 +4,13 @@ on:
   workflow_dispatch:
     inputs:
       checks:
-        description: Provider contracts to verify (EIA only avoids repeating passed probes)
+        description: Provider contracts to verify (census checks the remaining migrations)
         required: true
         type: choice
-        default: eia
+        default: census
         options:
+          - census
+          - vip-public
           - eia
           - btos
           - failed

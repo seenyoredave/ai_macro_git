@@ -35,6 +35,8 @@ def normalize_retail(rows, *, start):
         if factors.isna().any():
             raise ValueError(f'EIA retail unexpected {source} units')
         out[target] = pd.to_numeric(frame[source], errors='coerce') * factors
+        if (frame[source].notna() & out[target].isna()).any():
+            raise ValueError(f'EIA retail invalid {source}')
         if (out[target].dropna() < 0).any() or not np.isfinite(out[target].dropna()).all():
             raise ValueError(f'EIA retail invalid {source}')
     if out.duplicated(KEYS).any() or (out.Date < pd.Timestamp(start)).any() or out.Date.max() > pd.Timestamp(date.today()).to_period('M').to_timestamp():
@@ -87,21 +89,48 @@ def fetch_retail():
     return acquire(('EIA','retail-sales',start),lambda:_fetch_retail(start))[0]
 
 
-def merge_retail(retained,candidate):
-    states = candidate.loc[candidate.Geography.ne("United States")].copy()
-    national = states.groupby(["Date", "Sector"], as_index=False)[["Sales MWh", "Revenue Thousand Dollars", "Customers"]].sum(min_count=1)
-    national["Price Cents per kWh"] = national["Revenue Thousand Dollars"] * 100. / national["Sales MWh"].replace(0, np.nan)
-    national["Geography"] = "United States"
-    national["Data Status"] = "EIA API release"
+RETAINED_STATUS = "Retained prior EIA observation"
+MIXED_STATUS = "EIA API release with retained state observations"
+
+
+def merge_retail(retained, candidate):
+    """Preserve complete state-row vintages and the existing state-sum methodology.
+
+    A null in a revision must not erase an earlier published value, or combine
+    old sales with new revenue and price in the same state observation.
+    """
+    old = retained.copy()
+    if not old.empty:
+        old['Date'] = pd.to_datetime(old.Date)
+        if old.duplicated(KEYS).any():
+            raise ValueError('EIA retail duplicate retained observation')
+        if candidate.Date.max() < old.Date.max():
+            raise ValueError('EIA retail API release older than retained')
+        if candidate.Date.min() > old.Date.max() + pd.offsets.MonthBegin(1):
+            raise ValueError('EIA retail API gap after retained history')
+    states = candidate.loc[candidate.Geography.ne('United States')].copy().set_index(KEYS)
+    if not old.empty:
+        prior = old.loc[old.Geography.ne('United States')].set_index(KEYS)
+        overlap = prior.index.intersection(states.index)
+        # Retain the whole observation, not individual numeric cells.
+        lost = (prior.loc[overlap, list(FIELDS.values())].notna() &
+                states.loc[overlap, list(FIELDS.values())].isna()).any(axis=1)
+        keep = overlap[lost.to_numpy()]
+        if len(keep):
+            states.loc[keep, list(FIELDS.values())] = prior.loc[keep, list(FIELDS.values())]
+            states.loc[keep, 'Data Status'] = RETAINED_STATUS
+    states = states.reset_index()
+    # Do not silently undercount a new non-transportation observation.
+    if states.loc[states.Sector.ne('Transportation'), list(FIELDS.values())].isna().any().any():
+        raise ValueError('EIA retail incomplete state observations without retained values')
+    national = states.groupby(['Date', 'Sector'], as_index=False)[['Sales MWh', 'Revenue Thousand Dollars', 'Customers']].sum(min_count=1)
+    national['Price Cents per kWh'] = national['Revenue Thousand Dollars'] * 100. / national['Sales MWh'].replace(0, np.nan)
+    national['Geography'] = 'United States'
+    mixed = states.assign(_retained=states['Data Status'].eq(RETAINED_STATUS)).groupby(['Date', 'Sector'])['_retained'].any()
+    national['Data Status'] = np.where(mixed.reindex(pd.MultiIndex.from_frame(national[['Date','Sector']])).to_numpy(), MIXED_STATUS, 'EIA API release')
     candidate = pd.concat([states, national], ignore_index=True)[states.columns]
-    if retained.empty:
-        return candidate
-    old=retained.copy();old['Date']=pd.to_datetime(old.Date)
-    if candidate.Date.max() < old.Date.max():
-        raise ValueError('EIA retail API release older than retained')
-    # Fail closed if the unit conversion or route is not equivalent at the
-    # national level. Use older overlap (at least six months before latest
-    # retained date) to allow ordinary preliminary-month revisions.
+    if old.empty:
+        return candidate.sort_values(KEYS).reset_index(drop=True)
     stable = old.loc[old.Geography.eq('United States') & old.Sector.eq('Total') & old.Date.le(old.Date.max()-pd.DateOffset(months=6))].merge(
         candidate.loc[candidate.Geography.eq('United States') & candidate.Sector.eq('Total')], on=KEYS, suffixes=('_old','_new'))
     if len(stable) >= 3:
@@ -110,8 +139,6 @@ def merge_retail(retained,candidate):
             relative = (a-b).abs()/a.abs().replace(0,np.nan)
             if relative.dropna().median() > .02:
                 raise ValueError(f'EIA retail API overlap inconsistent for {col}')
-    # Preserve historical coverage, including suppressed cells. Do not attach
-    # new release metadata to a row with old substituted values.
     oldidx=old.set_index(KEYS);newidx=candidate.set_index(KEYS)
     overlap=oldidx.index.intersection(newidx.index)
     for col in FIELDS.values():

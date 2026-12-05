@@ -132,11 +132,12 @@ class ConstructionTests(TestCase):
     def test_private_public_release_alignment(self):
         old = fixture()
         private = mock.Mock(content=workbook(old, sheet="Private SA", series=PRIVATE))
-        public = mock.Mock(content=workbook(old.iloc[:-1], sheet="Public SA", series=PUBLIC))
-        with mock.patch.object(i.requests, "get", side_effect=[private, public]) as get:
+        public = old.iloc[:-1][["Observation Date", *PUBLIC.values()]]
+        with mock.patch.object(i.requests, "get", return_value=private) as get, mock.patch.object(i, "_load_local_construction_history", return_value=old.iloc[:-1]), mock.patch.object(i, "fetch_public_vip", return_value=public) as api:
             with self.assertRaisesRegex(ValueError, "release months differ"):
                 i._load_live_construction()
-        self.assertEqual(get.call_count, 2)
+        self.assertEqual(get.call_count, 1)
+        self.assertEqual(api.call_count, 1)
 
     def test_bundle_persists_coherent_projection(self):
         with TemporaryDirectory() as directory:

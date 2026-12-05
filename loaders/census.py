@@ -116,3 +116,76 @@ def fetch_census_dataset(url, *, timeout=30):
         response.raise_for_status()
         return response.content
     return acquire(("Census", "dataset", url), retrieve)[0]
+
+
+VIP_URL = 'https://api.census.gov/data/timeseries/eits/vip'
+# Verified against the publisher's 2026 VIP response and the retained
+# seasonally adjusted annual-rate public construction series (millions USD).
+VIP_PUBLIC_SERIES = {
+    'A12XX': 'Public Highway and Street Construction',
+    'A09XX': 'Public Transportation Construction',
+    'A14XX': 'Public Water Supply Construction',
+    'A13XX': 'Public Sewage and Waste Disposal Construction',
+}
+
+
+def public_vip_start_year(retained, *, today=None):
+    today = today or date.today()
+    if retained.empty or not set(VIP_PUBLIC_SERIES.values()).issubset(retained):
+        return 2002  # Existing public-construction series coverage boundary.
+    complete = retained[list(VIP_PUBLIC_SERIES.values())].notna().all(axis=1)
+    if not complete.any():
+        return 2002
+    latest = pd.to_datetime(retained.loc[complete, 'Observation Date'], errors='raise').max()
+    return min(today.year - 2, latest.year - 1)
+
+
+def public_vip_params(start_year):
+    # The EITS API supports `time=from YYYY`. One bounded revision-window
+    # request supplies all four public series; no parallel public workbook.
+    return {'get': 'data_type_code,time_slot_id,seasonally_adj,category_code,cell_value,error_data',
+            'time': f'from {int(start_year)}'}
+
+
+def normalize_public_vip(payload, *, start_year=None):
+    required = {'data_type_code','seasonally_adj','category_code','cell_value','error_data','time'}
+    if not isinstance(payload, list) or len(payload) < 2 or not isinstance(payload[0], list) or not required.issubset(payload[0]) or len(payload[0]) != len(set(payload[0])):
+        raise ValueError('Census VIP public response schema incomplete')
+    if any(not isinstance(row, list) or len(row) != len(payload[0]) for row in payload[1:]):
+        raise ValueError('Census VIP public response row schema invalid')
+    frame = pd.DataFrame(payload[1:], columns=payload[0])
+    frame = frame.loc[frame.data_type_code.eq('P') & frame.seasonally_adj.eq('yes') & frame.error_data.eq('no') & frame.category_code.isin(VIP_PUBLIC_SERIES)].copy()
+    if frame.empty or set(frame.category_code) != set(VIP_PUBLIC_SERIES):
+        raise ValueError('Census VIP public series coverage incomplete')
+    if not frame.time.astype(str).str.fullmatch(r'\d{4}-\d{2}').all():
+        raise ValueError('Census VIP public invalid monthly periods')
+    frame['Observation Date'] = pd.to_datetime(frame.time, format='%Y-%m', errors='raise')
+    frame['value'] = pd.to_numeric(frame.cell_value, errors='coerce')
+    if frame.value.isna().any() or not np.isfinite(frame.value).all() or (frame.value < 0).any():
+        raise ValueError('Census VIP public invalid numeric observations')
+    if frame.duplicated(['Observation Date','category_code']).any():
+        raise ValueError('Census VIP public duplicate observations')
+    result = frame.pivot(index='Observation Date', columns='category_code', values='value').rename(columns=VIP_PUBLIC_SERIES).reset_index()
+    result.columns.name = None
+    if result[list(VIP_PUBLIC_SERIES.values())].isna().any().any():
+        raise ValueError('Census VIP public missing series observations')
+    result = result[['Observation Date', *VIP_PUBLIC_SERIES.values()]].sort_values('Observation Date').reset_index(drop=True)
+    if start_year is not None and result['Observation Date'].min() != pd.Timestamp(int(start_year), 1, 1):
+        raise ValueError('Census VIP public revision window incomplete')
+    return result
+
+
+def fetch_public_vip(start_year):
+    import requests
+    from loaders.acquisition_scope import acquire
+    from loaders.provider_credentials import require_provider_key
+    def retrieve():
+        key = require_provider_key('CENSUS_API_KEY')
+        try:
+            response = requests.get(VIP_URL, params={**public_vip_params(start_year), 'key':key}, timeout=60)
+            response.raise_for_status()
+            payload = response.json()
+        except Exception as exc:
+            raise RuntimeError(f'Census VIP request failed ({type(exc).__name__})') from None
+        return normalize_public_vip(payload, start_year=start_year)
+    return acquire(('Census','VIP-public',int(start_year)), retrieve)[0]

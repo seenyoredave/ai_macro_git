@@ -1,5 +1,5 @@
 """Owner-triggered, read-only live contract probes. No OpenAI or publication."""
-from datetime import date
+from datetime import date, datetime, timedelta
 import argparse
 import re
 from unittest.mock import patch
@@ -16,7 +16,7 @@ from helpers.streamlit_runtime_stub import install_streamlit_stub
 install_streamlit_stub()
 import pandas as pd
 import requests
-from loaders import eia_api, connectivity_loader, official_series_refresh
+from loaders import eia_api, connectivity_loader, official_series_refresh, census
 from loaders.provider_credentials import require_provider_key
 from loaders.acquisition_scope import acquisition_scope
 
@@ -103,6 +103,9 @@ def _safe_eia_error(exc):
         r'EIA retail pagination safety bound exceeded',
         r'EIA retail API request failed \([A-Za-z][A-Za-z0-9_]*\)',
         r'EIA retail API release older than retained',
+        r'EIA retail API gap after retained history',
+        r'EIA retail duplicate retained observation',
+        r'EIA retail incomplete state observations without retained values',
         r'EIA retail API overlap inconsistent for (?:Sales MWh|Revenue Thousand Dollars|Customers)',
         r'EIA retail API removed retained (?:Sales MWh|Revenue Thousand Dollars|Customers|Price Cents per kWh) observations',
         r'EIA_API_KEY is not configured',
@@ -138,6 +141,9 @@ def eia():
     except Exception as exc:
         raise ProbeFailure(f'{stage}: {_safe_eia_error(exc)}; {page} GET attempts') from None
     print(f'EIA retail: {len(candidate):,} normalized rows; through {candidate.Date.max().date()}; retained history preserved')
+    window = merged.loc[merged.Date.ge(candidate.Date.min())]
+    print(f'EIA retail: {window["Data Status"].eq(eia_api.RETAINED_STATUS).sum()} retained state rows; '
+          f'{window["Data Status"].eq(eia_api.MIXED_STATUS).sum()} mixed-vintage national rows')
 
 
 def peeringdb():
@@ -160,22 +166,46 @@ def vip():
     print(f'VIP: {len(payload)-1:,} records; columns={payload[0]}')
 
 
+def vip_public():
+    old = pd.read_csv(ROOT / 'data/infrastructure_construction_history.csv', parse_dates=['Observation Date'])
+    start_year = census.public_vip_start_year(old)
+    key = require_provider_key('CENSUS_API_KEY')
+    payload = public_json('census-vip-public-window', census.VIP_URL,
+                          {**census.public_vip_params(start_year), 'key':key})
+    candidate = census.normalize_public_vip(payload, start_year=start_year)
+    merged = census.merge_construction_history(old, candidate, columns=list(census.VIP_PUBLIC_SERIES.values()))
+    print(f'VIP public: {len(candidate)} months; through {candidate["Observation Date"].max().date()}; {len(merged)} retained history months')
+
+
+def select_btos_period(periods, *, as_of=None):
+    """Select a completed, plausibly released collection period, never max ID.
+
+    The normal Thursday release follows the Sunday collection close by four
+    days. This is a probe eligibility rule, not a production release calendar.
+    The actual API data response is still required to establish availability.
+    """
+    cutoff = (as_of or date.today()) - timedelta(days=4)
+    if not isinstance(periods, list):
+        raise ValueError('BTOS unexpected period list schema')
+    eligible = []
+    for row in periods:
+        try:
+            period = int(row['PERIOD_ID'])
+            end = datetime.strptime(row['COLLECTION_END'].split()[0], '%d-%b-%y').date()
+        except (KeyError, ValueError, TypeError, AttributeError, IndexError):
+            raise ValueError('BTOS invalid period metadata') from None
+        if end <= cutoff:
+            eligible.append((end, period))
+    if not eligible:
+        raise ValueError('BTOS no eligible released period')
+    return max(eligible)[1]
+
+
 def btos():
     base='https://www.census.gov/hfp/btos/api/periods'
     periods=public_json('btos-periods',base)
-    # The official reference identifies PERIOD_ID. Support object or array
-    # envelopes only to choose a sample; do not normalize unknown estimates.
-    def ids(obj):
-        if isinstance(obj,dict):
-            for k,v in obj.items():
-                if k.replace('_','').lower() in {'periodid'} and str(v).isdigit():yield int(v)
-                elif isinstance(v,(dict,list)):yield from ids(v)
-        elif isinstance(obj,list):
-            for v in obj:yield from ids(v)
-    found=list(ids(periods))
-    if not found:raise ValueError('period list captured; period ID schema needs review')
-    period=max(found)
-    print(f'BTOS: selected period {period}', flush=True)
+    period=select_btos_period(periods)
+    print(f'BTOS: selected completed period {period}', flush=True)
     public_json('btos-question-answers',f'{base}/{period}/questions/answers')
     public_json('btos-data',f'{base}/{period}/data')
     print(f'BTOS: period {period} captured; equivalence review required')
@@ -183,12 +213,13 @@ def btos():
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description='Read-only live pipeline contract checks')
-    parser.add_argument('--checks', choices=('all', 'failed', 'eia', 'btos'), default='all')
+    parser.add_argument('--checks', choices=('all', 'failed', 'eia', 'btos', 'census', 'vip-public'), default='all')
     choice = parser.parse_args(argv).checks
     all_checks = [('EIA retail', eia), ('PeeringDB', peeringdb), ('BLS batch', bls),
-                  ('Census VIP', vip), ('Census BTOS', btos)]
+                  ('Census VIP public', vip_public), ('Census BTOS', btos)]
     selections = {'eia': {'EIA retail'}, 'btos': {'Census BTOS'},
-                  'failed': {'EIA retail', 'Census BTOS'}}
+                  'failed': {'EIA retail', 'Census BTOS'},
+                  'census': {'Census VIP public', 'Census BTOS'}, 'vip-public': {'Census VIP public'}}
     checks = all_checks if choice == 'all' else [(name, check) for name, check in all_checks if name in selections[choice]]
     failures = []
     for name, check in checks:
@@ -201,7 +232,7 @@ def main(argv=None):
         except Exception as exc:
             print(f'{name}: FAIL ({type(exc).__name__})', flush=True)
             failures.append(name)
-    print(f'Contract probes: {len(checks)-len(failures)}/{len(checks)}; Census captures are not an equivalence certification')
+    print(f'Contract probes: {len(checks)-len(failures)}/{len(checks)}; BTOS captures are not an equivalence certification')
     return int(bool(failures))
 
 

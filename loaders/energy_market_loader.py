@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 import requests
 import streamlit as st
-from loaders.eia_api import RETAIL_URL, fetch_retail, merge_retail
+from loaders.eia_api import RETAIL_URL, RETAINED_STATUS, MIXED_STATUS, fetch_retail, merge_retail
 from bs4 import BeautifulSoup
 
 from config.deployment import repository_writes_enabled
@@ -600,7 +600,11 @@ def _refresh(scope: str = "all"):
 
     def retail_candidate():
         resolved_urls["retail_history"] = RETAIL_URL
-        return merge_retail(frames.get("retail_history", pd.DataFrame()), fetch_retail())
+        merged = merge_retail(frames.get("retail_history", pd.DataFrame()), fetch_retail())
+        latest = merged.loc[merged.Date.eq(merged.Date.max())]
+        if latest["Data Status"].eq(RETAINED_STATUS).any():
+            errors["retail_latest_coverage"] = "Latest EIA retail release includes retained state observations"
+        return merged
 
     apply("retail_history", retail_candidate, lambda frame: frame)
     apply("generation_history", lambda: fetched("generation_history", URLS["generation"]), _parse_generation)
@@ -672,7 +676,11 @@ def load_energy_market_data(*, force_refresh=False, refresh_token=0, refresh_sco
         frames = _load_local()
         source_mode = "retained"
     returned = {name: int(len(frame)) for name, frame in frames.items()}
+    retail = frames.get("retail_history", pd.DataFrame())
+    statuses = retail.get("Data Status", pd.Series(dtype=str))
     frames["market_load_report"] = {
+        "retail_retained_state_rows": int(statuses.eq(RETAINED_STATUS).sum()),
+        "retail_mixed_vintage_national_rows": int(statuses.eq(MIXED_STATUS).sum()),
         "source_mode": source_mode,
         "elapsed_sec": float(time_module.perf_counter() - started),
         "requested_at_utc": utc_now().isoformat(),
