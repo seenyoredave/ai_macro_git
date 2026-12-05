@@ -146,6 +146,48 @@ def eia():
           f'{window["Data Status"].eq(eia_api.MIXED_STATUS).sum()} mixed-vintage national rows')
 
 
+
+def eia_supply():
+    """Capture generation overlap and generator metadata/sample, not retained writes."""
+    key = require_provider_key('EIA_API_KEY')
+    base = 'https://api.eia.gov/v2/electricity/'
+
+    def capture(label, route, params):
+        try:
+            response = requests.get(base + route, params={**params, 'api_key':key}, timeout=90)
+            print(f'{label}: HTTP {response.status_code}', flush=True)
+            response.raise_for_status()
+            payload = response.json()['response']
+            if not isinstance(payload, dict) or not payload:
+                raise ValueError('invalid response')
+            _write_capture(label, json.dumps(payload, ensure_ascii=False).encode('utf-8'))
+            return payload
+        except ProbeFailure:
+            raise
+        except Exception as exc:
+            raise ProbeFailure(f'{label}: {type(exc).__name__}; request or capture failed') from None
+
+    for freq, start, end in [('monthly','2024-01',date.today().strftime('%Y-%m')),
+                             ('annual','2016',str(date.today().year-1))]:
+        result = capture(f'eia-generation-{freq}', 'electricity-power-operational-data/data/', {
+            'frequency':freq, 'data[]':['generation'], 'facets[location][]':['US'],
+            'facets[sectorid][]':['99'], 'start':start, 'end':end,
+            'sort[0][column]':'period','sort[0][direction]':'asc','length':5000})
+        if not result.get('data') or int(result['total']) != len(result['data']):
+            raise ProbeFailure(f'eia-generation-{freq}: incomplete observation capture')
+        print(f'EIA generation {freq}: {len(result["data"]):,} rows')
+    meta = capture('eia-generator-capacity-metadata','operating-generator-capacity/',{})
+    columns = list(meta.get('data',{}))
+    end = meta.get('endPeriod')
+    if not columns or not end:
+        raise ProbeFailure('eia-generator-capacity: metadata contract incomplete')
+    result = capture('eia-generator-capacity-sample','operating-generator-capacity/data/',{
+        'frequency':'monthly','start':end,'end':end,'data[]':columns,'length':50})
+    if not result.get('data') or int(result['total']) < len(result['data']):
+        raise ProbeFailure('eia-generator-capacity: sample incomplete')
+    print(f'EIA generator inventory: {len(result["data"])} sample rows; {result["total"]} total records; metadata captured')
+
+
 def peeringdb():
     frame=connectivity_loader._fetch_peeringdb_facilities()
     print(f'PeeringDB: {len(frame):,} unique facilities; {frame.Latitude.notna().sum():,} with latitude')
@@ -213,11 +255,11 @@ def btos():
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description='Read-only live pipeline contract checks')
-    parser.add_argument('--checks', choices=('all', 'failed', 'eia', 'btos', 'census', 'vip-public'), default='all')
+    parser.add_argument('--checks', choices=('all', 'failed', 'eia', 'btos', 'census', 'vip-public', 'eia-supply'), default='all')
     choice = parser.parse_args(argv).checks
     all_checks = [('EIA retail', eia), ('PeeringDB', peeringdb), ('BLS batch', bls),
-                  ('Census VIP public', vip_public), ('Census BTOS', btos)]
-    selections = {'eia': {'EIA retail'}, 'btos': {'Census BTOS'},
+                  ('Census VIP public', vip_public), ('Census BTOS', btos), ('EIA supply', eia_supply)]
+    selections = {'eia-supply': {'EIA supply'}, 'eia': {'EIA retail'}, 'btos': {'Census BTOS'},
                   'failed': {'EIA retail', 'Census BTOS'},
                   'census': {'Census VIP public', 'Census BTOS'}, 'vip-public': {'Census VIP public'}}
     checks = all_checks if choice == 'all' else [(name, check) for name, check in all_checks if name in selections[choice]]
@@ -232,7 +274,7 @@ def main(argv=None):
         except Exception as exc:
             print(f'{name}: FAIL ({type(exc).__name__})', flush=True)
             failures.append(name)
-    print(f'Contract probes: {len(checks)-len(failures)}/{len(checks)}; BTOS captures are not an equivalence certification')
+    print(f'Contract probes: {len(checks)-len(failures)}/{len(checks)}; captures are not an equivalence certification')
     return int(bool(failures))
 
 

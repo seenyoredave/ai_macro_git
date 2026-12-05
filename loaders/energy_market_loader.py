@@ -259,19 +259,26 @@ def _parse_generation(content):
     months["sept"] = 9
     rows = []
     year = None
+    section = None
     for index in range(header_index + 1, len(raw)):
-        label = str(raw.iloc[index, period_index]).strip()
+        label = re.sub(r"\s+", " ", str(raw.iloc[index, period_index])).strip()
+        if re.fullmatch(r"Annual Totals?", label, re.I):
+            section, year = "annual", None
+            continue
+        if re.search(r"year.to.date|rolling|12.month|twelve.month", label, re.I):
+            section, year = None, None
+            continue
         year_match = re.fullmatch(r"Year\s+(\d{4})(?:\s.*)?", label, re.I)
         if year_match:
-            year = int(year_match.group(1))
+            section, year = "monthly", int(year_match.group(1))
             continue
         annual = pd.to_numeric(label, errors="coerce")
-        if pd.notna(annual) and 1900 <= annual <= 2100 and float(annual).is_integer():
+        if section == "annual" and pd.notna(annual) and 1900 <= annual < market_date().year and float(annual).is_integer():
             period_type, timestamp = "Annual", pd.Timestamp(int(annual), 12, 31)
         else:
             month_label = re.sub(r"[.*†‡]+$", "", label).strip().casefold()
             month = months.get(month_label)
-            if year is None or month is None:
+            if section != "monthly" or year is None or month is None:
                 continue
             period_type, timestamp = "Monthly", pd.Timestamp(year, month, 1)
         for source, column in columns.items():
@@ -280,10 +287,39 @@ def _parse_generation(content):
                 rows.append({"Period Type": period_type, "Date": timestamp,
                              "Source": source, "Generation GWh": float(value)})
     result = pd.DataFrame(rows)
-    if result.empty or not result["Period Type"].eq("Monthly").any():
-        raise ValueError("EIA generation workbook returned no monthly observations")
-    return result.sort_values(["Period Type", "Date", "Source"]).drop_duplicates(
-        ["Period Type", "Date", "Source"], keep="last").reset_index(drop=True)
+    if result.empty or set(result["Period Type"]) != {"Annual", "Monthly"}:
+        raise ValueError("EIA generation workbook missing annual or monthly observations")
+    if result.duplicated(["Period Type", "Date", "Source"]).any() or not result.groupby(["Period Type", "Date"])["Source"].nunique().eq(len(columns)).all():
+        raise ValueError("EIA generation workbook duplicate or incomplete period")
+    checked = _valid_generation_history(result)
+    if len(checked) != len(result):
+        raise ValueError("EIA generation workbook calendar-year totals inconsistent")
+    return checked.sort_values(["Period Type", "Date", "Source"]).reset_index(drop=True)
+
+
+def _valid_generation_history(frame):
+    """Exclude mislabeled legacy annual totals; never manufacture replacements.
+
+    Compare published annual observations to complete monthly years, allowing
+    for rounding of the source table in GWh. No retained files are changed.
+    """
+    if frame.empty:
+        return frame
+    dates = pd.to_datetime(frame["Date"], errors="coerce")
+    annual = frame["Period Type"].eq("Annual")
+    monthly = frame.loc[frame["Period Type"].eq("Monthly")].assign(Year=dates.dt.year, Month=dates.dt.month)
+    bad_years = set(dates.loc[annual & dates.dt.year.ge(market_date().year)].dt.year)
+    if not monthly.empty:
+        last = monthly["Date"].max()
+        if pd.Timestamp(last).month != 12:
+            bad_years.add(pd.Timestamp(last).year)
+        sums = monthly.groupby(["Year", "Source"]).agg(total=("Generation GWh", "sum"), months=("Month", "nunique"))
+        for idx, row in frame.loc[annual].iterrows():
+            year = dates.loc[idx].year
+            key = (year, row["Source"])
+            if key in sums.index and sums.loc[key, "months"] == 12 and abs(sums.loc[key, "total"] - row["Generation GWh"]) > 20:
+                bad_years.add(year)
+    return frame.loc[~(annual & dates.dt.year.isin(bad_years))].copy()
 
 
 def _parse_generators(content):
@@ -541,7 +577,9 @@ def _load_local():
         "gas_pipeline_projects": ("Last Updated Date", "Completed Date"),
         "lng_projects": ("In-service Date", "Commercial Service Date"),
     }
-    return {name: _read(path, dates.get(name, ())) for name, path in PATHS.items()}
+    frames = {name: _read(path, dates.get(name, ())) for name, path in PATHS.items()}
+    frames["generation_history"] = _valid_generation_history(frames["generation_history"])
+    return frames
 
 
 def _refresh(scope: str = "all"):

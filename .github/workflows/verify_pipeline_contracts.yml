@@ -4,11 +4,12 @@ on:
   workflow_dispatch:
     inputs:
       checks:
-        description: Provider contracts to verify (census checks the remaining migrations)
+        description: Provider contracts to verify (eia-supply captures generation and generator data)
         required: true
         type: choice
-        default: census
+        default: eia-supply
         options:
+          - eia-supply
           - census
           - vip-public
           - eia

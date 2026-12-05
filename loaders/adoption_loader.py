@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from io import BytesIO
 from pathlib import Path
+from datetime import date, timedelta
 import re
 
 import numpy as np
@@ -15,6 +16,10 @@ from helpers.atomic_io import atomic_write_bundle
 
 from config.debug_config import debug_print
 from loaders.official_series_refresh import refresh_templated_history
+from loaders import btos_api
+from loaders.acquisition_scope import acquire
+from config.deployment import automation_mode
+from automation.refresh_graph import force_full_refresh_requested
 from loaders.adoption_depth_loader import load_adoption_depth, persist_adoption_depth_source, BTOS_REQUEST_HEADERS
 from analytics.adoption_depth import build_adoption_depth_snapshot
 
@@ -344,6 +349,63 @@ def _merge_national_history(retained, candidate):
     return merged.sort_values('Date',kind='stable').reset_index(drop=True), revisions
 
 
+def _refresh_core_btos(local_national, local_sector, *, today=None):
+    """Return validated core release candidates. Off-cycle calls are unnecessary.
+
+    The direct National workbook is used only for its official publication-date
+    table (including holiday exceptions). No national estimates or Sector
+    workbook are parsed on the normal incremental path.
+    """
+    today = today or date.today()
+    if local_national.empty or local_sector.empty or (automation_mode() and force_full_refresh_requested()):
+        # Full historical bootstrap remains the direct published bulk download;
+        # the API would require one data request per historical period.
+        def workbook(url):
+            response = requests.get(url, timeout=60, headers=BTOS_REQUEST_HEADERS)
+            response.raise_for_status()
+            return response.content
+        national = parse_btos_national_workbook(workbook(BTOS_NATIONAL_URL))
+        sector = parse_btos_sector_workbook(workbook(BTOS_SECTOR_URL))
+        return national, sector, {'acquisition':'official_bulk_history'}
+    latest = pd.Timestamp(local_national['Date'].max()).normalize()
+    if pd.Timestamp(local_sector['Observation Date'].max()).normalize() != latest:
+        raise ValueError('BTOS retained national and sector dates disagree')
+    # 2025-12-31 was one day early. Allow a two-day holiday margin while
+    # suppressing repeated probes of an already published biweekly release.
+    if automation_mode() and today < latest.date() + timedelta(days=12):
+        return None, None, {'source_mode':'retained_current','latest_publication_date':str(latest.date()),'acquisition':'no_release_due'}
+    catalog = btos_api.period_catalog(btos_api.fetch_json(btos_api.BASE))
+    anchor = [row for row in catalog if 1 <= (latest.date()-row[2]).days <= 13]
+    if len(anchor) != 1:
+        raise ValueError('BTOS retained publication-to-collection mapping ambiguous')
+    next_period = next((row for row in catalog if row[0] == anchor[0][0]+1),None)
+    if next_period is None:
+        raise ValueError('BTOS period catalog lacks the next collection')
+    if today <= next_period[2]:
+        return None,None,{'source_mode':'retained_current','latest_publication_date':str(latest.date()),'acquisition':'collection_in_progress'}
+    def calendar():
+        response = requests.get(BTOS_NATIONAL_URL, timeout=60, headers=BTOS_REQUEST_HEADERS)
+        response.raise_for_status()
+        return _cycle_dates(response.content)
+    dates = acquire(('Census','BTOS-publication-calendar'),calendar)[0]
+    if not dates or latest not in dates.values():
+        raise ValueError('BTOS official publication calendar lost retained boundary')
+    if not any(latest < day <= pd.Timestamp(today) for day in dates.values()):
+        if today >= next_period[2] + timedelta(days=4):
+            raise ValueError('BTOS expected release not yet available in calendar')
+        return None, None, {'source_mode':'retained_current','latest_publication_date':str(latest.date()),'acquisition':'calendar_no_new_release'}
+    releases = btos_api.map_releases(catalog,dates,retained_date=latest,today=today)
+    if not releases:
+        raise ValueError('BTOS no mapped new release')
+    frames=[]
+    for cycle,day,period,start,end in releases:
+        payload = btos_api.fetch_json(f'{btos_api.BASE}/{period}/data')
+        national,sector = btos_api.normalize_period(payload,period=period,start=start,end=end,cycle=cycle,
+            publication_date=day,sector_names=NAICS_SECTORS,question_metric=_question_metric)
+        frames.append(national)
+    return pd.concat(frames,ignore_index=True),sector,{'acquisition':'BTOS_API','period_ids':[r[2] for r in releases]}
+
+
 def _persist(national: pd.DataFrame, sector: pd.DataFrame) -> None:
     if not repository_writes_enabled():
         return
@@ -531,34 +593,30 @@ def load_adoption_data(
     source = "Census BTOS Local History"
     national, sector = local_national, local_sector
     try:
-        national_response = requests.get(BTOS_NATIONAL_URL, timeout=60, headers=BTOS_REQUEST_HEADERS)
-        national_response.raise_for_status()
-        sector_response = requests.get(BTOS_SECTOR_URL, timeout=60, headers=BTOS_REQUEST_HEADERS)
-        sector_response.raise_for_status()
-        candidate_national = parse_btos_national_workbook(national_response.content)
-        candidate_sector = parse_btos_sector_workbook(sector_response.content)
-        latest_national = candidate_national['Date'].max()
-        sector_dates = pd.to_datetime(candidate_sector['Observation Date'], errors='raise').unique()
-        if len(sector_dates) != 1 or pd.Timestamp(sector_dates[0]) != latest_national:
-            raise ValueError('BTOS national and sector release dates do not match')
-        if not local_sector.empty and latest_national < pd.to_datetime(local_sector['Observation Date']).max():
-            raise ValueError('BTOS sector candidate is older than retained snapshot')
-        merged, revisions = _merge_national_history(local_national,candidate_national)
-        # Do not silently mix a retained national revision with a new sector
-        # snapshot for that same period.
-        if any(issue.startswith(str(latest_national.date())) for issue in revisions):
-            raise ValueError(f'BTOS latest national observation has a pending revision: {revisions[:4]}')
-        _persist(merged, candidate_sector)
-        national, sector = merged, candidate_sector
-        source = "Census BTOS Live"
-        reports["business"] = {
-            "source_mode": "partial_refresh" if revisions else "live_refresh",
-            "errors": {"historical_revisions": f'{len(revisions)} historical revisions held; {revisions[:5]}'} if revisions else {},
-            "latest_publication_date": str(latest_national.date()),
-            "comparable_from": str(COMPARABLE_FROM.date()),
-            "national_rows": len(national),
-            "sector_rows": len(sector),
-        }
+        candidate_national, candidate_sector, acquisition = _refresh_core_btos(local_national,local_sector)
+        if candidate_national is None:
+            reports['business'] = acquisition
+        else:
+            latest_national = candidate_national['Date'].max()
+            sector_dates = pd.to_datetime(candidate_sector['Observation Date'], errors='raise').unique()
+            if len(sector_dates) != 1 or pd.Timestamp(sector_dates[0]) != latest_national:
+                raise ValueError('BTOS national and sector release dates do not match')
+            if not local_sector.empty and latest_national < pd.to_datetime(local_sector['Observation Date']).max():
+                raise ValueError('BTOS sector candidate is older than retained snapshot')
+            merged, revisions = _merge_national_history(local_national,candidate_national)
+            if any(issue.startswith(str(latest_national.date())) for issue in revisions):
+                raise ValueError(f'BTOS latest national observation has a pending revision: {revisions[:4]}')
+            _persist(merged, candidate_sector)
+            national, sector = merged, candidate_sector
+            source = "Census BTOS Live"
+            reports['business'] = {
+                **acquisition,
+                'source_mode':'partial_refresh' if revisions else 'live_refresh',
+                'errors':{'historical_revisions':f'{len(revisions)} historical revisions held; {revisions[:5]}'} if revisions else {},
+                'latest_publication_date':str(latest_national.date()),
+                'comparable_from':str(COMPARABLE_FROM.date()),
+                'national_rows':len(national),'sector_rows':len(sector),
+            }
     except Exception as exc:
         debug_print(f"BTOS adoption refresh failed -> {exc}")
         reports["business"] = {
@@ -570,7 +628,8 @@ def load_adoption_data(
     payload["depth"] = depth
     modes = [str(report.get("source_mode", "")) for report in reports.values()]
     payload["source_mode"] = (
-        "live_refresh" if modes and all(mode == "live_refresh" for mode in modes)
+        "live_refresh" if modes and "live_refresh" in modes and all(mode in {"live_refresh", "retained_current", "retained_official"} for mode in modes)
+        else "retained_current" if modes and all(mode in {"retained_current", "retained_official"} for mode in modes)
         else "partial_refresh" if any(mode in {"live_refresh", "partial_refresh"} for mode in modes)
         else "retained_fallback"
     )

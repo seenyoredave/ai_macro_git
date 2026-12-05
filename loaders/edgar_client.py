@@ -52,24 +52,27 @@ def sec_ticker_headers():
 
 @st.cache_data(ttl=86400)
 def load_ticker_cik_map():
-    response = requests.get(
-        SEC_TICKER_URL,
-        headers=sec_ticker_headers(),
-        timeout=30,
-    )
-    response.raise_for_status()
+    def retrieve():
+        response = requests.get(
+            SEC_TICKER_URL,
+            headers=sec_ticker_headers(),
+            timeout=30,
+        )
+        response.raise_for_status()
 
-    raw = response.json()
-    ticker_map = {}
+        raw = response.json()
+        ticker_map = {}
 
-    for _, row in raw.items():
-        ticker = str(row.get("ticker", "")).upper().strip()
-        cik = str(row.get("cik_str", "")).zfill(10)
+        for _, row in raw.items():
+            ticker = str(row.get("ticker", "")).upper().strip()
+            cik = str(row.get("cik_str", "")).zfill(10)
 
-        if ticker and cik:
-            ticker_map[ticker] = cik
+            if ticker and cik:
+                ticker_map[ticker] = cik
 
-    return ticker_map
+        return ticker_map
+    return acquire(("SEC", "ticker-map"), retrieve)[0]
+
 
 
 _SEC_LOCK = Lock()

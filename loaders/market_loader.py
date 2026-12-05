@@ -26,6 +26,10 @@ from config.market_clock import (
     yfinance_load_decision,
 )
 from loaders.company_fundamentals import extract_fundamental_fields, safe_float
+from loaders.yahoo_statement_cache import StatementPlan
+from loaders.edgar_client import load_ticker_cik_map
+from automation.refresh_graph import force_full_refresh_requested
+from loaders.acquisition_scope import scoped_refresh
 from loaders.edgar_loader import (
     describe_edgar_freshness_status,
     load_edgar,
@@ -322,7 +326,7 @@ def _safe_market_number(fast_info, info, *keys):
             return value
     return np.nan
 
-def _fetch_company_attempt(ticker, company):
+def _fetch_company_attempt(ticker, company, statement_plan=None):
     """Fetch one YFinance company and preserve transport/rate-limit diagnostics."""
     try:
         ticker_obj = yf.Ticker(ticker)
@@ -345,7 +349,8 @@ def _fetch_company_attempt(ticker, company):
         fast_info = {}
         shares = _safe_market_number({}, info, "sharesOutstanding")
         market_cap = price * shares if pd.notna(shares) and shares > 0 else _safe_market_number({}, info, "marketCap")
-        fundamentals = extract_fundamental_fields(ticker_obj, info)
+        view = statement_plan.view(ticker,ticker_obj,info) if statement_plan is not None else None
+        fundamentals = extract_fundamental_fields(view if view is not None else ticker_obj, info)
         net_debt = pd.to_numeric(fundamentals.get("Net Debt", np.nan), errors="coerce")
         forward_ebit = pd.to_numeric(
             fundamentals.get("Forward EBIT", np.nan), errors="coerce"
@@ -386,9 +391,14 @@ def _fetch_company_attempt(ticker, company):
             **year_to_date_snapshot(history, market_cap),
             **calc_trading_pressure_fields(history),
         }
+        if view is not None:
+            statement_plan.accept(ticker,view)
         return {
             "ticker": str(ticker).upper().strip(),
             "result": result,
+            "statements_reused":view.reused if view is not None else 0,
+            "statements_fetched":view.fetched if view is not None else 0,
+            "statements_failed":view.failed if view is not None else 0,
             "error": "",
             "rate_limited": False,
         }
@@ -401,6 +411,7 @@ def _fetch_company_attempt(ticker, company):
         }
 
 
+@scoped_refresh
 def pull_yfinance(ticker_tuple, attempts=YFINANCE_PULL_MAX_ATTEMPTS):
     """Pull the configured universe with provider-friendly adaptive pacing.
 
@@ -419,6 +430,14 @@ def pull_yfinance(ticker_tuple, attempts=YFINANCE_PULL_MAX_ATTEMPTS):
     market_date_retry_tickers = set()
     retry_delays = []
     rounds_run = 0
+    statement_plan = None
+    if automation_mode():
+        try:
+            cik_map=load_ticker_cik_map()
+        except Exception:
+            cik_map={}
+        statement_plan=StatementPlan(cik_map,force=force_full_refresh_requested())
+    statement_counts={name:0 for name in ('statements_reused','statements_fetched','statements_failed')}
     max_attempts = max(1, int(attempts))
 
     for attempt in range(max_attempts):
@@ -433,9 +452,15 @@ def pull_yfinance(ticker_tuple, attempts=YFINANCE_PULL_MAX_ATTEMPTS):
         batches = list(_chunked(items, batch_size))
         for batch_index, batch in enumerate(batches):
             with ThreadPoolExecutor(max_workers=workers) as executor:
-                outcomes = list(executor.map(lambda item: _fetch_company_attempt(*item), batch))
+                # Context variables are not inherited by new pool threads.
+                # Propagate the acquisition scope to coalesce SEC submissions.
+                futures = [executor.submit(copy_context().run, _fetch_company_attempt, *item,
+                            *([statement_plan] if statement_plan is not None else [])) for item in batch]
+                outcomes = [future.result() for future in futures]
 
             for outcome in outcomes:
+                for key in statement_counts:
+                    statement_counts[key] += int(outcome.get(key) or 0)
                 ticker = str(outcome.get("ticker") or "").upper().strip()
                 if not ticker:
                     continue
@@ -501,7 +526,17 @@ def pull_yfinance(ticker_tuple, attempts=YFINANCE_PULL_MAX_ATTEMPTS):
         if ticker in collected
     ]
     frame = pd.DataFrame(ordered)
+    cache_write_error = ""
+    if statement_plan is not None:
+        # Only coherent, successful market rows can advance statement state.
+        try:
+            statement_plan.persist(set(collected))
+        except Exception as exc:
+            cache_write_error = type(exc).__name__
+            debug_print(f"Yahoo statement cache write failed: {cache_write_error}")
     frame.attrs["provider_report"] = {
+        **statement_counts,
+        "statement_cache_write_error":cache_write_error,
         "requested_tickers": len(tickers),
         "succeeded_tickers": len(collected),
         "failed_tickers": sorted(pending),
@@ -661,6 +696,8 @@ def _load_yfinance_cached(
         report.update({
             "decision": decision,
             "refresh_trigger": trigger,
+            **{key:int(provider_report.get(key) or 0) for key in ("statements_reused","statements_fetched","statements_failed")},
+            "statement_cache_write_error":str(provider_report.get("statement_cache_write_error") or ""),
             "provider_attempt_rounds": int(provider_report.get("attempt_rounds") or 0),
             "provider_retry_rounds": int(provider_report.get("retry_rounds") or 0),
             "provider_fetch_attempts": int(provider_report.get("total_fetch_attempts") or 0),
