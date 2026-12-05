@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 import requests
 import streamlit as st
-from fredapi import Fred
+from loaders.official_series_refresh import SharedFredClient
 
 from archive.archive_reader import load_fred_history
 from config.debug_config import debug_print
@@ -36,7 +36,7 @@ def _optional_streamlit_secret(name: str, default=None):
 
 def _get_fred_client():
     key = os.getenv("FRED_API_KEY") or _optional_streamlit_secret("FRED_API_KEY")
-    return Fred(api_key=key) if key else None
+    return SharedFredClient() if key else None
 
 def _normalize_nfci_history(frame: pd.DataFrame | None) -> pd.DataFrame:
     columns = ["Date", "Value", "ANFCI"]
@@ -165,16 +165,17 @@ def load_nfci_history(
         except Exception as exc:
             debug_print(f"FRED failed: NFCI/ANFCI history -> {exc}")
 
-    try:
-        response = requests.get(NFCI_PUBLIC_CSV_URL, timeout=20)
-        response.raise_for_status()
-        normalized = _normalize_nfci_history(pd.read_csv(StringIO(response.text)))
-        if not normalized.empty:
-            _persist_nfci_history(normalized)
-            normalized.attrs["source"] = "FRED Public CSV"
-            return normalized
-    except Exception as exc:
-        debug_print(f"Public NFCI history load failed -> {exc}")
+    if fred is None:
+        try:
+            response = requests.get(NFCI_PUBLIC_CSV_URL, timeout=20)
+            response.raise_for_status()
+            normalized = _normalize_nfci_history(pd.read_csv(StringIO(response.text)))
+            if not normalized.empty:
+                _persist_nfci_history(normalized)
+                normalized.attrs["source"] = "FRED Public CSV"
+                return normalized
+        except Exception as exc:
+            debug_print(f"Public NFCI history load failed -> {exc}")
 
     archived = _load_archived_nfci_history()
     archived.attrs["source"] = "FRED Archive" if not archived.empty else "Unavailable"

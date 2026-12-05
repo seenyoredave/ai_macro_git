@@ -13,7 +13,7 @@ import streamlit as st
 from config.deployment import repository_writes_enabled
 from helpers.atomic_io import atomic_write_bundle, atomic_write_csv
 from config.debug_config import debug_print
-from loaders.census import parse_construction_workbook, merge_construction_history
+from loaders.census import parse_construction_workbook, merge_construction_history, fetch_census_dataset
 from analytics.spatial_context import infrastructure_attribution
 from loaders.compute_manufacturing_loader import load_compute_manufacturing_data
 from loaders.data_center_inventory_loader import load_data_center_inventory
@@ -194,10 +194,8 @@ def _load_local_locations() -> pd.DataFrame:
 
 
 def _load_live_construction() -> pd.DataFrame:
-    private_response = requests.get(CENSUS_PRIVATE_SA_URL, timeout=30); private_response.raise_for_status()
-    public_response = requests.get(CENSUS_PUBLIC_SA_URL, timeout=30); public_response.raise_for_status()
-    private = parse_private_infrastructure_workbook(private_response.content)
-    public = parse_public_infrastructure_workbook(public_response.content)
+    private = parse_private_infrastructure_workbook(fetch_census_dataset(CENSUS_PRIVATE_SA_URL))
+    public = parse_public_infrastructure_workbook(fetch_census_dataset(CENSUS_PUBLIC_SA_URL))
     if private["Observation Date"].max() != public["Observation Date"].max():
         raise ValueError("Census private and public construction release months differ")
     return _normalize_construction_history(private.merge(public, on="Observation Date", how="outer", validate="one_to_one"))

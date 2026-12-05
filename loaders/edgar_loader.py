@@ -6,6 +6,14 @@ Client, archive, and XBRL parsing concerns are separated behind this facade.
 from __future__ import annotations
 
 import time
+import hashlib
+import json
+from datetime import date, timedelta
+from pathlib import Path
+from config.deployment import automation_mode, repository_writes_enabled
+from automation.refresh_graph import force_full_refresh_requested
+from helpers.atomic_io import atomic_write_json
+from loaders.edgar_client import fetch_submissions
 
 import numpy as np
 import pandas as pd
@@ -83,21 +91,89 @@ def _empty_edgar_payload(status, *, source="Failed"):
     }
 
 
+_FILING_STATE_PATH = Path(__file__).resolve().parents[1] / "data" / "edgar_filing_state.json"
+
+
+def _read_filing_state():
+    try:
+        state = json.loads(_FILING_STATE_PATH.read_text())
+        return state if isinstance(state, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _filing_fingerprint(payload, cik):
+    if int(payload.get("cik", -1)) != int(cik):
+        raise ValueError("SEC submissions CIK mismatch")
+    recent = payload["filings"]["recent"]
+    columns = [recent[k] for k in ("accessionNumber", "form", "filingDate")]
+    if not columns[0] or len({len(c) for c in columns}) != 1 or not all(columns[0]):
+        raise ValueError("SEC submissions incomplete")
+    # All forms, not only 10-K/Q: amendments and foreign issuer releases matter.
+    rows = sorted(zip(*columns))
+    return hashlib.sha256(json.dumps(rows, separators=(",", ":")).encode()).hexdigest()
+
+
+def _facts_signature(payload):
+    fields = {}
+    for field in EDGAR_RESTORE_FIELDS:
+        value = payload.get(field)
+        if value is None or pd.isna(value):
+            fields[field] = None
+        elif field == "CIK":
+            fields[field] = str(int(float(value)))
+        elif field in ("Revenue", "Revenue Growth", "CapEx", "CapEx Growth", "Revenue FY", "CapEx FY"):
+            try:
+                fields[field] = format(float(value), ".12g")
+            except (ValueError, TypeError):
+                fields[field] = str(value)
+        else:
+            fields[field] = str(value)
+    return hashlib.sha256(json.dumps(fields, sort_keys=True).encode()).hexdigest()
+
+
+def _can_retain_facts(record, fallback, fingerprint, today):
+    try:
+        age = (today - date.fromisoformat(record["facts_date"])).days
+        return (0 <= age < 7 and fingerprint == record["filing_fingerprint"]
+                and fallback and _is_usable_edgar_row(fallback)
+                and _facts_signature(fallback) == record["facts_signature"])
+    except (KeyError, TypeError, ValueError):
+        return False
+
+
 def _fetch_live_edgar_subset(tickers_to_fetch, ticker_cik_map, archive_fallback_data, *, refresh_token=0):
     edgar_data = {}
     attempted = []
     succeeded = []
     failed = []
     rejected_quality = []
+    verified_unchanged = []
+    filing_check_failed = []
+    filing_aware = automation_mode() and repository_writes_enabled()
+    state = _read_filing_state() if filing_aware else {}
+    today = date.today()
+    force_all = force_full_refresh_requested()
 
     for ticker_upper in sorted(tickers_to_fetch):
-        attempted.append(ticker_upper)
-
         try:
             cik = ticker_cik_map.get(ticker_upper)
             if not cik:
                 raise ValueError(f"No CIK found for ticker {ticker_upper}")
 
+            fingerprint = None
+            fallback = archive_fallback_data.get(ticker_upper)
+            if filing_aware:
+                try:
+                    fingerprint = _filing_fingerprint(fetch_submissions(cik), cik)
+                except Exception:
+                    filing_check_failed.append(ticker_upper)
+                if fingerprint and not force_all and _can_retain_facts(state.get(ticker_upper, {}), fallback, fingerprint, today):
+                    edgar_data[ticker_upper] = fallback.copy()
+                    edgar_data[ticker_upper]["EDGAR Source"] = "Archive Filing Verified"
+                    verified_unchanged.append(ticker_upper)
+                    continue
+            attempted.append(ticker_upper)
             company_facts = fetch_company_facts(cik, refresh_token=int(refresh_token))
             metrics = extract_company_metrics(company_facts)
             live_payload = {
@@ -129,8 +205,12 @@ def _fetch_live_edgar_subset(tickers_to_fetch, ticker_cik_map, archive_fallback_
             else:
                 edgar_data[ticker_upper] = live_payload
                 succeeded.append(ticker_upper)
-
-            time.sleep(0.12)
+                if filing_aware and fingerprint and _is_usable_edgar_row(live_payload):
+                    state[ticker_upper] = {"filing_fingerprint": fingerprint,
+                                          "facts_signature": _facts_signature(live_payload),
+                                          "facts_date": today.isoformat()}
+                elif filing_aware:
+                    state.pop(ticker_upper, None)
 
         except Exception as exc:
             debug_print(f"EDGAR failed: {ticker_upper} -> {exc}")
@@ -148,7 +228,13 @@ def _fetch_live_edgar_subset(tickers_to_fetch, ticker_cik_map, archive_fallback_
                     source="Failed",
                 )
 
+    # The signature check on the next run prevents this state from authorizing
+    # a skip if the corresponding facts archive did not persist successfully.
+    if filing_aware:
+        atomic_write_json(state, _FILING_STATE_PATH)
     return edgar_data, {
+        "verified_unchanged_tickers": verified_unchanged,
+        "filing_check_failed_tickers": filing_check_failed,
         "live_attempted_tickers": attempted,
         "live_succeeded_tickers": succeeded,
         "live_failed_tickers": failed,
@@ -255,10 +341,12 @@ def load_edgar_with_report(tickers, force_refresh=False, allow_live=False, refre
     edgar_data.update(live_data)
     report.update(live_report)
 
-    if force_refresh:
+    if len(live_report.get("verified_unchanged_tickers", [])) == len(expected) and expected:
+        report["source_mode"] = "verified_unchanged"
+    elif force_refresh:
         report["source_mode"] = (
             "manual_live"
-            if live_report.get("live_succeeded_tickers")
+            if live_report.get("live_succeeded_tickers") or live_report.get("verified_unchanged_tickers")
             else "manual_archive_fallback"
         )
     elif len(tickers_to_fetch) == len(expected):

@@ -15,10 +15,16 @@ import requests
 
 from config.deployment import repository_writes_enabled
 from helpers.atomic_io import atomic_write_csv
+from loaders.provider_credentials import provider_key
+from loaders.acquisition_scope import acquire, current_scope
+from config.fred_indicators import FRED_INDICATORS
+from config.energy_config import ENERGY_PUBLIC_SERIES, ENERGY_POWER_SERIES
 
 FRED_CSV_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv"
 FRED_API_URL = "https://api.stlouisfed.org/fred/series/observations"
-BLS_API_URL = "https://api.bls.gov/publicAPI/v1/timeseries/data/"
+BLS_API_URL = "https://api.bls.gov/publicAPI/v2/timeseries/data/"
+_BLS_V1_URL = "https://api.bls.gov/publicAPI/v1/timeseries/data/"
+_FULL_FRED_IDS = set(FRED_INDICATORS.values()) | {spec["series_id"] for spec in (*ENERGY_PUBLIC_SERIES.values(), *ENERGY_POWER_SERIES.values())}
 DEFAULT_TIMEOUT = 30
 AUTOMATION_TIMEOUT = 12
 _API_LOCK = threading.Lock()
@@ -148,21 +154,28 @@ def fetch_fred_series_batch(
         return FredSeriesBatch()
     key = _fred_api_key()
     if key:
+        scope = current_scope()
         def fetch(series_id):
-            try:
-                return series_id, _fetch_api_series(series_id, key, start_date, _request_timeout(timeout)), None
-            except Exception as exc:
-                return series_id, None, str(exc)
+            # Core and energy consumers need full history for existing derived
+            # metrics. Fetch their common superset once, even if a domain asks first.
+            window = None if scope is not None and series_id in _FULL_FRED_IDS else start_date
+            def retrieve():
+                try:
+                    return _fetch_api_series(series_id, key, window, _request_timeout(timeout)), None
+                except Exception as exc:
+                    return None, str(exc)
+            (frame, error), called = acquire(("FRED", series_id, window), retrieve, scope=scope)
+            if frame is not None and start_date:
+                frame = frame.loc[frame["Date"].ge(pd.Timestamp(start_date))].reset_index(drop=True)
+            return series_id, frame, error, int(called)
         with ThreadPoolExecutor(max_workers=min(3, len(ids))) as pool:
             results = list(pool.map(fetch, ids))
-        output = FredSeriesBatch(network_requests=len(ids), providers={sid: "FRED" for sid in ids})
-        for series_id, frame, error in results:
+        output = FredSeriesBatch(network_requests=sum(row[3] for row in results), providers={sid: "FRED" for sid in ids})
+        for series_id, frame, error, _ in results:
             if error:
                 output.errors[series_id] = error
             else:
                 output[series_id] = frame
-        if not output:
-            raise RuntimeError("; ".join(output.errors.values()))
         return output
     params = {"id": ",".join(ids)}
     if start_date:
@@ -215,9 +228,12 @@ def _parse_bls_series(series_id: str, rows: list[dict]) -> pd.DataFrame:
     return frame.sort_values("Date").reset_index(drop=True)
 
 
-def fetch_bls_series_batch(series_ids: Iterable[str], *, start_date: str | None = None,
+def _fetch_bls_series_uncached(series_ids: Iterable[str], *, start_date: str | None = None,
                            timeout: int | None = None) -> FredSeriesBatch:
-    """BLS v1 POST: at most 25 series and 10 calendar years per request."""
+    """Registered BLS v2: up to 50 series and 20 years per request.
+
+    Unregistered local clients use the original smaller v1 limits.
+    """
     ids = list(dict.fromkeys(str(s).strip() for s in series_ids if str(s).strip()))
     output = FredSeriesBatch(providers={sid: "BLS" for sid in ids})
     if not ids:
@@ -225,19 +241,26 @@ def fetch_bls_series_batch(series_ids: Iterable[str], *, start_date: str | None 
     start = pd.Timestamp(start_date or f"{date.today().year - 9}-01-01")
     end_year = date.today().year
     pieces = {sid: [] for sid in ids}
-    for year in range(start.year, end_year + 1, 10):
-        for offset in range(0, len(ids), 25):
-            batch = ids[offset:offset + 25]
+    key = provider_key("BLS_API_KEY")
+    years, size = (20, 50) if key else (10, 25)
+    endpoint = BLS_API_URL if key else _BLS_V1_URL
+    for year in range(start.year, end_year + 1, years):
+        for offset in range(0, len(ids), size):
+            batch = ids[offset:offset + size]
             output.network_requests += 1
+            request = {"seriesid": batch, "startyear": str(year), "endyear": str(min(year + years - 1, end_year))}
+            if key:
+                request["registrationkey"] = key
             try:
-                response = requests.post(BLS_API_URL, json={"seriesid": batch,
-                    "startyear": str(year), "endyear": str(min(year + 9, end_year))},
+                response = requests.post(endpoint, json=request,
                     timeout=max(30, _request_timeout(timeout)),
                     headers={"User-Agent": "ai-macro-domain-refresh/1.2", "Accept": "application/json"})
                 response.raise_for_status()
                 payload = response.json()
                 if payload.get("status") != "REQUEST_SUCCEEDED":
-                    raise ValueError(f"BLS {payload.get('status', 'unknown')}: {payload.get('message', [])}")
+                    raise ValueError("BLS request was not successful")
+                if key and any(re.search(r"registrat|api.?key|unregistered|invalid key", str(msg), re.I) for msg in payload.get("message", [])):
+                    raise ValueError("BLS registration rejected")
                 results = payload.get("Results", {}).get("series", [])
                 if not isinstance(results, list):
                     raise ValueError("BLS response lacks series list")
@@ -250,14 +273,14 @@ def fetch_bls_series_batch(series_ids: Iterable[str], *, start_date: str | None 
                 for sid in batch:
                     try:
                         parsed = _parse_bls_series(sid, returned.get(sid, []))
-                        if not parsed["Date"].dt.year.between(year, min(year + 9, end_year)).all():
+                        if not parsed["Date"].dt.year.between(year, min(year + years - 1, end_year)).all():
                             raise ValueError(f"BLS observations outside requested years for {sid}")
                         pieces[sid].append(parsed)
                     except Exception as exc:
                         output.errors[sid] = f"{type(exc).__name__}: {exc}"
             except Exception as exc:
                 for sid in batch:
-                    output.errors[sid] = f"BLS {type(exc).__name__}: {exc}"
+                    output.errors[sid] = f"BLS {type(exc).__name__}: request or response validation failed"
     for sid in ids:
         if sid in output.errors or not pieces[sid]:
             output.errors.setdefault(sid, "BLS returned no usable observations")
@@ -269,6 +292,40 @@ def fetch_bls_series_batch(series_ids: Iterable[str], *, start_date: str | None 
             continue
         output[sid] = frame
     return output
+
+
+def configure_bls_plan(*, workforce=False, economic=False):
+    scope = current_scope()
+    if scope is None:
+        return
+    root = Path(__file__).resolve().parents[1] / "data"
+    names = []
+    if workforce:
+        names += ["workforce_ces_history.csv", "workforce_job_openings_history.csv", "workforce_labor_flows_history.csv"]
+    if economic:
+        names += ["economic_impact_productivity_history.csv", "economic_value_transmission_history.csv", "household_earnings_distribution_history.csv"]
+    ids = set(getattr(scope, "bls_plan", ()))
+    for name in names:
+        path = root / name
+        if path.exists():
+            try:
+                frame = pd.read_csv(path, usecols=["Series ID"])
+            except (OSError, ValueError):
+                continue  # the owning loader reports the template failure
+            ids.update(s for s in frame["Series ID"].dropna().astype(str).unique()
+                       if _BLS_NATIVE.fullmatch(s) and s not in _FRED_VERIFIED_EXCEPTIONS)
+    scope.bls_plan = tuple(sorted(ids))
+
+
+def fetch_bls_series_batch(series_ids: Iterable[str], *, start_date=None, timeout=None):
+    ids = tuple(dict.fromkeys(str(s).strip() for s in series_ids if str(s).strip()))
+    scope = current_scope()
+    plan = getattr(scope, "bls_plan", ())
+    group = plan if start_date == "2020-01-01" and set(ids).issubset(plan) and plan else tuple(sorted(ids))
+    batch, called = acquire(("BLS", group, start_date), lambda: _fetch_bls_series_uncached(group, start_date=start_date, timeout=timeout))
+    return FredSeriesBatch({sid: batch[sid] for sid in ids if sid in batch},
+        errors={sid: batch.errors[sid] for sid in ids if sid in batch.errors},
+        network_requests=batch.network_requests if called else 0, providers={sid:"BLS" for sid in ids})
 
 
 def _fetch_official_series_batch(series_ids: list[str], *, start_date: str | None) -> FredSeriesBatch:
@@ -479,3 +536,10 @@ def refresh_single_series(
             "returned_rows": int(len(output)),
             "network_requests": 1,
         }
+
+
+class SharedFredClient:
+    """Minimal Fred.get_series interface backed by the common acquisition path."""
+    def get_series(self, series_id):
+        frame = fetch_fred_series(series_id)
+        return frame.set_index("Date")["Value"].rename(series_id)

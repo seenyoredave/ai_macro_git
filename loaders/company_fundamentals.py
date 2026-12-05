@@ -424,7 +424,25 @@ def calc_financial_condition_fields(ticker_obj, info, capex_value=np.nan):
         **calc_financial_deterioration_fields(ticker_obj),
     }
 
+class _FundamentalView:
+    def __init__(self, ticker):
+        self.ticker = ticker
+        self.values = {}
+
+    def __getattr__(self, name):
+        if name not in self.values:
+            try:
+                self.values[name] = (getattr(self.ticker, name), None)
+            except Exception as exc:
+                self.values[name] = (None, exc)
+        value, error = self.values[name]
+        if error is not None:
+            raise error
+        return value
+
+
 def extract_fundamental_fields(ticker_obj, info):
+    ticker_obj = _FundamentalView(ticker_obj)
     capex, capex_growth = calc_capex_metrics(ticker_obj)
     latest_revenue = _safe_info_number(info, "totalRevenue", "total_revenue")
     if pd.isna(latest_revenue):

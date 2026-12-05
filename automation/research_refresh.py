@@ -165,6 +165,10 @@ def _node_outcome(report: Any, *, attempted_live: bool) -> tuple[str, str]:
     fallback_only = "fallback" in mode and "live" not in mode and "refresh" not in mode
     if any(token in mode for token in fatal_tokens) or fallback_only:
         return "failed", error_text or f"source_mode={mode or 'unknown'}"
+    if any(payload.get(k) for k in ("live_failed_tickers", "live_rejected_quality_tickers", "missing_tickers", "archive_fallback_tickers", "invalid_price_tickers")):
+        return "partial", error_text or "Incomplete market/issuer coverage"
+    if mode == "manual_archive_fallback" or mode in {"retained", "archive_read_mode"}:
+        return "failed", error_text or f"source_mode={mode}"
     if "partial" in mode or errors:
         return "partial", error_text
     return "success", ""
@@ -266,6 +270,10 @@ def _energy_node_report(energy_data: dict, node_id: str) -> dict[str, Any]:
     raise KeyError(node_id)
 
 
+from loaders.acquisition_scope import scoped_refresh
+
+
+@scoped_refresh
 def refresh_research_state(*, as_of=None, live: bool = True, run_id: str = "") -> RefreshBundle:
     """Build one complete publication candidate using an incremental source DAG.
 
@@ -298,6 +306,9 @@ def refresh_research_state(*, as_of=None, live: bool = True, run_id: str = "") -
         for node_id in tuple(plan.decisions):
             plan.retain(node_id, reason="retained_mode")
 
+    from loaders.official_series_refresh import configure_bls_plan
+    configure_bls_plan(workforce=live and plan.should_refresh("workforce"),
+                       economic=live and plan.should_refresh("economic_outcomes"))
     ticker_map = {ticker: ticker for ticker in all_tickers()}
 
     # Source DAG: domain-owned providers. Retained FRED is available before the

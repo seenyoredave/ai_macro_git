@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 import requests
 import streamlit as st
+from loaders.eia_api import RETAIL_URL, fetch_retail, merge_retail
 from bs4 import BeautifulSoup
 
 from config.deployment import repository_writes_enabled
@@ -597,7 +598,11 @@ def _refresh(scope: str = "all"):
         except Exception as exc:
             errors[label] = f"{type(exc).__name__}: {exc}"
 
-    apply("retail_history", lambda: fetched("retail_history", URLS["retail"]), _parse_retail)
+    def retail_candidate():
+        resolved_urls["retail_history"] = RETAIL_URL
+        return merge_retail(frames.get("retail_history", pd.DataFrame()), fetch_retail())
+
+    apply("retail_history", retail_candidate, lambda frame: frame)
     apply("generation_history", lambda: fetched("generation_history", URLS["generation"]), _parse_generation)
     apply("generators", lambda: fetched("generators", _latest_generator_url()), _parse_generators)
     apply(

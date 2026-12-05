@@ -27,6 +27,7 @@ from config.deployment import repository_writes_enabled
 from helpers.atomic_io import atomic_write_csv
 from config.market_clock import EASTERN_TIME, eastern_now, utc_now
 from loaders.energy_market_loader import load_energy_market_data
+from loaders.eia_api import fetch_retail
 from loaders.official_series_refresh import fetch_fred_series_batch
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -264,13 +265,10 @@ def parse_eia_retail_price_workbook(content: bytes) -> pd.DataFrame:
     return history
 
 def _fetch_retail_price_history() -> pd.DataFrame:
-    response = requests.get(
-        ENERGY_RETAIL_PRICE_XLSX_URL,
-        timeout=ENERGY_REQUEST_TIMEOUT,
-        headers={"User-Agent": "ai-macro-energy-tab/1.2"},
-    )
-    response.raise_for_status()
-    return parse_eia_retail_price_workbook(response.content)
+    retail = fetch_retail()
+    national = retail.loc[retail.Geography.eq("United States") & retail.Sector.isin(["Commercial", "Industrial"])].copy()
+    national["Series"] = national["Sector"] + " Electricity Price"
+    return _normalize_long_history(national.rename(columns={"Price Cents per kWh":"Value"})[["Date","Series","Value"]])
 
 def _merge_histories(*frames: pd.DataFrame) -> pd.DataFrame:
     usable = [frame for frame in frames if frame is not None and not frame.empty]

@@ -24,6 +24,7 @@ from bs4 import BeautifulSoup
 from config.debug_config import debug_print
 from config.deployment import repository_writes_enabled
 from helpers.atomic_io import atomic_write_csv, atomic_write_bundle
+from loaders.provider_credentials import require_provider_key
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = PROJECT_ROOT / "data" / "connectivity"
@@ -33,6 +34,7 @@ GATEWAY_PATH = DATA_DIR / "gateway_ledger.csv"  # legacy compatibility
 CABLE_SYSTEM_PATH = DATA_DIR / "submarine_cable_systems.csv"
 LANDING_MARKET_PATH = DATA_DIR / "cable_landing_markets.csv"
 INTERCONNECTION_MARKET_PATH = DATA_DIR / "interconnection_market_summary.csv"
+FACILITY_PATH = DATA_DIR / "interconnection_facilities.csv"
 FACILITY_SUMMARY_PATH = DATA_DIR / "interconnection_facility_summary.csv"
 MIDDLE_MILE_AWARDS_PATH = DATA_DIR / "middle_mile_awards.csv"
 MIDDLE_MILE_SUMMARY_PATH = DATA_DIR / "middle_mile_summary.csv"
@@ -495,20 +497,56 @@ def _parse_telegeography_catalog() -> pd.DataFrame:
 
 
 def _fetch_peeringdb_facilities() -> pd.DataFrame:
+    key = require_provider_key("PEERINGDB_API_KEY")
     records: list[dict] = []
-    skip = 0
-    limit = 250
-    for _ in range(12):
-        response = requests.get(PEERINGDB_FACILITY_URL, params={"country":"US","limit":limit,"skip":skip}, timeout=35, headers={"User-Agent":"ai-macro-connectivity/1.2"})
-        response.raise_for_status()
-        payload = response.json()
-        batch = payload.get("data", []) if isinstance(payload, dict) else []
-        if not batch:
-            break
+    seen = set()
+    skip, limit = 0, 250
+    reported_total = None
+    # Stop only at an explicit terminal page. A safety bound is an error,
+    # never evidence of a complete registry.
+    for _ in range(400):
+        try:
+            response = requests.get(PEERINGDB_FACILITY_URL,
+                params={"country":"US", "limit":limit, "skip":skip, "depth":0},
+                timeout=35, headers={"User-Agent":"ai-macro-connectivity/1.3",
+                                    "Authorization":f"Api-Key {key}"})
+            response.raise_for_status()
+            payload = response.json()
+        except Exception as exc:
+            raise RuntimeError(f"PeeringDB acquisition failed ({type(exc).__name__})") from None
+        batch = payload.get("data") if isinstance(payload, dict) else None
+        if not isinstance(batch, list) or payload.get("error"):
+            raise ValueError("PeeringDB invalid page")
+        meta = payload.get("meta") or {}
+        pagination = meta.get("pagination") or {}
+        total = pagination.get("count", pagination.get("total"))
+        if total is not None:
+            total = int(total)
+            if reported_total is not None and total != reported_total:
+                raise ValueError("PeeringDB registry changed during pagination")
+            reported_total = total
+        for row in batch:
+            identity = row.get("id")
+            if identity is None or identity in seen or row.get("country") != "US" or not row.get("name"):
+                raise ValueError("PeeringDB invalid or duplicate US facility identity")
+            seen.add(identity)
         records.extend(batch)
-        if len(batch) < limit:
-            break
-        skip += limit
+        skip += len(batch)
+        if reported_total is not None:
+            if skip > reported_total:
+                raise ValueError("PeeringDB count mismatch")
+            if skip == reported_total:
+                break
+            if not batch:
+                raise ValueError("PeeringDB ended before reported count")
+        elif len(batch) < limit:
+            if pagination.get("next"):
+                if not batch:
+                    raise ValueError("PeeringDB empty nonterminal page")
+            else:
+                break
+    else:
+        raise ValueError("PeeringDB pagination safety bound exceeded")
     if len(records) < 250:
         raise ValueError(f"PeeringDB facility refresh returned only {len(records)} U.S. rows")
     frame = pd.DataFrame(records)
@@ -563,7 +601,7 @@ def _state_summary(ixps: pd.DataFrame, landing_markets: pd.DataFrame, middle_mil
         award_state = awards.groupby("State", as_index=False).agg(**{"Middle-Mile Awards":("Award Recipient","size"),"Federal Middle-Mile Award USD":("Federal Award","sum"),"Disclosed Award Miles":("Disclosed Route Miles",lambda values: values.sum(min_count=1))})
         state = state.merge(award_state, on="State", how="outer")
     if isinstance(facilities, pd.DataFrame) and not facilities.empty and "State" in facilities.columns:
-        fac = facilities.groupby("State", as_index=False).agg(**{"PeeringDB Facilities":("Facility","nunique"),"Facility Networks Present":("Networks Present",lambda values: pd.to_numeric(values, errors="coerce").sum(min_count=1))})
+        fac = facilities.groupby("State", as_index=False).agg(**{"PeeringDB Facilities":("Facility ID","nunique"),"Facility Networks Present":("Networks Present",lambda values: pd.to_numeric(values, errors="coerce").sum(min_count=1))})
         state = state.merge(fac, on="State", how="outer")
     state = state.merge(_published_development_by_state(campuses), on="State", how="outer")
     integer_columns = ["IXPs","Reported Memberships","Physical Locations","Landing Markets","Middle-Mile Awards","Published Campuses","PeeringDB Facilities"]
@@ -678,7 +716,7 @@ def _augment_national(national: pd.DataFrame, cables: pd.DataFrame, landing_mark
     row["Selected Landing Markets"] = int(len(landing_markets))
     row["Interconnection Markets"] = int(len(ixp_markets))
     if isinstance(facilities, pd.DataFrame) and not facilities.empty:
-        row["PeeringDB Facilities"] = int(facilities.get("Facility", pd.Series(dtype=str)).nunique())
+        row["PeeringDB Facilities"] = int(facilities.get("Facility ID", pd.Series(dtype=str)).nunique())
     elif isinstance(facility_summary, pd.DataFrame) and not facility_summary.empty:
         row["PeeringDB Facility Coverage Floor"] = _finite(facility_summary.iloc[-1].get("Public Search Result Floor")) and int(float(facility_summary.iloc[-1].get("Public Search Result Floor"))) or 0
     if isinstance(middle_summary, pd.DataFrame) and not middle_summary.empty:
@@ -712,7 +750,7 @@ def load_connectivity_data(campuses: pd.DataFrame | None = None, *, force_refres
     landing_markets = _load_csv(LANDING_MARKET_PATH)
     ixp_markets = _load_csv(INTERCONNECTION_MARKET_PATH)
     facility_summary = _load_csv(FACILITY_SUMMARY_PATH)
-    facilities = pd.DataFrame()
+    facilities = _load_csv(FACILITY_PATH)
     middle_awards = _load_csv(MIDDLE_MILE_AWARDS_PATH)
     retained_middle_summary = _load_csv(MIDDLE_MILE_SUMMARY_PATH)
     middle_summary = retained_middle_summary.copy()
@@ -720,7 +758,7 @@ def load_connectivity_data(campuses: pd.DataFrame | None = None, *, force_refres
     layer_reports = {
         "ixp": {"source_mode":"retained","error":""},
         "cable_catalog": {"source_mode":"retained","error":""},
-        "interconnection_facilities": {"source_mode":"retained_summary","error":""},
+        "interconnection_facilities": {"source_mode":"retained" if not facilities.empty else "retained_summary","error":""},
         "middle_mile": {"source_mode":"retained","error":""},
     }
     # Report the actual retained coverage until a live candidate is accepted.
@@ -773,10 +811,22 @@ def load_connectivity_data(campuses: pd.DataFrame | None = None, *, force_refres
             debug_print(f"Connectivity cable refresh failed -> {exc}")
 
         try:
-            facilities = _fetch_peeringdb_facilities()
+            candidate = _fetch_peeringdb_facilities()
+            if not facilities.empty and len(candidate) < len(facilities) * .8:
+                raise ValueError("PeeringDB facility coverage dropped by more than 20%")
+            if repository_writes_enabled():
+                manifest = _load_csv(MANIFEST_PATH)
+                payloads = {FACILITY_PATH: candidate.to_csv(index=False).encode("utf-8")}
+                if not manifest.empty and {"Dataset", "File", "Source", "Source URL", "Refresh Method", "Coverage", "Boundary", "Retrieved"}.issubset(manifest):
+                    mask = manifest["Dataset"].eq("Interconnection facility coverage")
+                    if mask.any():
+                        manifest.loc[mask, ["File", "Source URL", "Refresh Method", "Coverage", "Boundary", "Retrieved"]] = [FACILITY_PATH.name, PEERINGDB_FACILITY_URL, "Authenticated JSON API pagination", "Unique US facility IDs", "Operator-maintained registry; facility and network counts are self-reported.", str(candidate["Observation Date"].iloc[0])]
+                        payloads[MANIFEST_PATH] = manifest.to_csv(index=False).encode("utf-8")
+                atomic_write_bundle(payloads, transaction_key=FACILITY_PATH)
+            facilities = candidate
             layer_reports["interconnection_facilities"]["source_mode"] = "live_refresh"
         except Exception as exc:
-            layer_reports["interconnection_facilities"] = {"source_mode":"retained_summary","error":f"{type(exc).__name__}: {exc}"}
+            layer_reports["interconnection_facilities"] = {"source_mode":"retained_fallback" if not facilities.empty else "retained_summary","error":f"{type(exc).__name__}: {exc}"}
             debug_print(f"Connectivity facility refresh failed -> {exc}")
 
         # The 2023 award announcement is a historical program observation,
@@ -836,7 +886,8 @@ def load_connectivity_data(campuses: pd.DataFrame | None = None, *, force_refres
             "selected_landing_markets": int(len(landing_markets)),
             "ixp_rows": int(len(ixps)),
             "interconnection_markets": int(len(ixp_markets)),
-            "facility_rows_live": int(len(facilities)),
+            "facility_rows_live": int(len(facilities)) if layer_reports["interconnection_facilities"]["source_mode"] == "live_refresh" else 0,
+            "facility_rows_available": int(len(facilities)),
             "facility_search_floor": (lambda value: int(value) if pd.notna(value) else 0)(pd.to_numeric(facility_summary.iloc[-1].get("Public Search Result Floor"), errors="coerce")) if not facility_summary.empty else 0,
             "middle_mile_awards": int(len(middle_awards)),
             "middle_mile_award_miles_disclosed": float(award_miles.sum(min_count=1)) if not award_miles.empty and pd.notna(award_miles.sum(min_count=1)) else np.nan,

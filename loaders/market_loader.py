@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import time
 from concurrent.futures import ThreadPoolExecutor
+from contextvars import copy_context
 
 import numpy as np
 import pandas as pd
@@ -325,10 +326,26 @@ def _fetch_company_attempt(ticker, company):
     """Fetch one YFinance company and preserve transport/rate-limit diagnostics."""
     try:
         ticker_obj = yf.Ticker(ticker)
-        fast_info = getattr(ticker_obj, "fast_info", {}) or {}
         info = getattr(ticker_obj, "info", {}) or {}
+        raw = ticker_obj.history(period="2y", auto_adjust=False)
+        if raw is None or raw.empty or not {"Close", "Adj Close", "High", "Low"}.issubset(raw):
+            raise ValueError("price history lacks raw and adjusted observations")
+        raw = raw.sort_index().dropna(subset=["Close", "Adj Close"])
+        if raw.empty or raw.index.has_duplicates:
+            raise ValueError("price history empty or duplicate dates")
+        price = safe_float(raw["Close"].iloc[-1])
+        market_data_date = pd.to_datetime(raw.index[-1], errors="coerce", utc=True)
+        if pd.isna(price) or price <= 0 or not np.isfinite(price) or pd.isna(market_data_date):
+            raise ValueError("invalid dated market price")
+        history = raw.copy()
+        history["Close"] = raw["Adj Close"]
+        trailing = raw.loc[raw.index >= raw.index[-1] - pd.Timedelta(days=365)]
+        # FastInfo can trigger additional history and shares requests. Derive
+        # the price-dependent fields from this one history and quote payload.
+        fast_info = {}
+        shares = _safe_market_number({}, info, "sharesOutstanding")
+        market_cap = price * shares if pd.notna(shares) and shares > 0 else _safe_market_number({}, info, "marketCap")
         fundamentals = extract_fundamental_fields(ticker_obj, info)
-        market_cap = _safe_market_number(fast_info, info, "market_cap", "marketCap")
         net_debt = pd.to_numeric(fundamentals.get("Net Debt", np.nan), errors="coerce")
         forward_ebit = pd.to_numeric(
             fundamentals.get("Forward EBIT", np.nan), errors="coerce"
@@ -347,17 +364,6 @@ def _fetch_company_attempt(ticker, company):
             else np.nan
         )
 
-        history = ticker_obj.history(period="2y", auto_adjust=True)
-        if history is None or history.empty:
-            raise ValueError("price history was empty")
-        history = history.dropna(subset=["Close"])
-        if history.empty:
-            raise ValueError("price history contained no valid close")
-
-        market_data_date = pd.to_datetime(
-            history.index[-1], errors="coerce", utc=True
-        )
-
         result = {
             "Ticker": ticker,
             "Company": company,
@@ -366,7 +372,7 @@ def _fetch_company_attempt(ticker, company):
                 if pd.notna(market_data_date)
                 else None
             ),
-            "Price": _safe_market_number(fast_info, info, "last_price", "regularMarketPrice"),
+            "Price": price,
             "Beta": _safe_market_number(fast_info, info, "beta"),
             "P/E": _safe_market_number(fast_info, info, "trailing_pe", "trailingPE"),
             "Forward EV/EBIT": forward_ev_ebit,
@@ -374,8 +380,8 @@ def _fetch_company_attempt(ticker, company):
             "Enterprise Value": enterprise_value,
             "Revenue": _safe_market_number(fast_info, info, "total_revenue", "totalRevenue"),
             **fundamentals,
-            "52W High": _safe_market_number(fast_info, info, "year_high", "fiftyTwoWeekHigh"),
-            "52W Low": _safe_market_number(fast_info, info, "year_low", "fiftyTwoWeekLow"),
+            "52W High": safe_float(trailing["High"].max()),
+            "52W Low": safe_float(trailing["Low"].min()),
             "1Y Return": one_year_return(history),
             **year_to_date_snapshot(history, market_cap),
             **calc_trading_pressure_fields(history),
@@ -804,8 +810,8 @@ def _load_market_universe_cached(
     )
     if concurrent_live:
         with ThreadPoolExecutor(max_workers=2, thread_name_prefix="market-source") as executor:
-            yf_future = executor.submit(load_yfinance_leg)
-            edgar_future = executor.submit(load_edgar_leg)
+            yf_future = executor.submit(copy_context().run, load_yfinance_leg)
+            edgar_future = executor.submit(copy_context().run, load_edgar_leg)
             raw_yf, yf_elapsed = yf_future.result()
             raw_edgar, edgar_runtime_report, edgar_elapsed = edgar_future.result()
     else:

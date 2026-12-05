@@ -10,7 +10,7 @@ import streamlit as st
 from config.debug_config import debug_print
 from config.deployment import repository_writes_enabled
 from helpers.atomic_io import atomic_write_csv, synchronized_path
-from loaders.census import parse_construction_workbook, merge_construction_history
+from loaders.census import parse_construction_workbook, merge_construction_history, fetch_census_dataset
 from config.market_clock import market_date
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -164,11 +164,10 @@ def load_data_center_construction(
             "source": "Census Retained History Unavailable",
         }
     try:
-        response = requests.get(CENSUS_PRIVATE_SA_URL, timeout=30)
-        response.raise_for_status()
+        content = fetch_census_dataset(CENSUS_PRIVATE_SA_URL)
         parsed = merge_construction_history(
             local if local is not None else pd.DataFrame(),
-            parse_private_construction_workbook(response.content),
+            parse_private_construction_workbook(content),
             columns=["Data Center Construction", "Private Nonresidential Construction"],
         )
         _persist_construction_history(parsed)

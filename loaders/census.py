@@ -106,3 +106,13 @@ def merge_construction_history(retained: pd.DataFrame, candidate: pd.DataFrame, 
     # the current workbook remain exactly as published in prior vintages.
     merged = new.combine_first(old).sort_index().reset_index()
     return merged[["Observation Date", *columns]]
+
+
+def fetch_census_dataset(url, *, timeout=30):
+    import requests
+    from loaders.acquisition_scope import acquire
+    def retrieve():
+        response = requests.get(url, timeout=timeout)
+        response.raise_for_status()
+        return response.content
+    return acquire(("Census", "dataset", url), retrieve)[0]

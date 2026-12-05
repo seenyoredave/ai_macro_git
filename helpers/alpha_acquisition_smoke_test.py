@@ -51,13 +51,15 @@ class AcquisitionTests(TestCase):
                                         {"year":"2024", "period":"M13", "value":"999"}]},
             {"seriesID":ids[1], "data":[]},
         ]}})
-        with mock.patch.object(official.requests, "post", return_value=response) as post:
+        with mock.patch.object(official, "provider_key", return_value="fixture-bls-key"), \
+             mock.patch.object(official.requests, "post", return_value=response) as post:
             batch = official.fetch_bls_series_batch(ids, start_date="2024-01-01")
         self.assertEqual(batch[ids[0]].Value.tolist(), [234.1])
         self.assertIn(ids[1], batch.errors)
         self.assertEqual(batch.network_requests, 1)
         self.assertEqual(post.call_args.kwargs["json"]["seriesid"], ids)
         self.assertEqual(post.call_args.args[0], official.BLS_API_URL)
+        self.assertEqual(post.call_args.kwargs["json"]["registrationkey"], "fixture-bls-key")
 
     def test_bls_and_fred_routes_are_isolated(self):
         ids = ["CES2023713003", "JTS540099000000000QUR", "PRS85006093", "LES1252881600Q", "CPIAUCSL"]

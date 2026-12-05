@@ -1,0 +1,41 @@
+name: AI Macro live pipeline contract verification
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source (read only)
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@42375524e23c412d93fb67b49958b491fce71c38 # v5.4.0
+        with:
+          python-version: '3.13'
+          cache: pip
+      - name: Install runtime
+        run: python -m pip install --disable-pip-version-check -r requirements.txt
+      - name: Verify actual data contracts without writing retained state
+        env:
+          AI_MACRO_MODE: public
+          EIA_API_KEY: ${{ secrets.EIA_API_KEY }}
+          CENSUS_API_KEY: ${{ secrets.CENSUS_API_KEY }}
+          BLS_API_KEY: ${{ secrets.BLS_API_KEY }}
+          PEERINGDB_API_KEY: ${{ secrets.PEERINGDB_API_KEY }}
+          PIPELINE_CAPTURE_DIR: ${{ runner.temp }}/pipeline-contract-captures
+        run: python helpers/verify_pipeline_contracts.py
+      - name: Upload public source-response samples
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: pipeline-contract-captures
+          path: ${{ runner.temp }}/pipeline-contract-captures
+          if-no-files-found: ignore
+          retention-days: 7

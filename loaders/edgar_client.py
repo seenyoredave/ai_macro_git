@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import os
+import time
+from threading import Lock
+from loaders.acquisition_scope import acquire
 
 import requests
 import streamlit as st
@@ -69,13 +72,36 @@ def load_ticker_cik_map():
     return ticker_map
 
 
-@st.cache_data(ttl=86400)
+_SEC_LOCK = Lock()
+_SEC_NEXT = 0.0
+
+
+def _sec_json(url):
+    global _SEC_NEXT
+    with _SEC_LOCK:
+        time.sleep(max(0., _SEC_NEXT - time.monotonic()))
+        _SEC_NEXT = time.monotonic() + .15
+    response = requests.get(url, headers=sec_headers(), timeout=30)
+    response.raise_for_status()
+    return response.json()
+
+
+def fetch_submissions(cik):
+    cik = str(int(cik)).zfill(10)
+    return acquire(("SEC", "submissions", cik), lambda: _sec_json(f"https://data.sec.gov/submissions/CIK{cik}.json"))[0]
+
+
 def fetch_company_facts(cik, refresh_token: int = 0):
     # refresh_token is intentionally unused in the request body; it is part of
     # Streamlit's cache key so an explicit EDGAR refresh cannot reuse a stale
     # Companyfacts payload from earlier in the 24-hour cache window.
     del refresh_token
-    url = SEC_COMPANY_FACTS_URL.format(cik=cik)
-    response = requests.get(url, headers=sec_headers(), timeout=30)
-    response.raise_for_status()
-    return response.json()
+    cik = str(int(cik)).zfill(10)
+    def retrieve():
+        payload = _sec_json(SEC_COMPANY_FACTS_URL.format(cik=cik))
+        if not isinstance(payload, dict) or not isinstance(payload.get("facts"), dict):
+            raise ValueError("SEC CompanyFacts schema mismatch")
+        if payload.get("cik") is not None and int(payload["cik"]) != int(cik):
+            raise ValueError("SEC CompanyFacts issuer mismatch")
+        return payload
+    return acquire(("SEC", "companyfacts", cik), retrieve)[0]

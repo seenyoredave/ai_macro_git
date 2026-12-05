@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 import requests
 import streamlit as st
-from fredapi import Fred
+from loaders.official_series_refresh import SharedFredClient
 
 from archive.archive_reader import (
     latest_nonempty_row,
@@ -42,7 +42,7 @@ def _optional_streamlit_secret(name, default=None):
 
 def get_fred_client():
     key = os.getenv("FRED_API_KEY") or _optional_streamlit_secret("FRED_API_KEY")
-    return Fred(api_key=key) if key else None
+    return SharedFredClient() if key else None
 
 def _rows_to_fred_payload(rows, source):
     if rows is None or rows.empty:
@@ -289,7 +289,7 @@ def _load_indpro_series(fred=None):
         except Exception as exc:
             debug_print(f"FRED failed: Industrial Production history -> {exc}")
 
-    public_series = _fetch_public_indpro_series()
+    public_series = _fetch_public_indpro_series() if fred is None else None
     if public_series is not None and not public_series.empty:
         return public_series, "FRED Public CSV"
 
@@ -433,7 +433,7 @@ def _load_info_investment_series(fred=None):
         except Exception as exc:
             debug_print(f"FRED failed: information-investment history -> {exc}")
 
-    public_series = _fetch_public_info_investment_series()
+    public_series = _fetch_public_info_investment_series() if fred is None else None
     if public_series is not None and not public_series.empty:
         return public_series, "FRED Public CSV"
 

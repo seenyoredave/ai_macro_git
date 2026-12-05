@@ -176,12 +176,14 @@ def merge_live_with_archive(
     merged = merged.reset_index(drop=True)
     returned = set(merged["Ticker"]) if not merged.empty else set()
     missing = sorted(expected - returned)
+    invalid_prices = sorted(str(row["Ticker"]) for _, row in merged.iterrows()
+                            if row["Ticker"] in live_tickers and (_number(row.get("Price")) is None or _number(row.get("Price")) <= 0)) if "Price" in required_columns else []
     if not live_tickers and returned:
         source_mode = "archive_fallback"
     elif archive_row_fallback:
         source_mode = "live_with_archive_row_fallback"
     elif live_tickers:
-        source_mode = "live_complete" if not missing else "live_partial"
+        source_mode = "live_complete" if not missing and not invalid_prices else "live_partial"
     else:
         source_mode = "unavailable"
 
@@ -200,6 +202,7 @@ def merge_live_with_archive(
         "rejected_live_market_rows": rejected_live,
         "undated_archive_market_rows": rejected_archive,
         "invalid_ytd_year_tickers": sorted(ytd_invalid),
+        "invalid_price_tickers": invalid_prices,
         "missing_tickers": missing,
         "returned_tickers": len(returned),
     }
