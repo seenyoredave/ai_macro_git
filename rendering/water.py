@@ -687,4 +687,6 @@ def render_water_tab(water_data: dict, infrastructure_data: dict, tab_read=None)
     _render_local_exposure(context)
     _render_system_context_workbench(context, infrastructure_data)
     _render_coverage(context)
+    from rendering.structured_sources import render_water_observations
+    render_water_observations((water_data or {}).get("structured_water",{}))
     render_evidence_gateway("water")

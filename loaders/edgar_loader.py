@@ -164,6 +164,7 @@ def _fetch_live_edgar_subset(tickers_to_fetch, ticker_cik_map, archive_fallback_
     quality_rejections = {}
     reconciled_fields = {}
     filing_failures = {}
+    foreign_failures = {}
     filing_aware = automation_mode() and repository_writes_enabled()
     state = _read_filing_state() if filing_aware else {}
     today = date.today()
@@ -178,6 +179,27 @@ def _fetch_live_edgar_subset(tickers_to_fetch, ticker_cik_map, archive_fallback_
 
             fingerprint = None
             fallback = archive_fallback_data.get(ticker_upper)
+            from loaders.edinet_api import JAPANESE_ISSUERS, load_japanese_annual_metrics
+            from loaders.free_api_transport import expanded_live_enabled, safe_error
+            from loaders.provider_credentials import provider_key
+            if ticker_upper in JAPANESE_ISSUERS and expanded_live_enabled(True) and provider_key("EDINET_API_KEY"):
+                try:
+                    candidate=load_japanese_annual_metrics(ticker_upper,today,retained=fallback,force=force_all)
+                    if candidate.get("EDGAR Source")=="EDINET Retained":
+                        edgar_data[ticker_upper]=candidate
+                        verified_unchanged.append(ticker_upper)
+                    else:
+                        attempted.append(ticker_upper)
+                        reconciled,actions,count=reconcile_edgar_payload(candidate,fallback)
+                        edgar_data[ticker_upper]=reconciled
+                        if actions:reconciled_fields[ticker_upper]=actions
+                        if count:succeeded.append(ticker_upper)
+                        else:verified_unchanged.append(ticker_upper)
+                    continue
+                except Exception as foreign_error:
+                    # Existing SEC and retained paths remain available; do not
+                    # publish the exception body or credential-bearing URLs.
+                    foreign_failures[ticker_upper]=safe_error(foreign_error)
             if filing_aware:
                 try:
                     fingerprint = _filing_fingerprint(fetch_submissions(cik), cik)
@@ -267,6 +289,7 @@ def _fetch_live_edgar_subset(tickers_to_fetch, ticker_cik_map, archive_fallback_
         "quality_rejection_details": quality_rejections,
         "field_reconciliation_details": reconciled_fields,
         "filing_failure_details": filing_failures,
+        "foreign_filing_failure_details": foreign_failures,
     }
 
 

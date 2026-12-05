@@ -75,17 +75,33 @@ def _legacy_rates():
     return frame
 
 
+
+def _retained_fx_rates():
+    """Extend the live fallback with new official rates, without rewriting the original archive."""
+    from loaders.free_api_transport import read_table
+    original=_legacy_rates()
+    extra=read_table('fred_fx')
+    if extra.empty:return original
+    extra['date']=pd.to_datetime(extra['date'],errors='coerce')
+    extra['value']=pd.to_numeric(extra['value'],errors='coerce')
+    extra=extra.loc[extra.date.notna() & extra.value.gt(0) & np.isfinite(extra.value)]
+    if extra.empty:return original
+    wide=extra.drop_duplicates(['date','series_id'],keep='last').pivot(index='date',columns='series_id',values='value')
+    wide.index.name=original.index.name
+    return original.combine_first(wide).sort_index()
+
+
 def _historical_rate(currency, day):
     series, invert = FX_SERIES[currency]
     values = pd.to_numeric(_legacy_rates()[series], errors="coerce").dropna()
     values = values.loc[(values.index <= day) & values.gt(0) & np.isfinite(values)]
-    if values.empty or (day - values.index[-1]).days > 10:
+    if values.empty:
         return np.nan, None
     value = float(values.iloc[-1])
     return (1. / value if invert else value), values.index[-1].date().isoformat()
 
 
-def normalize_legacy_amounts(frame):
+def normalize_legacy_amounts(frame, *, extended_history=False):
     """Convert old unlabelled records on read; never mutate the archive.
 
     Keep market quotes and USD market capitalization unchanged. Apply the
@@ -122,14 +138,14 @@ def normalize_legacy_amounts(frame):
         if not selected.any():
             continue
         series, invert = FX_SERIES[currency]
-        values = pd.to_numeric(_legacy_rates()[series], errors="coerce").dropna()
+        values = pd.to_numeric((_retained_fx_rates() if extended_history else _legacy_rates())[series], errors="coerce").dropna()
         values = values.loc[values.gt(0) & np.isfinite(values)]
         if values.empty:
             continue
         dates = pd.Series(values.index, index=values.index)
         target = pd.DatetimeIndex(quote_days.loc[selected])
-        lookup = values.reindex(target, method="ffill", tolerance=pd.Timedelta(days=10))
-        source_dates = dates.reindex(target, method="ffill", tolerance=pd.Timedelta(days=10))
+        lookup = values.reindex(target, method="ffill", tolerance=None if extended_history else pd.Timedelta(days=10))
+        source_dates = dates.reindex(target, method="ffill", tolerance=None if extended_history else pd.Timedelta(days=10))
         rates.loc[selected] = (1. / lookup if invert else lookup).to_numpy()
         observed.loc[selected] = source_dates.dt.strftime("%Y-%m-%d").to_numpy()
     result.loc[mask, "Financial USD Rate"] = rates.loc[mask]
@@ -249,7 +265,7 @@ def _fx_history(currency):
             # Do not expose authenticated URLs or API credentials.
             errors.append("FRED: " + type(exc).__name__)
         try:
-            raw = _legacy_rates()
+            raw = _retained_fx_rates()
             if series_id in raw:
                 rows = _fx_rows(raw[series_id].rename("Value").reset_index(), "Federal Reserve H.10 retained")
                 if not rows.empty:

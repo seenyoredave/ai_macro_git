@@ -163,7 +163,7 @@ def _is_usable_edgar_row(payload) -> bool:
 def is_archive_eligible_edgar_payload(payload) -> bool:
     return (
         isinstance(payload, dict)
-        and str(payload.get("EDGAR Source", "")).strip() == "SEC Live"
+        and str(payload.get("EDGAR Source", "")).strip() in {"SEC Live", "EDINET Live"}
         and _is_usable_edgar_row(payload)
     )
 

@@ -525,5 +525,7 @@ def render_power_tab(fred_data, regime_metrics, power_data, dashboard_data, infr
     _render_supply(context)
     _render_buildout(context)
     _render_prices(context, power_data)
+    from rendering.structured_sources import render_grid_operations
+    render_grid_operations((power_data or {}).get("grid_operations",{}))
     render_evidence_gateway("power")
 

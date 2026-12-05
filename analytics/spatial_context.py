@@ -250,6 +250,9 @@ def attach_water_context(infrastructure_data: dict, water_data: dict) -> tuple[d
                 },
             )
 
+    from loaders.water_observations_api import load_water_observations
+    water["structured_water"] = load_water_observations(registry,live=bool(water.get("local_context_refresh_requested")))
+
     # Current county drought is joined by 5-digit FIPS.
     if not county_drought.empty and "FIPS" in county_drought.columns:
         local = county_drought.copy()

@@ -42,7 +42,12 @@ jobs:
           CENSUS_API_KEY: ${{ secrets.CENSUS_API_KEY }}
           BLS_API_KEY: ${{ secrets.BLS_API_KEY }}
           PEERINGDB_API_KEY: ${{ secrets.PEERINGDB_API_KEY }}
-          SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT || vars.SEC_USER_AGENT }}
+          EDINET_API_KEY: ${{ secrets.EDINET_API_KEY }}
+          USGS_API_KEY: ${{ secrets.USGS_API_KEY }}
+          ERCOT_API_KEY: ${{ secrets.ERCOT_API_KEY }}
+          ERCOT_USERNAME: ${{ secrets.ERCOT_USERNAME }}
+          ERCOT_PASSWORD: ${{ secrets.ERCOT_PASSWORD }}
         run: |
           set -euo pipefail
           out="$RUNNER_TEMP/integrated-refresh-checks"

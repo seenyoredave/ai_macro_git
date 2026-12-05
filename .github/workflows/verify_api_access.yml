@@ -9,7 +9,7 @@ permissions:
 jobs:
   verify-api-access:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 12
     steps:
       - name: Check out source (read only)
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -26,3 +26,19 @@ jobs:
           BLS_API_KEY: ${{ secrets.BLS_API_KEY }}
           PEERINGDB_API_KEY: ${{ secrets.PEERINGDB_API_KEY }}
         run: python helpers/verify_api_access.py
+      - name: Install structured-source dependencies
+        run: python -m pip install --disable-pip-version-check -r requirements.txt
+      - name: Verify expanded free data sources (no retained writes)
+        env:
+          AI_MACRO_MODE: public
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+          EIA_API_KEY: ${{ secrets.EIA_API_KEY }}
+          PULSE_API_TOKEN: ${{ secrets.PULSE_API_TOKEN }}
+          ALPHA_VANTAGE_API_KEY: ${{ secrets.ALPHA_VANTAGE_API_KEY }}
+          EDINET_API_KEY: ${{ secrets.EDINET_API_KEY }}
+          USGS_API_KEY: ${{ secrets.USGS_API_KEY }}
+          ERCOT_API_KEY: ${{ secrets.ERCOT_API_KEY }}
+          ERCOT_USERNAME: ${{ secrets.ERCOT_USERNAME }}
+          ERCOT_PASSWORD: ${{ secrets.ERCOT_PASSWORD }}
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT || vars.SEC_USER_AGENT }}
+        run: python helpers/verify_expanded_api_access.py

@@ -45,6 +45,8 @@ class FredSeriesBatch(dict):
         self.errors = dict(errors or {})
         self.network_requests = int(network_requests)
         self.providers = dict(providers or {})
+        self.acquisition_methods = {}
+        self.fallback_errors = {}
 
 
 def _fred_api_key() -> str:
@@ -143,55 +145,64 @@ def _parse_fred_response(content: bytes, series_ids: list[str]) -> dict[str, pd.
     return output
 
 
-def fetch_fred_series_batch(
-    series_ids: Iterable[str],
-    *,
-    start_date: str | None = None,
-    timeout: int | None = None,
-) -> dict[str, pd.DataFrame]:
-    """Use the authenticated FRED API when configured, otherwise public CSV."""
-    ids = list(dict.fromkeys(str(series_id).strip() for series_id in series_ids if str(series_id).strip()))
-    if not ids:
-        return FredSeriesBatch()
-    key = _fred_api_key()
-    if key:
-        scope = current_scope()
-        def fetch(series_id):
-            # Core and energy consumers need full history for existing derived
-            # metrics. Fetch their common superset once, even if a domain asks first.
-            window = None if scope is not None and series_id in _FULL_FRED_IDS else start_date
-            def retrieve():
-                try:
-                    return _fetch_api_series(series_id, key, window, _request_timeout(timeout)), None
-                except Exception as exc:
-                    return None, str(exc)
-            (frame, error), called = acquire(("FRED", series_id, window), retrieve, scope=scope)
-            if frame is not None and start_date:
-                frame = frame.loc[frame["Date"].ge(pd.Timestamp(start_date))].reset_index(drop=True)
-            return series_id, frame, error, int(called)
-        with ThreadPoolExecutor(max_workers=min(3, len(ids))) as pool:
-            results = list(pool.map(fetch, ids))
-        output = FredSeriesBatch(network_requests=sum(row[3] for row in results), providers={sid: "FRED" for sid in ids})
-        for series_id, frame, error, _ in results:
-            if error:
-                output.errors[series_id] = error
-            else:
-                output[series_id] = frame
-        return output
+def _fred_csv_batch(ids, start_date, timeout):
+    ids=list(ids)
     def retrieve_csv():
-        params = {"id": ",".join(sorted(ids))}
-        if start_date:
-            params["cosd"] = str(start_date)
-        response = requests.get(FRED_CSV_URL, params=params,
-                                timeout=_request_timeout(timeout),
-                                headers={"User-Agent": "ai-macro-domain-refresh/1.1"})
-        response.raise_for_status()
-        return _parse_fred_response(response.content, ids)
-    data, called = acquire(("FRED", "CSV", tuple(sorted(ids)), start_date), retrieve_csv)
-    output = FredSeriesBatch(data, network_requests=int(called),
-                             providers={sid: "FRED" for sid in ids})
-    output.errors = {sid: "FRED CSV returned no numeric observations" for sid in ids
-                     if sid not in output or output[sid].empty}
+        params={"id": ",".join(sorted(ids))}
+        if start_date:params["cosd"]=str(start_date)
+        try:
+            response=requests.get(FRED_CSV_URL,params=params,timeout=_request_timeout(timeout),headers={"User-Agent":"ai-macro-domain-refresh/1.1"})
+            response.raise_for_status()
+            return _parse_fred_response(response.content,ids),None
+        except Exception as exc:
+            return {},"FRED CSV: "+type(exc).__name__
+    (data,error),called=acquire(("FRED","CSV",tuple(sorted(ids)),start_date),retrieve_csv)
+    output=FredSeriesBatch(network_requests=int(called),providers={sid:"FRED" for sid in ids})
+    for sid in ids:
+        frame=data.get(sid)
+        if frame is None or frame.empty:
+            output.errors[sid]=error or "FRED CSV returned no numeric observations"
+        else:
+            output[sid]=frame
+            output.acquisition_methods[sid]="public_csv"
+    return output
+
+
+def fetch_fred_series_batch(series_ids: Iterable[str], *, start_date: str | None=None, timeout: int | None=None) -> dict[str,pd.DataFrame]:
+    """Authenticated API, independent public CSV fallback, then caller-retained data."""
+    ids=list(dict.fromkeys(str(s).strip() for s in series_ids if str(s).strip()))
+    if not ids:return FredSeriesBatch()
+    key=_fred_api_key()
+    if not key:return _fred_csv_batch(ids,start_date,timeout)
+    scope=current_scope()
+    def fetch(sid):
+        window=None if scope is not None and sid in _FULL_FRED_IDS else start_date
+        def retrieve():
+            try:
+                frame=_fetch_api_series(sid,key,window,_request_timeout(timeout))
+                return frame,None
+            except Exception as exc:
+                return None,"FRED API: "+type(exc).__name__
+        (frame,error),called=acquire(("FRED",sid,window),retrieve,scope=scope)
+        if frame is not None and start_date:frame=frame.loc[frame["Date"].ge(pd.Timestamp(start_date))].reset_index(drop=True)
+        return sid,frame,error,int(called)
+    with ThreadPoolExecutor(max_workers=min(3,len(ids))) as pool:results=list(pool.map(fetch,ids))
+    output=FredSeriesBatch(network_requests=sum(row[3] for row in results),providers={sid:"FRED" for sid in ids})
+    for sid,frame,error,_ in results:
+        if error or frame is None or frame.empty:output.errors[sid]=error or "FRED API: no usable observations"
+        else:output[sid]=frame;output.acquisition_methods[sid]="authenticated_api"
+    if output.errors:
+        failed=list(output.errors);fallback=_fred_csv_batch(failed,start_date,timeout);output.network_requests+=fallback.network_requests
+        # A single unavailable series can invalidate a grouped public response.
+        # Retry only missing IDs individually when the grouped attempt failed.
+        for sid in failed:
+            replacement=fallback.get(sid);error=fallback.errors.get(sid)
+            if replacement is None and len(failed)>1:
+                single=_fred_csv_batch([sid],start_date,timeout);output.network_requests+=single.network_requests
+                replacement=single.get(sid);error=single.errors.get(sid)
+            if replacement is not None and not replacement.empty:
+                output.fallback_errors[sid]=output.errors.pop(sid);output[sid]=replacement;output.acquisition_methods[sid]="public_csv_fallback"
+            else:output.errors[sid]+="; "+str(error or "public CSV unavailable")
     return output
 
 

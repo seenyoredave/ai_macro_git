@@ -356,6 +356,29 @@ def _sector_diagnostics(sector):
     }
 
 
+def _refresh_core_btos_with_workbook_fallback(local_national,local_sector,*,today=None):
+    """Keep the structured path first, then the official bulk releases."""
+    from datetime import date as _date
+    from loaders.acquisition_scope import acquire
+    try:
+        return _refresh_core_btos(local_national,local_sector,today=today)
+    except Exception as api_error:
+        def workbook(url):
+            def fetch():
+                response=requests.get(url,timeout=60,headers=BTOS_REQUEST_HEADERS)
+                response.raise_for_status()
+                return response.content
+            return acquire(('Census','BTOS-bulk-fallback',url),fetch)[0]
+        national=parse_btos_national_workbook(workbook(BTOS_NATIONAL_URL))
+        sector=parse_btos_sector_workbook(workbook(BTOS_SECTOR_URL))
+        cutoff=pd.Timestamp(today or _date.today())
+        national=national.loc[pd.to_datetime(national['Date']).le(cutoff)].copy()
+        sector=sector.loc[pd.to_datetime(sector['Observation Date']).le(cutoff)].copy()
+        if national.empty or sector.empty or national['Date'].max()!=sector['Observation Date'].max():
+            raise ValueError('BTOS official bulk fallback release mismatch') from None
+        return national,sector,{'acquisition':'official_bulk_fallback','api_error':type(api_error).__name__}
+
+
 def _refresh_core_btos(local_national, local_sector, *, today=None):
     """Return validated core release candidates. Off-cycle calls are unnecessary.
 
@@ -601,7 +624,7 @@ def load_adoption_data(
     source = "Census BTOS Local History"
     national, sector = local_national, local_sector
     try:
-        candidate_national, candidate_sector, acquisition = _refresh_core_btos(local_national,local_sector)
+        candidate_national, candidate_sector, acquisition = _refresh_core_btos_with_workbook_fallback(local_national,local_sector)
         if candidate_national is None:
             reports['business'] = {**acquisition,
                 **_sector_diagnostics(local_sector),

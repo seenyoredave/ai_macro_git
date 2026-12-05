@@ -456,69 +456,29 @@ def refresh_research_state(*, as_of=None, live: bool = True, run_id: str = "") -
         elapsed_sec=_elapsed(water_started),
     )
 
-    adoption_live = live and plan.should_refresh("adoption")
-    adoption_started = time.perf_counter()
-    adoption_data = load_adoption_data(
-        force_refresh=adoption_live,
-        refresh_token=token if adoption_live else 0,
-        allow_live=adoption_live,
-    )
-    _record_node(
-        plan,
-        "adoption",
-        attempted_live=adoption_live,
-        report=adoption_data.get("load_report", {}),
-        semantic_output={key: value for key, value in adoption_data.items() if key not in {"load_report", "source_mode"}},
-        elapsed_sec=_elapsed(adoption_started),
-    )
-
-    workforce_live = live and plan.should_refresh("workforce")
-    workforce_started = time.perf_counter()
-    workforce_data = load_workforce_data(
-        force_refresh=workforce_live,
-        refresh_token=token if workforce_live else 0,
-        allow_live=workforce_live,
-    )
-    _record_node(
-        plan,
-        "workforce",
-        attempted_live=workforce_live,
-        report=workforce_data.get("load_report", {}),
-        semantic_output={key: value for key, value in workforce_data.items() if key not in {"load_report", "source_mode"}},
-        elapsed_sec=_elapsed(workforce_started),
-    )
-
-    economic_live = live and plan.should_refresh("economic_outcomes")
-    economic_started = time.perf_counter()
-    economic_impact_data = load_economic_impact_data(
-        force_refresh=economic_live,
-        refresh_token=token if economic_live else 0,
-        allow_live=economic_live,
-    )
-    _record_node(
-        plan,
-        "economic_outcomes",
-        attempted_live=economic_live,
-        report=economic_impact_data.get("load_report", {}),
-        semantic_output={key: value for key, value in economic_impact_data.items() if key not in {"load_report", "source_mode"}},
-        elapsed_sec=_elapsed(economic_started),
-    )
-
-    commercialization_live = live and plan.should_refresh("commercialization")
-    commercialization_started = time.perf_counter()
-    commercialization_data = load_commercialization_data(
-        force_refresh=commercialization_live,
-        refresh_token=token if commercialization_live else 0,
-        allow_live=commercialization_live,
-    )
-    _record_node(
-        plan,
-        "commercialization",
-        attempted_live=commercialization_live,
-        report=commercialization_data.get("load_report", {}),
-        semantic_output={key: value for key, value in commercialization_data.items() if key not in {"load_report", "source_mode"}},
-        elapsed_sec=_elapsed(commercialization_started),
-    )
+    # Disjoint domain loaders write different owned artifacts. Preserve the
+    # acquisition context across workers, and record the plan on the main thread.
+    from concurrent.futures import ThreadPoolExecutor
+    from contextvars import copy_context
+    domain_functions={"adoption":load_adoption_data,"workforce":load_workforce_data,"economic_outcomes":load_economic_impact_data,"commercialization":load_commercialization_data}
+    domain_live={node:bool(live and plan.should_refresh(node)) for node in domain_functions}
+    def domain_acquire(node):
+        started=time.perf_counter();active=domain_live[node]
+        payload=domain_functions[node](force_refresh=active,refresh_token=token if active else 0,allow_live=active)
+        return payload,_elapsed(started)
+    if live and sum(domain_live.values())>1:
+        with ThreadPoolExecutor(max_workers=4,thread_name_prefix="domain-source") as pool:
+            futures={node:pool.submit(copy_context().run,domain_acquire,node) for node in domain_functions}
+            domain_results={node:futures[node].result() for node in domain_functions}
+    else:
+        domain_results={node:domain_acquire(node) for node in domain_functions}
+    for node,(payload,elapsed) in domain_results.items():
+        _record_node(plan,node,attempted_live=domain_live[node],report=payload.get("load_report",{}),
+            semantic_output={k:v for k,v in payload.items() if k not in {"load_report","source_mode"}},elapsed_sec=elapsed)
+    adoption_data=domain_results["adoption"][0]
+    workforce_data=domain_results["workforce"][0]
+    economic_impact_data=domain_results["economic_outcomes"][0]
+    commercialization_data=domain_results["commercialization"][0]
     _phase_end("domain sources", phase_started, timings)
 
     # Shared market/finance sources. YFinance and EDGAR are independently
@@ -528,6 +488,9 @@ def refresh_research_state(*, as_of=None, live: bool = True, run_id: str = "") -
     yfinance_live = live and plan.should_refresh("yfinance")
     edgar_live = live and plan.should_refresh("edgar")
     market_started = time.perf_counter()
+    from loaders.fred_vintage_api import refresh_fx_history, refresh_vintage_comparison
+    from loaders.free_api_transport import expanded_live_enabled
+    _, fx_retention_report = refresh_fx_history(live=expanded_live_enabled(live and (yfinance_live or edgar_live)))
     raw_universe_data = load_market_universe(
         ticker_map,
         force_yfinance_refresh=yfinance_live,
@@ -594,6 +557,9 @@ def refresh_research_state(*, as_of=None, live: bool = True, run_id: str = "") -
     fred_report["nfci_history"] = dict(nfci_history.attrs.get("load_report") or {})
     credit_conditions = load_credit_conditions(force_refresh=fred_live, allow_live=fred_live)
     fred_report["credit_conditions"] = credit_conditions["load_report"]
+    fred_report["official_fx_retention"] = fx_retention_report
+    _, vintage_report = refresh_vintage_comparison(live=expanded_live_enabled(fred_live))
+    fred_report["initial_vintage_comparison"] = vintage_report
     fred_elapsed = _elapsed(fred_started)
     fred_report["elapsed_sec"] = fred_elapsed
     private_live = live and plan.should_refresh("private_capital")

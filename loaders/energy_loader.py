@@ -595,7 +595,10 @@ def load_energy_data(
     market_report = market.pop("market_load_report", {})
     snapshot.update(market)
     snapshot = _attach_grid_storage_evidence(snapshot)
+    from loaders.grid_operations_api import load_grid_operations
+    snapshot["grid_operations"] = load_grid_operations(live=market_refresh or supply_refresh)
     report = snapshot.setdefault("load_report", {})
+    report["grid_operations"] = snapshot["grid_operations"]["reports"]
     report["market_source_mode"] = market_report.get("source_mode")
     report["market_returned_rows"] = market_report.get("returned_rows", {})
     report["market_error"] = market_report.get("error")
