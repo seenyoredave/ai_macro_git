@@ -1,5 +1,8 @@
 """Owner-triggered, read-only live contract probes. No OpenAI or publication."""
 from datetime import date
+import argparse
+import re
+from unittest.mock import patch
 import json
 import os
 from pathlib import Path
@@ -20,34 +23,120 @@ from loaders.acquisition_scope import acquisition_scope
 OUT=Path(os.environ.get('PIPELINE_CAPTURE_DIR') or tempfile.mkdtemp(prefix='ai-macro-contracts-'))
 
 
-def public_json(label,url,params=None):
-    # Never print request URLs or transport exception messages containing keys.
+class ProbeFailure(RuntimeError):
+    """Only locally constructed, credential-safe diagnostic messages."""
+
+
+def _write_capture(label, raw):
+    if len(raw) > 80 * 1024 * 1024:
+        raise ProbeFailure(f'{label}: response exceeds capture bound')
+    for name in ('CENSUS_API_KEY', 'EIA_API_KEY', 'BLS_API_KEY', 'PEERINGDB_API_KEY'):
+        value = os.environ.get(name, '')
+        if value and value.encode() in raw:
+            raise ProbeFailure(f'{label}: capture omitted; credential value detected')
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / f'{label}.json').write_bytes(raw)
+    print(f'{label}: captured {len(raw):,} bytes', flush=True)
+
+
+def public_json(label, url, params=None):
+    # Never print authenticated URLs, provider error messages, or response bodies.
     try:
-        with requests.get(url,params=params,timeout=90,stream=True,headers={'Accept':'application/json','User-Agent':'ai-macro-contract-verification/1.0'}) as response:
+        with requests.get(url, params=params, timeout=90, stream=True,
+                          headers={'Accept':'application/json','User-Agent':'ai-macro-contract-verification/1.0'}) as response:
+            print(f'{label}: HTTP {response.status_code}', flush=True)
             response.raise_for_status()
-            raw=bytearray()
+            raw = bytearray()
             for chunk in response.iter_content(65536):
                 raw.extend(chunk)
-                if len(raw)>80*1024*1024:raise ValueError('response exceeds capture bound')
-        payload=json.loads(raw)
-        for name in ('CENSUS_API_KEY','EIA_API_KEY','BLS_API_KEY','PEERINGDB_API_KEY'):
-            value=os.environ.get(name,'')
-            if value and value.encode() in raw: raise ValueError('credential unexpectedly present in response')
-        if not isinstance(payload,(dict,list)) or not payload:raise ValueError('empty JSON response')
-        OUT.mkdir(parents=True,exist_ok=True)
-        (OUT/f'{label}.json').write_bytes(raw)
-        print(f'{label}: captured {len(raw):,} bytes',flush=True)
+                if len(raw) > 80 * 1024 * 1024:
+                    raise ProbeFailure(f'{label}: response exceeds capture bound')
+        payload = json.loads(raw)
+        if not isinstance(payload, (dict, list)) or not payload:
+            raise ProbeFailure(f'{label}: empty JSON response')
+        _write_capture(label, raw)
         return payload
+    except ProbeFailure:
+        raise
     except Exception as exc:
-        raise RuntimeError(f'{label}: {type(exc).__name__}; request or capture failed') from None
+        raise ProbeFailure(f'{label}: {type(exc).__name__}; request or capture failed') from None
+
+
+class _CapturedEIAResponse:
+    """Observe the exact response consumed by the loader, with no extra GET."""
+    def __init__(self, response, page):
+        self.response = response
+        self.label = f'eia-retail-page-{page:03d}'
+        print(f'{self.label}: HTTP {response.status_code}', flush=True)
+
+    def raise_for_status(self):
+        self.response.raise_for_status()
+
+    def json(self):
+        payload = self.response.json()
+        # EIA can echo request parameters outside the response object. Capture
+        # observations and the declared count only, never request metadata.
+        data = payload.get('response') if isinstance(payload, dict) else None
+        if isinstance(data, dict):
+            sample = {key: data[key] for key in ('total', 'data', 'frequency', 'dateFormat') if key in data}
+            _write_capture(self.label, json.dumps(sample, ensure_ascii=False).encode('utf-8'))
+        else:
+            print(f'{self.label}: response envelope missing', flush=True)
+        return payload
+
+
+def _safe_eia_error(exc):
+    # Do not echo arbitrary exceptions. Only the adapter's own static messages
+    # and narrowly constrained date / field names are safe to print.
+    message = str(exc)
+    allowed = (
+        r'EIA retail schema incomplete',
+        r'EIA retail returned unexpected geography or sector',
+        r'EIA retail unexpected (?:sales|revenue|customers|price) units',
+        r'EIA retail invalid (?:sales|revenue|customers|price)',
+        r'EIA retail duplicate or invalid period',
+        r'EIA retail incomplete geographic coverage for \d{4}-\d{2}-\d{2}',
+        r'EIA retail incomplete national observations',
+        r'EIA retail missing months',
+        r'EIA retail count changed during pagination',
+        r'EIA retail pagination incomplete',
+        r'EIA retail pagination safety bound exceeded',
+        r'EIA retail API request failed \([A-Za-z][A-Za-z0-9_]*\)',
+        r'EIA retail API release older than retained',
+        r'EIA retail API overlap inconsistent for (?:Sales MWh|Revenue Thousand Dollars|Customers)',
+        r'EIA retail API removed retained (?:Sales MWh|Revenue Thousand Dollars|Customers|Price Cents per kWh) observations',
+        r'EIA_API_KEY is not configured',
+        r'history boundary changed',
+    )
+    if any(re.fullmatch(pattern, message) for pattern in allowed):
+        # A key can be an arbitrary string. Retain the same privacy boundary.
+        if not any(os.environ.get(name) and os.environ[name] in message for name in
+                   ('CENSUS_API_KEY', 'EIA_API_KEY', 'BLS_API_KEY', 'PEERINGDB_API_KEY')):
+            return message
+    return type(exc).__name__
 
 
 def eia():
-    with acquisition_scope():
-        candidate=eia_api.fetch_retail()
-        old=pd.read_csv(ROOT/'data/energy_retail_market_history.csv',parse_dates=['Date'])
-        merged=eia_api.merge_retail(old,candidate)
-        if merged.Date.min()!=old.Date.min():raise ValueError('history boundary changed')
+    real_get = eia_api.requests.get
+    page = 0
+
+    def capture_get(*args, **kwargs):
+        nonlocal page
+        page += 1
+        return _CapturedEIAResponse(real_get(*args, **kwargs), page)
+
+    stage = 'acquisition/normalization'
+    try:
+        with acquisition_scope(), patch.object(eia_api.requests, 'get', side_effect=capture_get):
+            candidate = eia_api.fetch_retail()
+            print(f'EIA retail: normalized {len(candidate):,} rows', flush=True)
+            stage = 'retained-history reconciliation'
+            old = pd.read_csv(ROOT / 'data/energy_retail_market_history.csv', parse_dates=['Date'])
+            merged = eia_api.merge_retail(old, candidate)
+            if merged.Date.min() != old.Date.min():
+                raise ValueError('history boundary changed')
+    except Exception as exc:
+        raise ProbeFailure(f'{stage}: {_safe_eia_error(exc)}; {page} GET attempts') from None
     print(f'EIA retail: {len(candidate):,} normalized rows; through {candidate.Date.max().date()}; retained history preserved')
 
 
@@ -86,19 +175,33 @@ def btos():
     found=list(ids(periods))
     if not found:raise ValueError('period list captured; period ID schema needs review')
     period=max(found)
+    print(f'BTOS: selected period {period}', flush=True)
     public_json('btos-question-answers',f'{base}/{period}/questions/answers')
     public_json('btos-data',f'{base}/{period}/data')
     print(f'BTOS: period {period} captured; equivalence review required')
 
 
-def main():
-    failures=[]
-    for name,check in [('EIA retail',eia),('PeeringDB',peeringdb),('BLS batch',bls),('Census VIP',vip),('Census BTOS',btos)]:
-        try:check();print(f'{name}: PASS',flush=True)
+def main(argv=None):
+    parser = argparse.ArgumentParser(description='Read-only live pipeline contract checks')
+    parser.add_argument('--checks', choices=('all', 'failed', 'eia', 'btos'), default='all')
+    choice = parser.parse_args(argv).checks
+    all_checks = [('EIA retail', eia), ('PeeringDB', peeringdb), ('BLS batch', bls),
+                  ('Census VIP', vip), ('Census BTOS', btos)]
+    selections = {'eia': {'EIA retail'}, 'btos': {'Census BTOS'},
+                  'failed': {'EIA retail', 'Census BTOS'}}
+    checks = all_checks if choice == 'all' else [(name, check) for name, check in all_checks if name in selections[choice]]
+    failures = []
+    for name, check in checks:
+        try:
+            check()
+            print(f'{name}: PASS', flush=True)
+        except ProbeFailure as exc:
+            print(f'{name}: FAIL ({exc})', flush=True)
+            failures.append(name)
         except Exception as exc:
-            # Exception types only: providers can include credentials in text.
-            print(f'{name}: FAIL ({type(exc).__name__})',flush=True);failures.append(name)
-    print(f'Contract probes: {5-len(failures)}/5; Census captures are not an equivalence certification')
+            print(f'{name}: FAIL ({type(exc).__name__})', flush=True)
+            failures.append(name)
+    print(f'Contract probes: {len(checks)-len(failures)}/{len(checks)}; Census captures are not an equivalence certification')
     return int(bool(failures))
 
 

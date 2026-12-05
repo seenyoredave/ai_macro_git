@@ -2,6 +2,17 @@ name: AI Macro live pipeline contract verification
 
 on:
   workflow_dispatch:
+    inputs:
+      checks:
+        description: Provider contracts to verify (EIA only avoids repeating passed probes)
+        required: true
+        type: choice
+        default: eia
+        options:
+          - eia
+          - btos
+          - failed
+          - all
 
 permissions:
   contents: read
@@ -25,12 +36,13 @@ jobs:
       - name: Verify actual data contracts without writing retained state
         env:
           AI_MACRO_MODE: public
+          PIPELINE_CHECKS: ${{ inputs.checks }}
           EIA_API_KEY: ${{ secrets.EIA_API_KEY }}
           CENSUS_API_KEY: ${{ secrets.CENSUS_API_KEY }}
           BLS_API_KEY: ${{ secrets.BLS_API_KEY }}
           PEERINGDB_API_KEY: ${{ secrets.PEERINGDB_API_KEY }}
           PIPELINE_CAPTURE_DIR: ${{ runner.temp }}/pipeline-contract-captures
-        run: python helpers/verify_pipeline_contracts.py
+        run: python helpers/verify_pipeline_contracts.py --checks "$PIPELINE_CHECKS"
       - name: Upload public source-response samples
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
