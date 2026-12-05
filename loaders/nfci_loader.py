@@ -137,6 +137,23 @@ def _persist_nfci_history(frame: pd.DataFrame) -> None:
     out["Date"] = out["Date"].dt.date.astype(str)
     atomic_write_csv(out, NFCI_HISTORY_PATH)
 
+def _validate_live_history(frame: pd.DataFrame, retained: pd.DataFrame) -> pd.DataFrame:
+    """NFCI and ANFCI are paired weekly series, not replaceable snapshots."""
+    normalized = _normalize_nfci_history(frame)
+    if normalized.empty or normalized[["Value", "ANFCI"]].isna().any().any():
+        raise ValueError("NFCI/ANFCI missing paired numeric observations")
+    dates = normalized["Date"]
+    if len(normalized) != len(frame):
+        raise ValueError("NFCI/ANFCI duplicate or invalid dates/values")
+    if (dates.dt.dayofweek != 4).any() or dates.gt(pd.Timestamp.now(tz="UTC").tz_localize(None).normalize()).any():
+        raise ValueError("NFCI/ANFCI invalid weekly observation date")
+    if not dates.diff().dropna().eq(pd.Timedelta(days=7)).all():
+        raise ValueError("NFCI/ANFCI incomplete weekly history")
+    if not retained.empty and not retained["Date"].isin(dates).all():
+        raise ValueError("NFCI/ANFCI response omitted retained observation dates")
+    return normalized
+
+
 @st.cache_data(ttl=86400)
 def load_nfci_history(
     force_refresh: bool = False,
@@ -145,38 +162,43 @@ def load_nfci_history(
 ) -> pd.DataFrame:
     del refresh_token
     live_refresh = bool(force_refresh and allow_live)
+    archived = _load_archived_nfci_history()
     if not live_refresh:
-        archived = _load_archived_nfci_history()
         archived.attrs["source"] = "FRED Archive" if not archived.empty else "Unavailable"
+        archived.attrs["load_report"] = {"source_mode": "retained" if not archived.empty else "unavailable"}
         return archived
 
     fred = _get_fred_client()
-    if fred is not None:
-        try:
+    try:
+        if fred is not None:
             nfci = fred.get_series(NFCI_SERIES_ID).rename("Value")
             anfci = fred.get_series(ANFCI_SERIES_ID).rename("ANFCI")
             frame = pd.concat([nfci, anfci], axis=1).reset_index()
             frame = frame.rename(columns={frame.columns[0]: "Date"})
-            normalized = _normalize_nfci_history(frame)
-            if not normalized.empty:
-                _persist_nfci_history(normalized)
-                normalized.attrs["source"] = "FRED Live"
-                return normalized
-        except Exception as exc:
-            debug_print(f"FRED failed: NFCI/ANFCI history -> {exc}")
-
-    if fred is None:
-        try:
+            source = "FRED Live"
+        else:
             response = requests.get(NFCI_PUBLIC_CSV_URL, timeout=20)
             response.raise_for_status()
-            normalized = _normalize_nfci_history(pd.read_csv(StringIO(response.text)))
-            if not normalized.empty:
-                _persist_nfci_history(normalized)
-                normalized.attrs["source"] = "FRED Public CSV"
-                return normalized
-        except Exception as exc:
-            debug_print(f"Public NFCI history load failed -> {exc}")
-
-    archived = _load_archived_nfci_history()
-    archived.attrs["source"] = "FRED Archive" if not archived.empty else "Unavailable"
-    return archived
+            frame = pd.read_csv(StringIO(response.text))
+            # Public CSV can contain blank rows before/after publication. Only
+            # discard rows with neither observation; never discard one leg.
+            if {"NFCI", "ANFCI"}.issubset(frame.columns):
+                numeric = frame[["NFCI", "ANFCI"]].apply(pd.to_numeric, errors="coerce")
+                frame = frame.loc[numeric.notna().any(axis=1)].copy()
+            source = "FRED Public CSV"
+        normalized = _validate_live_history(frame, archived)
+        _persist_nfci_history(normalized)
+        normalized.attrs["source"] = source
+        normalized.attrs["load_report"] = {"source_mode": "live", "returned_rows": len(normalized)}
+        return normalized
+    except Exception as exc:
+        # Only locally constructed validation messages are safe to expose.
+        detail = str(exc) if isinstance(exc, ValueError) and str(exc).startswith("NFCI/ANFCI ") else type(exc).__name__
+        debug_print(f"FRED NFCI/ANFCI refresh failed -> {detail}")
+        archived.attrs["source"] = "FRED Archive" if not archived.empty else "Unavailable"
+        archived.attrs["load_report"] = {
+            "source_mode": "retained_fallback" if not archived.empty else "unavailable",
+            "errors": {"nfci_history": detail},
+            "returned_rows": len(archived),
+        }
+        return archived

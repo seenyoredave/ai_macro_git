@@ -223,6 +223,28 @@ def _normalize_indpro_frame(frame):
 
     return out if not out.empty else None
 
+def _require_complete_history(history, retained, date_column, value_column):
+    """Full-history responses may revise observations but cannot erase them."""
+    dates = pd.to_datetime(history[date_column], errors="coerce", format="mixed")
+    values = pd.to_numeric(history[value_column], errors="coerce")
+    if (history.empty or dates.isna().any() or dates.duplicated().any()
+            or not np.isfinite(values).all()):
+        raise ValueError(f"{value_column} source history has invalid observations")
+    if retained is None or retained.empty:
+        return
+    old_dates = pd.to_datetime(retained[date_column], errors="coerce", format="mixed")
+    old_values = pd.to_numeric(retained[value_column], errors="coerce")
+    valid_old = old_dates[old_dates.notna() & np.isfinite(old_values)]
+    if not valid_old.empty and not valid_old.isin(dates).all():
+        raise ValueError(f"{value_column} source history omitted retained observation dates")
+
+
+def _validate_history_file(history, path, date_column, value_column):
+    retained = pd.read_csv(path) if path.exists() and path.stat().st_size else None
+    _require_complete_history(history, retained, date_column, value_column)
+    return retained
+
+
 def _persist_indpro_history(frame):
     if not repository_writes_enabled():
         return
@@ -230,6 +252,7 @@ def _persist_indpro_history(frame):
     if normalized is None:
         return
 
+    _validate_history_file(normalized, INDPRO_HISTORY_PATH, "Observation Date", "Industrial Production")
     out = normalized.copy()
     out["Observation Date"] = out["Observation Date"].dt.date.astype(str)
     atomic_write_csv(out, INDPRO_HISTORY_PATH)
@@ -381,6 +404,7 @@ def _persist_info_investment_history(frame):
     normalized = _normalize_info_investment_frame(frame)
     if normalized is None:
         return
+    _validate_history_file(normalized, INFO_INVESTMENT_HISTORY_PATH, "Observation Date", "Info Processing Investment Level")
     out = normalized.copy()
     out["Observation Date"] = out["Observation Date"].dt.date.astype(str)
     atomic_write_csv(out, INFO_INVESTMENT_HISTORY_PATH)
@@ -485,17 +509,14 @@ def _persist_live_series_history(name, series):
     target, date_column, value_column = contracts[name]
     history = pd.DataFrame({date_column: pd.DatetimeIndex(series.index),
                             value_column: series.to_numpy(dtype=float)})
-    if target.exists() and target.stat().st_size:
-        retained = pd.read_csv(target)
-        previous = pd.to_datetime(retained[date_column], errors="coerce")
-        if not previous.dropna().empty and history[date_column].max() < previous.max():
-            raise ValueError(f"{name} source history is older than retained observations")
-        if not retained.empty:
-            template = retained.assign(_date=previous).sort_values("_date").iloc[-1]
-            for column in retained.columns:
-                if column not in {date_column, value_column}:
-                    history[column] = template[column]
-            history = history[retained.columns]
+    retained = _validate_history_file(history, target, date_column, value_column)
+    if retained is not None and not retained.empty:
+        previous = pd.to_datetime(retained[date_column], errors="coerce", format="mixed")
+        template = retained.assign(_date=previous).sort_values("_date").iloc[-1]
+        for column in retained.columns:
+            if column not in {date_column, value_column}:
+                history[column] = template[column]
+        history = history[retained.columns]
     history[date_column] = history[date_column].dt.date.astype(str)
     atomic_write_csv(history, target)
 
@@ -637,8 +658,8 @@ def load_fred(
             if clean.empty:
                 raise ValueError("No data returned")
 
-            series_cache[name] = clean
             _persist_live_series_history(name, clean)
+            series_cache[name] = clean
             latest_date = pd.Timestamp(clean.index[-1])
 
             data[name] = {

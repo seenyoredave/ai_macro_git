@@ -161,16 +161,22 @@ def _node_outcome(report: Any, *, attempted_live: bool) -> tuple[str, str]:
     mode = _report_mode(payload)
     errors = refresh_errors(payload)
     error_text = "; ".join(errors)
+    if not mode:
+        return "failed", error_text or "Missing source refresh outcome"
     fatal_tokens = ("unavailable", "failed", "error")
     fallback_only = "fallback" in mode and "live" not in mode and "refresh" not in mode
     if any(token in mode for token in fatal_tokens) or fallback_only:
         return "failed", error_text or f"source_mode={mode or 'unknown'}"
     if any(payload.get(k) for k in ("live_failed_tickers", "live_rejected_quality_tickers", "missing_tickers", "archive_fallback_tickers", "invalid_price_tickers")):
         return "partial", error_text or "Incomplete market/issuer coverage"
+    if payload.get("missing_series"):
+        return "partial", error_text or "Incomplete series coverage"
+    if mode == "retained" and payload.get("refresh_status") == "already_current" and not errors:
+        return "success", ""
     if mode == "manual_archive_fallback" or mode in {"retained", "archive_read_mode"}:
         return "failed", error_text or f"source_mode={mode}"
-    if "partial" in mode or errors:
-        return "partial", error_text
+    if "partial" in mode or "fallback" in mode or errors:
+        return "partial", error_text or f"source_mode={mode}"
     return "success", ""
 
 
@@ -585,8 +591,11 @@ def refresh_research_state(*, as_of=None, live: bool = True, run_id: str = "") -
         refresh_token=token if fred_live else 0,
         allow_live=fred_live,
     )
+    fred_report["nfci_history"] = dict(nfci_history.attrs.get("load_report") or {})
     credit_conditions = load_credit_conditions(force_refresh=fred_live, allow_live=fred_live)
     fred_report["credit_conditions"] = credit_conditions["load_report"]
+    fred_elapsed = _elapsed(fred_started)
+    fred_report["elapsed_sec"] = fred_elapsed
     private_live = live and plan.should_refresh("private_capital")
     private_started = time.perf_counter()
     private_report = refresh_private_capital(force_refresh=private_live, allow_live=private_live)
