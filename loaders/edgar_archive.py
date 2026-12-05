@@ -84,6 +84,15 @@ def _status_prefix(payload) -> str:
     return str(payload.get("EDGAR Status", "")).upper().strip()
 
 
+def _valid_fiscal_year(value) -> bool:
+    """FY is a calendar/fiscal-year label, never a revenue or CapEx amount."""
+    try:
+        year = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return False
+    return bool(np.isfinite(year) and year.is_integer() and 1900 <= year <= market_date().year + 1)
+
+
 def _edgar_quality_score(payload) -> int:
     if not isinstance(payload, dict):
         return 0
@@ -91,9 +100,9 @@ def _edgar_quality_score(payload) -> int:
     status = _status_prefix(payload)
     has_cik = _is_present(payload.get("CIK"))
     has_revenue = _is_present(payload.get("Revenue"))
-    has_revenue_fy = _is_present(payload.get("Revenue FY"))
+    has_revenue_fy = _valid_fiscal_year(payload.get("Revenue FY"))
     has_capex = _is_present(payload.get("CapEx"))
-    has_capex_fy = _is_present(payload.get("CapEx FY"))
+    has_capex_fy = _valid_fiscal_year(payload.get("CapEx FY"))
     has_revenue_growth = _is_present(payload.get("Revenue Growth"))
     has_capex_growth = _is_present(payload.get("CapEx Growth"))
 
@@ -137,13 +146,13 @@ def _is_usable_edgar_row(payload) -> bool:
     if status.startswith("OK"):
         return (
             _is_present(payload.get("Revenue"))
-            and _is_present(payload.get("Revenue FY"))
+            and _valid_fiscal_year(payload.get("Revenue FY"))
             and _is_present(payload.get("CapEx"))
-            and _is_present(payload.get("CapEx FY"))
+            and _valid_fiscal_year(payload.get("CapEx FY"))
         )
 
     if status.startswith("PARTIAL"):
-        return _is_present(payload.get("Revenue")) and _is_present(payload.get("Revenue FY"))
+        return _is_present(payload.get("Revenue")) and _valid_fiscal_year(payload.get("Revenue FY"))
 
     return True
 

@@ -123,8 +123,8 @@ def main() -> int:
         )
         _assert(changed_plan.node_changed("data_centers"), "semantic retained-state change was not detected")
         forced_dependents = changed_plan.force_dependents("data_centers")
-        _assert(set(forced_dependents) == {"connectivity", "water"}, "unexpected data-center dependents")
-        _assert(changed_plan.should_refresh("connectivity"), "dependency change must force connectivity")
+        _assert(set(forced_dependents) == {"water"}, "unexpected data-center acquisition dependents")
+        _assert(not changed_plan.should_refresh("connectivity"), "registry changes must not reacquire connectivity sources")
         _assert(changed_plan.should_refresh("water"), "data-center change must refresh campus water context")
 
         failure = build_refresh_plan(

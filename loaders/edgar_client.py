@@ -18,6 +18,17 @@ SEC_COMPANY_FACTS_URL = "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.jso
 
 DEFAULT_SEC_USER_AGENT = "AI Macro Dashboard contact@example.com"
 
+# OTC ADR symbols omitted from the SEC ticker map. The issuer identity, not
+# the existence of current standardized annual facts, is verified by SEC filings.
+# FANUC: https://www.sec.gov/Archives/edgar/data/1446596/000110465926117241/0001104659-26-117241-index.htm
+# OMRON: https://www.sec.gov/Archives/edgar/data/800954/000080095422000006/xslFormDX01/primary_doc.xml
+ISSUER_CIK_ALIASES = {"FANUY": "0001446596", "OMRNY": "0000800954"}
+
+
+def resolve_issuer_cik(symbol, mapping):
+    symbol = str(symbol).upper().strip()
+    return mapping.get(symbol) or ISSUER_CIK_ALIASES.get(symbol)
+
 
 def _optional_streamlit_secret(name, default=None):
     try:
@@ -79,19 +90,30 @@ _SEC_LOCK = Lock()
 _SEC_NEXT = 0.0
 
 
-def _sec_json(url):
+def _sec_json(url, *, strict=False):
     global _SEC_NEXT
     with _SEC_LOCK:
         time.sleep(max(0., _SEC_NEXT - time.monotonic()))
         _SEC_NEXT = time.monotonic() + .15
-    response = requests.get(url, headers=sec_headers(), timeout=30)
+    kwargs = {"allow_redirects": False} if strict else {}
+    response = requests.get(url, headers=sec_headers(), timeout=30, **kwargs)
     response.raise_for_status()
+    if strict and response.status_code != 200:
+        raise ValueError(f"SEC HTTP {response.status_code}")
     return response.json()
 
 
 def fetch_submissions(cik):
     cik = str(int(cik)).zfill(10)
-    return acquire(("SEC", "submissions", cik), lambda: _sec_json(f"https://data.sec.gov/submissions/CIK{cik}.json"))[0]
+    def retrieve():
+        payload = _sec_json(f"https://data.sec.gov/submissions/CIK{cik}.json", strict=True)
+        if not isinstance(payload, dict) or str(payload.get("cik", "")).lstrip("0") != cik.lstrip("0"):
+            raise ValueError("SEC submissions issuer mismatch")
+        filings = payload.get("filings")
+        if not isinstance(filings, dict) or not isinstance(filings.get("recent"), dict):
+            raise ValueError("SEC submissions schema mismatch")
+        return payload
+    return acquire(("SEC", "submissions", cik), retrieve)[0]
 
 
 def fetch_company_facts(cik, refresh_token: int = 0):

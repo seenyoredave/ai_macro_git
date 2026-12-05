@@ -440,6 +440,7 @@ def refresh_research_state(*, as_of=None, live: bool = True, run_id: str = "") -
         refresh_token=token if water_live else 0,
         allow_live=water_live,
     )
+    infrastructure_data, water_data = attach_water_context(infrastructure_data, water_data)
     _record_node(
         plan,
         "water",
@@ -448,7 +449,6 @@ def refresh_research_state(*, as_of=None, live: bool = True, run_id: str = "") -
         semantic_output={key: value for key, value in water_data.items() if key not in {"refresh_report", "source_mode"}},
         elapsed_sec=_elapsed(water_started),
     )
-    infrastructure_data, water_data = attach_water_context(infrastructure_data, water_data)
 
     adoption_live = live and plan.should_refresh("adoption")
     adoption_started = time.perf_counter()

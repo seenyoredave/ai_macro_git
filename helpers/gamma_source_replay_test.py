@@ -350,7 +350,9 @@ class GammaReplay(unittest.TestCase):
             if request.full_url == feed:
                 raise HTTPError(feed,403,"Forbidden",{},None)
             return self.cap.response(request, **kwargs)
-        with patch.object(context, "urlopen", side_effect=blocked), patch.object(context, "domain_news_queries", return_value=("data center financing",)), patch.object(context, "_feed_url", return_value=google):
+        # Replay the captured historical feed configuration. The production
+        # discovery routes have since changed; the isolation contract remains.
+        with patch.object(context, "urlopen", side_effect=blocked), patch.object(context, "domain_news_queries", return_value=("data center financing",)), patch.object(context, "_feed_url", return_value=google), patch.object(context, "DIRECT_PUBLISHER_FEEDS", {}), patch.dict(context.TIER2_DISCOVERY_FEEDS, {"finance": (("Data Center Richness", feed),)}):
             _, audit, statuses = context.discover_domain("finance", as_of="2026-12-04", ground_candidates=False)
         self.assertTrue(audit)
         self.assertEqual(len([x for x in statuses if x.query == feed and x.status == "error" and "403" in x.error]), 1)

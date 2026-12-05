@@ -85,8 +85,14 @@ TIER2_DISCOVERY_FEEDS = {
     ),
     "finance": (
         ("Abnormal Returns", "https://abnormalreturns.com/feed"),
-        ("Data Center Richness", "https://datacenterrichness.substack.com/feed"),
     ),
+}
+
+# Approved specialist publisher, acquired once by the existing run feed cache.
+# These are discovery candidates, subject to the existing evidence policy.
+DIRECT_PUBLISHER_FEEDS = {
+    domain: (("Data Center Dynamics", "https://www.datacenterdynamics.com/rss/"),)
+    for domain in ("finance", "data_center", "connectivity")
 }
 
 # Direct primary feeds add an independent path that does not depend on a news
@@ -306,6 +312,20 @@ def fetch_primary_feed(source_name: str, feed_url: str) -> tuple[list[dict], str
         item["discovered_via"] = source_name
         item["discovery_source_url"] = feed_url
     return items, ""
+
+
+def fetch_publisher_feed(source_name: str, feed_url: str) -> tuple[list[dict], str]:
+    items, error = fetch_primary_feed(source_name, feed_url)
+    if error:
+        return [], error
+    publisher = _host(feed_url)
+    owned = [item for item in items if _host(item.get("link", "")) == publisher
+             and _valid_https_url(item.get("link", ""))]
+    if items and not owned:
+        return [], "Publisher feed contains no attributable article links"
+    for item in owned:
+        item["provider"] = "publisher_feed"
+    return owned, ""
 
 
 def fetch_tier2_outbound(source_name: str, feed_url: str, *, max_links: int = 60) -> tuple[list[dict], str]:
@@ -1955,6 +1975,11 @@ def discover_domain(domain: str, *, as_of=None, ground_candidates: bool = True) 
         statuses.append(FetchStatus(domain, "primary_feed", feed_url, days, "ok" if not error else "error", len(primary_items), error))
         items.extend(primary_items)
 
+    for source_name, feed_url in DIRECT_PUBLISHER_FEEDS.get(domain, ()):
+        publisher_items, error = fetch_publisher_feed(source_name, feed_url)
+        statuses.append(FetchStatus(domain, "publisher_feed", feed_url, days, "ok" if not error else "error", len(publisher_items), error))
+        items.extend(publisher_items)
+
     # Tier-2 sources never enter the evidence set themselves.  Only eligible
     # outbound primary/approved links are harvested from their recent posts.
     for source_name, feed_url in TIER2_DISCOVERY_FEEDS.get(domain, ()):
@@ -2591,7 +2616,7 @@ def _refresh_current_context(*, as_of, audit_path, manifest_path, registry_path,
         "snapshot_id": snapshot_id,
         "as_of": current.date().isoformat(),
         "retrieved_at": retrieved_at,
-        "providers": ["approved_source_sweep", "google_news_rss", "global_ai_discovery", "primary_feed", "tier2_outbound"],
+        "providers": ["approved_source_sweep", "google_news_rss", "global_ai_discovery", "primary_feed", "publisher_feed", "tier2_outbound"],
         "domains": list(DOMAIN_KEYS),
         "fetch_status": [asdict(status) for status in fetch_statuses],
         "feed_transport": {"requests": _RUN_FEEDS.get().requests, "reused": _RUN_FEEDS.get().reuses},

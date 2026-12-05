@@ -15,7 +15,7 @@ from xml.etree import ElementTree as ET
 import pandas as pd
 import requests
 
-from loaders.edgar_client import sec_headers, sec_ticker_headers
+from loaders.edgar_client import fetch_submissions, sec_ticker_headers
 
 CONTRACTS = {
     "META": ("0001326801", "Fixed-rate senior unsecured notes, carrying amount"),
@@ -130,7 +130,7 @@ def _get(url, headers):
 
 
 def _submissions(cik):
-    payload = _get(f"https://data.sec.gov/submissions/CIK{cik}.json", sec_headers()).json()
+    payload = fetch_submissions(cik)
     if str(payload.get("cik", "")).lstrip("0") != cik.lstrip("0"):
         raise ValueError("SEC submissions issuer mismatch")
     recent = payload["filings"]["recent"]

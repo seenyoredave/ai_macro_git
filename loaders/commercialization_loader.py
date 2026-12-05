@@ -368,11 +368,8 @@ def _microsoft_urls() -> list[str]:
 
 def _alphabet_sec_urls() -> list[str]:
     """Discover the issuer's latest filed 10-Q/10-K from SEC submissions."""
-    from loaders.edgar_client import sec_headers
-    response = requests.get("https://data.sec.gov/submissions/CIK0001652044.json",
-                            timeout=30, headers=sec_headers())
-    response.raise_for_status()
-    payload = response.json()
+    from loaders.edgar_client import fetch_submissions
+    payload = fetch_submissions("0001652044")
     if str(payload.get("cik", "")).lstrip("0") != "1652044":
         raise ValueError("SEC submissions issuer mismatch")
     recent = payload["filings"]["recent"]

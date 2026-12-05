@@ -71,7 +71,8 @@ NODE_SPECS: tuple[RefreshNodeSpec, ...] = (
     RefreshNodeSpec(
         "connectivity",
         120.0,
-        dependencies=("data_centers",),
+        # The loader always joins the current registry to the retained source
+        # tables. Changing the registry alone is not a new source release.
         description="Connectivity evidence joined to the data-center registry",
     ),
 )

@@ -13,7 +13,7 @@ from pathlib import Path
 from config.deployment import automation_mode, repository_writes_enabled
 from automation.refresh_graph import force_full_refresh_requested
 from helpers.atomic_io import atomic_write_json
-from loaders.edgar_client import fetch_submissions
+from loaders.edgar_client import fetch_submissions, resolve_issuer_cik
 
 import numpy as np
 import pandas as pd
@@ -70,6 +70,7 @@ from loaders.edgar_facts import (
     _taxonomy_result_rank,
     _value_and_growth_for_period,
     annual_fact_series,
+    ats_cad_fx_start,
     discover_capex_concepts,
     extract_company_metrics,
     get_taxonomy_facts,
@@ -169,7 +170,7 @@ def _fetch_live_edgar_subset(tickers_to_fetch, ticker_cik_map, archive_fallback_
     for ticker_upper in sorted(tickers_to_fetch):
         stage = "ticker_mapping"
         try:
-            cik = ticker_cik_map.get(ticker_upper)
+            cik = resolve_issuer_cik(ticker_upper, ticker_cik_map)
             if not cik:
                 raise ValueError(f"No CIK found for ticker {ticker_upper}")
 
@@ -191,6 +192,18 @@ def _fetch_live_edgar_subset(tickers_to_fetch, ticker_cik_map, archive_fallback_
             company_facts = fetch_company_facts(cik, refresh_token=int(refresh_token))
             stage = "metric_extraction"
             metrics = extract_company_metrics(company_facts)
+            # ATS's annual filings are denominated in CAD. Fetch one shared
+            # FRED series only if USD annual revenue is unavailable or stale.
+            fx_start = ats_cad_fx_start(company_facts)
+            if fx_start and (pd.isna(metrics["Revenue"]) or str(metrics["EDGAR Status"]).startswith("Stale")):
+                from loaders.official_series_refresh import fetch_fred_series_batch
+                stage = "cad_fx_acquisition"
+                fx = fetch_fred_series_batch(["DEXCAUS"], start_date=fx_start)
+                rates = fx.get("DEXCAUS")
+                if rates is None or rates.empty:
+                    raise ValueError("CAD exchange-rate observations unavailable")
+                stage = "cad_metric_extraction"
+                metrics = extract_company_metrics(company_facts, cad_rates=rates)
             live_payload = {
                 "Revenue": metrics["Revenue"],
                 "Revenue Growth": metrics["Revenue Growth"],

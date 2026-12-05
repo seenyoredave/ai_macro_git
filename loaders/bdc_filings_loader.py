@@ -19,7 +19,7 @@ from lxml import etree
 
 from config.deployment import PROJECT_ROOT, repository_writes_enabled
 from helpers.atomic_io import atomic_write_csv
-from loaders.edgar_client import sec_headers, sec_ticker_headers, load_ticker_cik_map
+from loaders.edgar_client import fetch_submissions, sec_ticker_headers, load_ticker_cik_map
 
 HISTORY_PATH = PROJECT_ROOT / "data" / "private_credit_bdc_history.csv"
 TICKERS = ("ARCC", "OBDC", "FSK", "GBDC", "CION")
@@ -394,10 +394,7 @@ def refresh_bdc_filings(*, force_refresh=False, allow_live=False, path=None):
     for ticker in TICKERS:
         try:
             cik = int(cik_map[ticker])
-            time.sleep(0.15)
-            response = requests.get(f"https://data.sec.gov/submissions/CIK{cik:010d}.json", headers=sec_headers(), timeout=20)
-            response.raise_for_status()
-            filings = pd.DataFrame(response.json()["filings"]["recent"])
+            filings = pd.DataFrame(fetch_submissions(cik)["filings"]["recent"])
             periodic = filings[filings["form"].isin(["10-Q", "10-K"])].sort_values(["reportDate", "filingDate"], ascending=False).drop_duplicates('reportDate')
             if periodic.empty:
                 raise ValueError("No recent 10-Q/10-K found")

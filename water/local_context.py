@@ -10,7 +10,7 @@ import pandas as pd
 from helpers.atomic_io import atomic_write_csv
 from water.epa_pws import refresh_campus_matches
 from water.schema import SOURCE_MANIFEST_COLUMNS, WATER_LEDGER_VERSION
-from water.usdm_county import fetch_county_drought, persist_county_drought
+from water.usdm_county import fetch_county_drought, persist_county_drought, reconcile_county_snapshots
 
 ROOT = Path(__file__).resolve().parents[1]
 WATER_ROOT = ROOT / "data" / "water"
@@ -69,6 +69,7 @@ def refresh_local_water_context(campuses: pd.DataFrame | None, *, pws_max_worker
     # states even when today's campus registry has no campus in those states.
     states=sorted({str(v or "").upper().strip() for v in states if str(v or "").strip()} | set(retained_county.get("State",pd.Series(dtype=str)).dropna().astype(str).str.upper().str.strip()))
     fresh_county,usdm_report=fetch_county_drought(states)
+    fresh_county=reconcile_county_snapshots(retained_county,fresh_county,usdm_report)
     requested_states=set(states); refreshed_states=set(fresh_county.get("State",pd.Series(dtype=str)).fillna("").astype(str).str.upper().str.strip()) if not fresh_county.empty else set()
     if retained_county.empty: county_drought=fresh_county
     elif fresh_county.empty: county_drought=retained_county

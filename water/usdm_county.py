@@ -110,17 +110,44 @@ def normalize_county_statistics(frame: pd.DataFrame | None, *, state: str = "") 
         output[target] = pd.to_numeric(source[column], errors="coerce")
     output["Source"] = SOURCE_LABEL
     output["Source URL"] = SOURCE_URL
-    output = output.loc[output["FIPS"].ne("") & dates.notna()].copy()
-    if output.empty:
-        return pd.DataFrame(columns=OUTPUT_COLUMNS)
-    output["_date"] = dates.loc[output.index]
-    output = (
-        output.sort_values(["FIPS", "_date"], kind="stable")
-        .drop_duplicates("FIPS", keep="last")
-        .drop(columns="_date")
-        .reset_index(drop=True)
-    )
-    return output[OUTPUT_COLUMNS]
+    if dates.isna().any() or not output["FIPS"].str.fullmatch(r"\d{5}").all():
+        raise ValueError("Invalid county identity or weekly snapshot date")
+    if state and not output["State"].eq(state.upper().strip()).all():
+        raise ValueError("County response contains an unexpected state")
+    output["_date"] = dates.dt.normalize()
+    latest = output.loc[output["_date"].eq(output["_date"].max())].copy()
+    if latest["FIPS"].duplicated().any() or set(latest["FIPS"]) != set(output["FIPS"]):
+        raise ValueError("Latest weekly county snapshot has duplicate or missing counties")
+    shares = latest[OUTPUT_COLUMNS[4:9]]
+    if (not shares.ge(0).all().all() or not shares.le(100).all().all()
+            or (shares.to_numpy()[:, 1:] > shares.to_numpy()[:, :-1] + 1e-8).any()):
+        raise ValueError("Invalid cumulative drought severity percentages")
+    return latest[OUTPUT_COLUMNS].sort_values("FIPS", kind="stable").reset_index(drop=True)
+
+
+def reconcile_county_snapshots(retained: pd.DataFrame, fresh: pd.DataFrame, report: dict) -> pd.DataFrame:
+    """Replace whole state snapshots only when current and complete."""
+    if fresh.empty:
+        return fresh.copy()
+    accepted = []
+    for state, rows in fresh.groupby("State", sort=True):
+        old = retained.loc[retained["State"].eq(state)] if not retained.empty else retained
+        dates = pd.to_datetime(rows["Snapshot Date"], errors="coerce")
+        old_dates = pd.to_datetime(old.get("Snapshot Date", pd.Series(dtype=str)), errors="coerce")
+        error = None
+        if dates.isna().any() or dates.nunique() != 1 or rows["FIPS"].duplicated().any():
+            error = "Invalid state snapshot identity or dates"
+        elif not old.empty and not set(old["FIPS"].map(_normalize_fips)).issubset(set(rows["FIPS"].map(_normalize_fips))):
+            error = "Latest state snapshot omits retained counties"
+        elif old_dates.notna().any() and dates.max() < old_dates.max():
+            error = "Latest state snapshot is older than retained data"
+        if error:
+            report.setdefault("errors", {})[state] = error + "; retained data preserved"
+        else:
+            accepted.append(rows)
+    result = pd.concat(accepted, ignore_index=True) if accepted else fresh.iloc[:0].copy()
+    report["refreshed_states"] = len(accepted)
+    return result
 
 
 def fetch_county_drought(

@@ -22,9 +22,9 @@ ANNUAL_FORMS = {
 
 
 US_GAAP_REVENUE_CONCEPTS = [
+    "Revenues",
     "RevenueFromContractWithCustomerExcludingAssessedTax",
     "RevenueFromContractWithCustomerIncludingAssessedTax",
-    "Revenues",
     "SalesRevenueNet",
 ]
 
@@ -138,7 +138,7 @@ def _is_annual_fact(fact):
     return 300 <= period_days <= 380
 
 
-def _annual_fact_rows(taxonomy_facts, concepts, *, unit="USD"):
+def _annual_fact_rows(taxonomy_facts, concepts, *, unit="USD", prefer_concept=False):
     rows = []
 
     for concept_priority, concept in enumerate(concepts):
@@ -162,6 +162,9 @@ def _annual_fact_rows(taxonomy_facts, concepts, *, unit="USD"):
             except Exception:
                 continue
 
+            if not np.isfinite(value):
+                continue
+
             filed = pd.to_datetime(fact.get("filed"), errors="coerce")
             fp = str(fact.get("fp", "")).upper().strip()
 
@@ -172,6 +175,7 @@ def _annual_fact_rows(taxonomy_facts, concepts, *, unit="USD"):
                 "FP": fp,
                 "Form": str(fact.get("form", "")).upper().strip(),
                 "Filed": filed,
+                "StartDate": pd.Timestamp(fact["start"]).date(),
                 "End": end_date.isoformat(),
                 "EndDate": end_date,
                 "Value": value,
@@ -190,11 +194,12 @@ def _annual_fact_rows(taxonomy_facts, concepts, *, unit="USD"):
     for _, group in raw.groupby("EndDate", sort=True):
         group = group.copy()
         group["FiledSort"] = group["Filed"].fillna(pd.Timestamp.min)
-        group = group.sort_values(
-            ["FiledSort", "AnnualConfidence", "ConceptPriority"],
-            ascending=[False, True, True],
-            kind="stable",
-        )
+        # Consolidated total revenue must not be displaced by a more
+        # recently filed narrower revenue concept for the same period.
+        columns = (["ConceptPriority", "FiledSort", "AnnualConfidence"]
+                   if prefer_concept else ["FiledSort", "AnnualConfidence", "ConceptPriority"])
+        directions = [True, False, True] if prefer_concept else [False, True, True]
+        group = group.sort_values(columns, ascending=directions, kind="stable")
         selected.append(group.iloc[0])
 
     result = pd.DataFrame(selected)
@@ -227,7 +232,7 @@ def _row_for_end(series_df, target_end, tolerance_days=0):
     return df.sort_values(["Distance", "EndDate"], ascending=[True, False]).iloc[0]
 
 
-def _value_and_growth_for_period(series_df, target_end, *, use_abs=False):
+def _value_and_growth_for_period(series_df, target_end, *, use_abs=False, same_concept=False):
     selected = _row_for_end(series_df, target_end, tolerance_days=EDGAR_PERIOD_ALIGNMENT_DAYS)
 
     if selected is None:
@@ -253,6 +258,9 @@ def _value_and_growth_for_period(series_df, target_end, *, use_abs=False):
         )
     ].copy()
 
+    if same_concept:
+        candidates = candidates[candidates["Concept"].eq(selected["Concept"])]
+
     growth = np.nan
 
     if not candidates.empty:
@@ -272,7 +280,7 @@ def _value_and_growth_for_period(series_df, target_end, *, use_abs=False):
     return value, growth, selected_fy, selected_end
 
 
-def discover_capex_concepts(taxonomy_facts):
+def discover_capex_concepts(taxonomy_facts, *, unit="USD"):
     discovered = []
     include_markers = [
         "PROPERTYPLANTANDEQUIPMENT",
@@ -306,7 +314,7 @@ def discover_capex_concepts(taxonomy_facts):
             continue
         if any(marker in normalized for marker in exclude_markers):
             continue
-        if annual_fact_series(taxonomy_facts, [concept]).empty:
+        if _annual_fact_rows(taxonomy_facts, [concept], unit=unit).empty:
             continue
 
         discovered.append(concept)
@@ -326,7 +334,7 @@ def _has_non_usd_annual_facts(taxonomy_facts, concepts):
     return False
 
 
-def _extract_taxonomy_metrics(company_facts, taxonomy, revenue_concepts, capex_concepts):
+def _extract_taxonomy_metrics(company_facts, taxonomy, revenue_concepts, capex_concepts, *, unit="USD", cad_rates=None):
     taxonomy_facts = get_taxonomy_facts(company_facts, taxonomy)
 
     if not taxonomy_facts:
@@ -345,15 +353,15 @@ def _extract_taxonomy_metrics(company_facts, taxonomy, revenue_concepts, capex_c
             "NonUSDAnnualFacts": False,
         }
 
-    revenue_series = annual_fact_series(taxonomy_facts, revenue_concepts)
+    revenue_series = _annual_fact_rows(taxonomy_facts, revenue_concepts, unit=unit, prefer_concept=True)
 
     curated_capex = list(capex_concepts)
     discovered_capex = [
         concept
-        for concept in discover_capex_concepts(taxonomy_facts)
+        for concept in discover_capex_concepts(taxonomy_facts, unit=unit)
         if concept not in curated_capex
     ]
-    capex_series = annual_fact_series(taxonomy_facts, curated_capex + discovered_capex)
+    capex_series = _annual_fact_rows(taxonomy_facts, curated_capex + discovered_capex, unit=unit)
 
     non_usd = _has_non_usd_annual_facts(taxonomy_facts, revenue_concepts)
 
@@ -397,10 +405,17 @@ def _extract_taxonomy_metrics(company_facts, taxonomy, revenue_concepts, capex_c
             "NonUSDAnnualFacts": non_usd,
         }
 
+    if unit == "CAD":
+        revenue_series = _translate_cad_series(revenue_series, cad_rates)
+        capex_series = _translate_cad_series(capex_series, cad_rates)
+        if _row_for_end(revenue_series, latest_revenue_end) is None:
+            raise ValueError("CAD revenue fiscal-period exchange-rate coverage incomplete")
+
     revenue, revenue_growth, revenue_fy, revenue_end = _value_and_growth_for_period(
         revenue_series,
         latest_revenue_end,
         use_abs=False,
+        same_concept=True,
     )
     capex, capex_growth, capex_fy, capex_end = _value_and_growth_for_period(
         capex_series,
@@ -461,7 +476,63 @@ def _taxonomy_result_rank(result):
     return ordinal, status_rank
 
 
-def extract_company_metrics(company_facts):
+# ATS Corporation reports in CAD. Only this verified reporting-currency case
+# is enabled; a missing USD fact is not a license to assume another currency.
+ATS_CIK = 1394832
+
+
+def ats_cad_fx_start(company_facts):
+    """Earliest start date of current/prior CAD annual facts, if eligible."""
+    if str(company_facts.get("cik", "")).lstrip("0") != str(ATS_CIK):
+        return None
+    dates = []
+    for taxonomy, concepts in (("us-gaap", US_GAAP_REVENUE_CONCEPTS),
+                               ("ifrs-full", IFRS_REVENUE_CONCEPTS)):
+        rows = _annual_fact_rows(get_taxonomy_facts(company_facts, taxonomy),
+                                 concepts, unit="CAD", prefer_concept=True)
+        if rows.empty:
+            continue
+        latest = max(rows["EndDate"])
+        if not 0 <= (market_date() - latest).days <= EDGAR_MAX_ANNUAL_AGE_DAYS:
+            continue
+        window = rows[rows["EndDate"].map(lambda end: 0 <= (latest - end).days <= EDGAR_PRIOR_PERIOD_MAX_DAYS)]
+        dates.extend(window["StartDate"].tolist())
+    return (pd.Timestamp(min(dates)) - pd.Timedelta(days=EDGAR_PERIOD_ALIGNMENT_DAYS)).date().isoformat() if dates else None
+
+
+def _translate_cad_series(rows, rates):
+    """Translate annual flows using the mean daily USD-per-CAD rate.
+
+    DEXCAUS is CAD per USD; invert each daily observation before averaging.
+    Reject incomplete fiscal-year FX windows instead of extrapolating a rate.
+    """
+    if rows is None or rows.empty:
+        return pd.DataFrame()
+    if not isinstance(rates, pd.DataFrame) or not {"Date", "Value"}.issubset(rates):
+        raise ValueError("CAD exchange-rate observations unavailable")
+    fx = rates[["Date", "Value"]].copy()
+    fx["Date"] = pd.to_datetime(fx["Date"], errors="coerce").dt.normalize()
+    fx["Value"] = pd.to_numeric(fx["Value"], errors="coerce")
+    fx = fx.dropna().sort_values("Date")
+    if fx["Date"].duplicated().any() or not np.isfinite(fx["Value"]).all() or (fx["Value"] <= 0).any():
+        raise ValueError("Invalid CAD exchange-rate observations")
+    translated = []
+    for _, row in rows.iterrows():
+        start, end = pd.Timestamp(row["StartDate"]), pd.Timestamp(row["EndDate"])
+        window = fx.loc[fx["Date"].between(start, end)]
+        expected = len(pd.bdate_range(start, end))
+        if (window.empty or len(window) < expected * .9
+                or window["Date"].min() > start + pd.Timedelta(days=7)
+                or window["Date"].max() < end - pd.Timedelta(days=7)):
+            continue
+        converted = row.copy()
+        converted["Value"] = float(row["Value"]) * float((1 / window["Value"]).mean())
+        converted["Unit"] = "USD"
+        translated.append(converted)
+    return pd.DataFrame(translated, columns=rows.columns).reset_index(drop=True)
+
+
+def extract_company_metrics(company_facts, *, cad_rates=None):
     candidates = [
         _extract_taxonomy_metrics(
             company_facts,
@@ -478,6 +549,20 @@ def extract_company_metrics(company_facts):
     ]
 
     selected = max(candidates, key=_taxonomy_result_rank)
+    if cad_rates is not None and ats_cad_fx_start(company_facts):
+        for taxonomy, revenue_concepts, capex_concepts in (
+            ("us-gaap", US_GAAP_REVENUE_CONCEPTS, US_GAAP_CAPEX_CONCEPTS),
+            ("ifrs-full", IFRS_REVENUE_CONCEPTS, IFRS_CAPEX_CONCEPTS),
+        ):
+            raw = _annual_fact_rows(get_taxonomy_facts(company_facts, taxonomy), revenue_concepts,
+                                    unit="CAD", prefer_concept=True)
+            if raw.empty:
+                continue
+            candidate = _extract_taxonomy_metrics(company_facts, taxonomy, revenue_concepts,
+                                                  capex_concepts, unit="CAD", cad_rates=cad_rates)
+            if _taxonomy_result_rank(candidate) > _taxonomy_result_rank(selected):
+                selected = candidate
+                selected["Status"] += "; CAD flows translated using fiscal-period mean daily USD/CAD (FRED DEXCAUS)"
 
     return {
         "Revenue": selected["Revenue"],
