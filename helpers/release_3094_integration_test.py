@@ -11,7 +11,7 @@ from loaders import official_series_refresh as official, market_currency as fx, 
 from loaders.acquisition_scope import acquisition_scope
 
 class IntegratedTests(unittest.TestCase):
-    def test_version(self):self.assertIn('APP_VERSION = "v3.0.9.4"',(ROOT/'ai_macro.py').read_text())
+    def test_version(self):self.assertIn('APP_VERSION = "v3.0.9.5"',(ROOT/'ai_macro.py').read_text())
     def test_fred_partial_auth_fallback(self):
         df=pd.DataFrame({'Date':pd.to_datetime(['2026-01-01']),'Value':[1.]})
         def api(sid,*args):

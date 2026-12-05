@@ -161,6 +161,10 @@ def refresh_table(name, fetcher, keys, *, live=False, root=None, persist=True):
         return old,{'source_mode':'retained' if len(old) else 'unavailable','rows':len(old)}
     try:
         fresh=fetcher()
+        if isinstance(fresh,pd.DataFrame) and fresh.empty and fresh.attrs.get('verified_empty') is True and fresh.attrs.get('query_rows')==0:
+            # A successful, explicit zero-match query is not a provider outage.
+            # Keep earlier dated observations; never publish a fabricated zero-valued record.
+            return old,{'source_mode':'retained_current','rows':len(old),'live_rows':0,'query_rows':0,'verified_empty':True,'errors':[]}
         if not isinstance(fresh,pd.DataFrame) or fresh.empty:
             raise SourceError('no usable observations returned')
         issues=list(fresh.attrs.get('errors',[]))

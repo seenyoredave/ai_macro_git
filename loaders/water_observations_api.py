@@ -66,35 +66,77 @@ def _result(payload):
     if not isinstance(result,dict) or 'error' in str(result.get('Message','')).casefold():raise SourceError('EPA ECHO: unexpected application response')
     return result
 
-def fetch_epa_permits(asof):
-    # 518210 = computing infrastructure providers, data processing, web hosting.
-    # Facilities are candidates from EPA's industry filter, not assigned campus permits.
+def _facility_rows(payload):
+    rows=payload.get('Facilities',payload.get('Facility',[]))
+    if rows is None:rows=[]
+    if isinstance(rows,dict):
+        rows=rows.get('Facility',[rows])
+        if isinstance(rows,dict):rows=[rows]
+    if not isinstance(rows,list) or any(not isinstance(r,dict) for r in rows):
+        raise SourceError('EPA ECHO: malformed Facilities response')
+    return rows
+
+def _permit_ids(value):
+    return sorted(set(re.findall(r'\b[A-Z]{2}[A-Z0-9]{7}\b',str(value or '').upper())))
+
+def _fetch_epa_facilities(asof,filters,*,industry=None,expected_permit=None):
     url=EPA+'cwa_rest_services.get_facilities'
-    payload=_result(request_json('EPA ECHO',url,params={'output':'JSON','p_naics':'518210','responseset':500}))
-    facilities=payload.get('Facilities') or payload.get('Facility') or [];qid=payload.get('QueryID');errors=[]
-    if isinstance(facilities,dict):facilities=[facilities]
-    try:count=int(payload.get('QueryRows') or len(facilities))
-    except (TypeError,ValueError):count=len(facilities)
-    if qid and count>len(facilities):
-        records=[]
-        for page in range(1,min(20,(count+499)//500)+1):
-            try:
-                p=_result(request_json('EPA ECHO',EPA+'cwa_rest_services.get_qid',params={'output':'JSON','qid':qid,'pageno':page,'responseset':500}));batch=p.get('Facilities') or p.get('Facility') or []
-                if isinstance(batch,dict):batch=[batch]
-                if not batch:break
-                records.extend(batch)
-            except Exception as exc:errors.append(safe_error(exc));break
-        if records:facilities=records
-    out=[]
-    for f in facilities:
-        if not isinstance(f,dict):continue
-        ids=re.findall(r'\b[A-Z]{2}[A-Z0-9]{7}\b',str(f.get('CWPIDs') or f.get('NPDESIDs') or f.get('SourceID') or f.get('NPDESID') or ''))
-        for permit in ids:
-            out.append({'permit_id':permit,'as_of':asof.isoformat(),'facility_name':str(f.get('FacName') or ''),'registry_id':str(f.get('RegistryID') or ''),'state':str(f.get('FacState') or ''),'latitude':finite(f.get('FacLat')),'longitude':finite(f.get('FacLong')),'industry_screen':'NAICS 518210','source_url':url,'retrieved_at':utc_stamp()})
-    frame=pd.DataFrame(out)
-    if not frame.empty:frame=frame.drop_duplicates(['permit_id','as_of'])
+    payload=_result(request_json('EPA ECHO',url,params={'output':'JSON','responseset':500,**filters}))
+    facilities=_facility_rows(payload);qid=payload.get('QueryID');errors=[]
+    try:count=int(str(payload['QueryRows']).replace(',',''))
+    except (KeyError,TypeError,ValueError):raise SourceError('EPA ECHO: missing or invalid query row count') from None
+    if count<0 or (count==0 and facilities):raise SourceError('EPA ECHO: inconsistent query row count')
+    if count==0:
+        if expected_permit:raise SourceError('EPA ECHO: known permit not returned')
+        frame=pd.DataFrame(columns=['permit_id','as_of','facility_name','registry_id','state','latitude','longitude','industry_screen','reported_naics','source_url','retrieved_at'])
+        frame.attrs.update(verified_empty=True,query_rows=0,errors=[])
+        return frame
+    # get_facilities may return summary/QID only; get_qid pages use the
+    # original response size, not a new responseset parameter.
+    if count>len(facilities):
+        if not qid or not str(qid).strip():errors.append('EPA ECHO: missing query ID for additional results')
+        else:
+            # The initial facility list is page 1 when present. Preserve it if
+            # a later page fails, and fetch page 1 when no records were returned.
+            page=2 if facilities else 1
+            while page<=20 and len(facilities)<count:
+                try:
+                    p=_result(request_json('EPA ECHO',EPA+'cwa_rest_services.get_qid',params={'output':'JSON','qid':qid,'pageno':page}))
+                    batch=_facility_rows(p)
+                    if not batch:errors.append('EPA ECHO: empty page before query count reached');break
+                    if batch==facilities[-len(batch):]:errors.append('EPA ECHO: repeated result page');break
+                    facilities.extend(batch);page+=1
+                except Exception as exc:errors.append(safe_error(exc));break
     if count>len(facilities):errors.append('EPA ECHO: facility search coverage incomplete')
-    frame.attrs['errors']=sorted(set(errors));return frame
+    out=[];unrecognized=0;mismatch=0
+    for f in facilities:
+        # SourceID is the specific NPDES permit. Associated NPDESIDs may refer
+        # to other permits at the same FRS facility; use those only as fallback.
+        ids=_permit_ids(f.get('SourceID') or f.get('CWPIDs') or f.get('NPDESID') or f.get('NPDESIDs'))
+        if expected_permit:ids=[x for x in ids if x==expected_permit]
+        if not ids:unrecognized+=1;continue
+        naics=str(f.get('CWPNAICSCodes') or f.get('FacNAICSCodes') or '')
+        codes=re.findall(r'\b[0-9]{6}\b',naics)
+        if industry and codes and industry not in codes:mismatch+=1;continue
+        for permit in ids:
+            out.append({'permit_id':permit,'as_of':asof.isoformat(),'facility_name':str(f.get('CWPName') or f.get('FacName') or ''),'registry_id':str(f.get('RegistryID') or ''),'state':str(f.get('CWPState') or f.get('FacState') or ''),'latitude':finite(f.get('FacLat')),'longitude':finite(f.get('FacLong')),'industry_screen':'NAICS '+industry if industry else 'known permit verification','reported_naics':naics,'source_url':url,'retrieved_at':utc_stamp()})
+    if not out:
+        raise SourceError(f'EPA ECHO: {count} query matches but no recognized permit observations')
+    if unrecognized:errors.append(f'EPA ECHO: {unrecognized} result rows lacked matching permit identity')
+    if mismatch:errors.append(f'EPA ECHO: {mismatch} rows had nonmatching industry codes')
+    frame=pd.DataFrame(out).drop_duplicates(['permit_id','as_of'])
+    frame.attrs.update(errors=sorted(set(errors)),query_rows=count,verified_empty=False)
+    return frame
+
+def fetch_epa_permits(asof):
+    # CWA's documented industry filter is p_ncs, not p_naics. Matches are
+    # candidates from the requested industry, not assigned campus permits.
+    return _fetch_epa_facilities(asof,{'p_ncs':'518210'},industry='518210')
+
+def verify_epa_permit(asof):
+    # Independent known-record positive control, never persisted as a data
+    # center. EPA final permit ME0100064: Boothbay Harbor Sewer District.
+    return _fetch_epa_facilities(asof,{'p_id':'ME0100064'},expected_permit='ME0100064')
 
 def explicit_permits(registry):
     result=set()

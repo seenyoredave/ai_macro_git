@@ -36,7 +36,7 @@ def fixture(revenue,capex=(),unit='USD',form='10-K'):
 
 class ReleaseTests(unittest.TestCase):
     def test_internal_version(self):
-        self.assertRegex((ROOT/'ai_macro.py').read_text(),r'(?m)^APP_VERSION = "v3\.0\.9\.4"$')
+        self.assertRegex((ROOT/'ai_macro.py').read_text(),r'(?m)^APP_VERSION = "v3\.0\.9\.5"$')
 
     def test_annual_foreign_sec_filing_date_and_native_growth(self):
         rates=pd.DataFrame({'date':[date(2025,2,1),date(2026,2,1),date(2026,12,4)],

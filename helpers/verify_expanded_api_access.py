@@ -6,7 +6,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from loaders.free_api_transport import credential,request_json,finite,SourceError,safe_error
 from loaders.grid_operations_api import ErcotClient,fetch_ercot_report,fetch_eia_route
 from loaders.edinet_api import fetch_annual_filing
-from loaders.water_observations_api import fetch_usgs_cell,fetch_epa_permits
+from loaders.water_observations_api import fetch_usgs_cell,fetch_epa_permits,verify_epa_permit
 from loaders.fred_vintage_api import fetch_initial_vintages
 from loaders.acquisition_scope import acquisition_scope
 
@@ -40,7 +40,21 @@ def alpha():
 def edinet(ticker):
     filing,observations=fetch_annual_filing(ticker,date.today())
     if not observations:raise SourceError('EDINET: no consolidated financial observations')
-    return ', '.join(sorted(observations))+' annual native facts; '+filing['periodEnd']
+    missing={'Revenue','CapEx'}-set(observations)
+    if missing:
+        note=observations.get('Revenue',{}).get('capex_fallback_error','missing annual fact')
+        raise SourceError('EDINET: partial annual facts ('+', '.join(sorted(observations))+'); missing '+', '.join(sorted(missing))+'; '+note)
+    return ', '.join(m+' ['+observations[m].get('source','EDINET')+']' for m in sorted(observations))+' annual native facts; '+filing['periodEnd']
+
+def epa(today):
+    control=verify_epa_permit(today)
+    if control.empty or 'ME0100064' not in set(control.permit_id):raise SourceError('EPA ECHO: known permit control failed')
+    frame=fetch_epa_permits(today)
+    if frame.empty and frame.attrs.get('verified_empty') is True and frame.attrs.get('query_rows')==0:
+        return 'known permit verified; industry query explicitly returned zero matches'
+    if frame.attrs.get('errors'):
+        raise SourceError('EPA ECHO: partial industry coverage; '+str(len(frame))+' valid permit observations; '+ '; '.join(frame.attrs['errors']))
+    return nonempty(frame,'EPA')+'; known permit verified'
 
 def btos():
     from loaders.btos_api import fetch_json,period_catalog,BASE
@@ -58,7 +72,7 @@ def main():
     probes=[('FRED',fred),('ALFRED',lambda:nonempty(fetch_initial_vintages('CPIAUCSL',today-timedelta(days=365),today),'ALFRED')),('Pulse',pulse),('SEC user agent',sec),('BTOS',btos),('Alpha Vantage (private probe)',alpha),('EDINET FANUC',lambda:edinet('FANUY')),('EDINET OMRON',lambda:edinet('OMRNY'))]
     for name in ('eia930_region','eia930_fuel','eia930_subregion','eia930_interchange'):probes.append((name,lambda n=name:nonempty(fetch_eia_route(n,start,end),n)))
     for name in ('ercot_load','ercot_day_ahead','ercot_real_time'):probes.append((name,lambda n=name:ercot(n)))
-    probes.extend([('USGS daily streamflow',lambda:nonempty(fetch_usgs_cell((-78,38),'00060',today),'USGS')),('USGS groundwater',lambda:nonempty(fetch_usgs_cell((-78,38),'72019',today),'USGS')),('EPA ECHO',lambda:nonempty(fetch_epa_permits(today),'EPA'))])
+    probes.extend([('USGS daily streamflow',lambda:nonempty(fetch_usgs_cell((-78,38),'00060',today),'USGS')),('USGS groundwater',lambda:nonempty(fetch_usgs_cell((-78,38),'72019',today),'USGS')),('EPA ECHO',lambda:epa(today))])
     passed=0
     with acquisition_scope():
         for name,fn in probes:
