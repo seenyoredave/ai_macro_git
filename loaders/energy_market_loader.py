@@ -11,6 +11,7 @@ import pandas as pd
 import requests
 import streamlit as st
 from loaders.eia_api import RETAIL_URL, RETAINED_STATUS, MIXED_STATUS, fetch_retail, merge_retail
+from loaders.eia_generation import GENERATION_URL, fetch_generation
 from bs4 import BeautifulSoup
 
 from config.deployment import repository_writes_enabled
@@ -39,7 +40,6 @@ PATHS = {
 
 URLS = {
     "retail": "https://www.eia.gov/electricity/data/eia861m/xls/sales_revenue.xlsx",
-    "generation": "https://www.eia.gov/electricity/monthly/xls/table_1_01.xlsx",
     "capacity_additions": "https://www.eia.gov/electricity/monthly/xls/table_6_03.xlsx",
     "capacity_retirements": "https://www.eia.gov/electricity/monthly/xls/table_6_04.xlsx",
     "lng": "https://www.eia.gov/naturalgas/importsexports/liquefactioncapacity/U.S.liquefactioncapacity.xlsx",
@@ -234,69 +234,6 @@ def _parse_retail(content):
     return pd.concat([states, national[states.columns]], ignore_index=True)
 
 
-def _parse_generation(content):
-    raw = pd.read_excel(BytesIO(content), header=None, engine="openpyxl")
-    columns = {
-        "Coal": "Coal",
-        "Natural gas": "Natural Gas",
-        "Nuclear": "Nuclear",
-        "Hydro": "Hydroelectric Conventional",
-        "Solar": "Estimated Total Solar",
-        "Wind + other renewables": "Renewable Sources Excluding Hydroelectric and Solar",
-        "Other": "Other",
-    }
-    header_index = None
-    for index in range(min(15, len(raw))):
-        labels = [re.sub(r"\s+", " ", str(value)).strip() for value in raw.iloc[index]]
-        if "Period" in labels and set(columns.values()).issubset(labels):
-            header_index, headers = index, labels
-            break
-    if header_index is None:
-        raise ValueError("EIA generation workbook header contract changed")
-    period_index = headers.index("Period")
-    months = {name.casefold(): index for index, name in enumerate(
-        ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"], 1)}
-    months["sept"] = 9
-    rows = []
-    year = None
-    section = None
-    for index in range(header_index + 1, len(raw)):
-        label = re.sub(r"\s+", " ", str(raw.iloc[index, period_index])).strip()
-        if re.fullmatch(r"Annual Totals?", label, re.I):
-            section, year = "annual", None
-            continue
-        if re.search(r"year.to.date|rolling|12.month|twelve.month", label, re.I):
-            section, year = None, None
-            continue
-        year_match = re.fullmatch(r"Year\s+(\d{4})(?:\s.*)?", label, re.I)
-        if year_match:
-            section, year = "monthly", int(year_match.group(1))
-            continue
-        annual = pd.to_numeric(label, errors="coerce")
-        if section == "annual" and pd.notna(annual) and 1900 <= annual < market_date().year and float(annual).is_integer():
-            period_type, timestamp = "Annual", pd.Timestamp(int(annual), 12, 31)
-        else:
-            month_label = re.sub(r"[.*†‡]+$", "", label).strip().casefold()
-            month = months.get(month_label)
-            if section != "monthly" or year is None or month is None:
-                continue
-            period_type, timestamp = "Monthly", pd.Timestamp(year, month, 1)
-        for source, column in columns.items():
-            value = pd.to_numeric(raw.iloc[index, headers.index(column)], errors="coerce")
-            if pd.notna(value) and np.isfinite(value):
-                rows.append({"Period Type": period_type, "Date": timestamp,
-                             "Source": source, "Generation GWh": float(value)})
-    result = pd.DataFrame(rows)
-    if result.empty or set(result["Period Type"]) != {"Annual", "Monthly"}:
-        raise ValueError("EIA generation workbook missing annual or monthly observations")
-    if result.duplicated(["Period Type", "Date", "Source"]).any() or not result.groupby(["Period Type", "Date"])["Source"].nunique().eq(len(columns)).all():
-        raise ValueError("EIA generation workbook duplicate or incomplete period")
-    checked = _valid_generation_history(result)
-    if len(checked) != len(result):
-        raise ValueError("EIA generation workbook calendar-year totals inconsistent")
-    return checked.sort_values(["Period Type", "Date", "Source"]).reset_index(drop=True)
-
-
 def _valid_generation_history(frame):
     """Exclude mislabeled legacy annual totals; never manufacture replacements.
 
@@ -323,10 +260,10 @@ def _valid_generation_history(frame):
 
 
 def _parse_generators(content):
-    workbook = BytesIO(content)
-    operating = pd.read_excel(workbook, sheet_name="Operating", header=2, engine="openpyxl")
-    workbook.seek(0)
-    planned = pd.read_excel(workbook, sheet_name="Planned", header=2, engine="openpyxl")
+    # Both sheets are required: the operable-generator API omits planned
+    # additions and storage MWh. Read the official workbook once.
+    sheets = pd.read_excel(BytesIO(content), sheet_name=["Operating", "Planned"], header=2, engine="openpyxl")
+    operating, planned = sheets["Operating"], sheets["Planned"]
     numeric = ["Nameplate Capacity (MW)", "Net Summer Capacity (MW)", "Net Winter Capacity (MW)", "Nameplate Energy Capacity (MWh)", "DC Net Capacity (MW)", "Latitude", "Longitude"]
     for column in numeric:
         if column in operating:
@@ -645,7 +582,11 @@ def _refresh(scope: str = "all"):
         return merged
 
     apply("retail_history", retail_candidate, lambda frame: frame)
-    apply("generation_history", lambda: fetched("generation_history", URLS["generation"]), _parse_generation)
+    def generation_candidate():
+        resolved_urls["generation_history"] = GENERATION_URL
+        return fetch_generation(frames.get("generation_history", pd.DataFrame()), today=market_date())
+
+    apply("generation_history", generation_candidate, lambda frame: frame)
     apply("generators", lambda: fetched("generators", _latest_generator_url()), _parse_generators)
     apply(
         "capacity_changes",

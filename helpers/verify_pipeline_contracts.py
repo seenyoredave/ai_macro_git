@@ -16,7 +16,8 @@ from helpers.streamlit_runtime_stub import install_streamlit_stub
 install_streamlit_stub()
 import pandas as pd
 import requests
-from loaders import eia_api, connectivity_loader, official_series_refresh, census
+from loaders import eia_api, eia_generation, connectivity_loader, official_series_refresh, census, energy_market_loader
+from config.market_clock import market_date
 from loaders.provider_credentials import require_provider_key
 from loaders.acquisition_scope import acquisition_scope
 
@@ -64,9 +65,9 @@ def public_json(label, url, params=None):
 
 class _CapturedEIAResponse:
     """Observe the exact response consumed by the loader, with no extra GET."""
-    def __init__(self, response, page):
+    def __init__(self, response, page, *, prefix='eia-retail'):
         self.response = response
-        self.label = f'eia-retail-page-{page:03d}'
+        self.label = f'{prefix}-page-{page:03d}'
         print(f'{self.label}: HTTP {response.status_code}', flush=True)
 
     def raise_for_status(self):
@@ -148,69 +149,36 @@ def eia():
 
 
 def eia_supply():
-    """Capture generation overlap and generator metadata/sample, not retained writes."""
-    key = require_provider_key('EIA_API_KEY')
-    base = 'https://api.eia.gov/v2/electricity/'
+    """Run the production generation adapter, with no retained writes or repeat GETs."""
+    old = energy_market_loader._valid_generation_history(pd.read_csv(
+        ROOT / 'data/energy_generation_history.csv', parse_dates=['Date']))
+    real_get = eia_generation.requests.get
+    pages = {'monthly': 0, 'annual': 0}
 
-    def capture(label, route, params):
-        try:
-            response = requests.get(base + route, params={**params, 'api_key':key}, timeout=90)
-            print(f'{label}: HTTP {response.status_code}', flush=True)
-            response.raise_for_status()
-            payload = response.json()['response']
-            if not isinstance(payload, dict) or not payload:
-                raise ValueError('invalid response')
-            _write_capture(label, json.dumps(payload, ensure_ascii=False).encode('utf-8'))
-            return payload
-        except ProbeFailure:
-            raise
-        except Exception as exc:
-            raise ProbeFailure(f'{label}: {type(exc).__name__}; request or capture failed') from None
+    def capture_get(*args, **kwargs):
+        frequency = dict(kwargs['params'])['frequency']
+        pages[frequency] += 1
+        return _CapturedEIAResponse(real_get(*args, **kwargs), pages[frequency],
+                                    prefix=f'eia-generation-{frequency}')
 
-    # EIA's technical-documentation example contains an extra "ity" in
-    # this route. Use the route exposed by the actual EIA API browser.
-    failures = []
-
-    def check_generation(freq, start, end):
-        result = capture(f'eia-generation-{freq}', 'electric-power-operational-data/data/', {
-            'frequency':freq, 'data[]':['generation'], 'facets[location][]':['US'],
-            'facets[sectorid][]':['99'], 'start':start, 'end':end,
-            'sort[0][column]':'period','sort[0][direction]':'asc','length':5000})
-        if not result.get('data') or int(result['total']) != len(result['data']):
-            raise ProbeFailure(f'eia-generation-{freq}: incomplete observation capture')
-        print(f'EIA generation {freq}: {len(result["data"]):,} rows')
-
-    def check_inventory():
-        meta = capture('eia-generator-capacity-metadata','operating-generator-capacity/',{})
-        columns = list(meta.get('data',{}))
-        end = meta.get('endPeriod')
-        if not columns or not end:
-            raise ProbeFailure('eia-generator-capacity: metadata contract incomplete')
-        result = capture('eia-generator-capacity-sample','operating-generator-capacity/data/',{
-            'frequency':'monthly','start':end,'end':end,'data[]':columns,'length':50})
-        if not result.get('data') or int(result['total']) < len(result['data']):
-            raise ProbeFailure('eia-generator-capacity: sample incomplete')
-        print(f'EIA generator inventory: {len(result["data"])} sample rows; {result["total"]} total records; metadata captured')
-
-    # Each independent contract gets exactly one attempt. Preserve successful
-    # captures even if another contract fails; the overall probe still fails.
-    checks = (
-        ('generation monthly', lambda: check_generation('monthly','2024-01',date.today().strftime('%Y-%m'))),
-        ('generation annual', lambda: check_generation('annual','2016',str(date.today().year-1))),
-        ('generator inventory', check_inventory),
-    )
-    for label, check in checks:
-        try:
-            check()
-            print(f'EIA supply {label}: PASS', flush=True)
-        except ProbeFailure as exc:
-            print(f'EIA supply {label}: FAIL ({exc})', flush=True)
-            failures.append(label)
-        except Exception as exc:
-            print(f'EIA supply {label}: FAIL ({type(exc).__name__})', flush=True)
-            failures.append(label)
-    if failures:
-        raise ProbeFailure(f'EIA supply incomplete: {", ".join(failures)}')
+    try:
+        with acquisition_scope(), patch.object(eia_generation.requests, 'get', side_effect=capture_get):
+            merged = eia_generation.fetch_generation(old, today=market_date())
+    except Exception as exc:
+        # Production adapter reports static, provider-safe errors only. Never
+        # print a raw exception that might include an authenticated URL.
+        message = str(exc)
+        part = r'EIA generation [A-Za-z ]+|EIA generation API request failed \([A-Za-z][A-Za-z0-9_]*\)|EIA_API_KEY is not configured|[A-Za-z][A-Za-z0-9_]*Error'
+        allowed = rf'(?:monthly|annual): (?:{part})(?:; (?:monthly|annual): (?:{part}))?|EIA generation [A-Za-z ]+'
+        if (not re.fullmatch(allowed, message) or any(os.environ.get(name) and os.environ[name] in message
+                for name in ('EIA_API_KEY', 'CENSUS_API_KEY', 'BLS_API_KEY', 'PEERINGDB_API_KEY'))):
+            message = type(exc).__name__
+        raise ProbeFailure(f'{message}; {sum(pages.values())} GET attempts') from None
+    for frequency in ('Monthly', 'Annual'):
+        frame = merged.loc[merged['Period Type'].eq(frequency)]
+        print(f'EIA generation {frequency.lower()}: {len(frame):,} reconciled observations; '
+              f'{frame.Date.min().date()} through {frame.Date.max().date()}; {pages[frequency.lower()]} GET attempts')
+    print('EIA generation: source units, fuel definitions, count, history and calendar-year reconciliation passed')
 
 
 def peeringdb():

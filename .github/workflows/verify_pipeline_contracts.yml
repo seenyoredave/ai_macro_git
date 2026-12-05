@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       checks:
-        description: Provider contracts to verify (eia-supply captures generation and generator data)
+        description: Provider contracts to verify (eia-supply verifies production generation acquisition and history reconciliation)
         required: true
         type: choice
         default: eia-supply

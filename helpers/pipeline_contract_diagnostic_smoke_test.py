@@ -31,33 +31,32 @@ class DiagnosticTests(unittest.TestCase):
             response.raise_for_status.assert_called_once()
 
     def test_eia_supply_routes_and_independent_failure(self):
+        from datetime import date
         from requests import HTTPError
-        base = 'https://api.eia.gov/v2/electricity/'
-        generation = base + 'electric-power-operational-data/data/'
-        inventory = base + 'operating-generator-capacity/'
-        def response(payload):
-            result = Mock(status_code=200)
-            result.json.return_value = {'response': payload}
-            return result
+        from helpers.eia_generation_smoke_test import records, response
+        from loaders import eia_generation as generation
+        import pandas as pd
+        today = date(2026,12,4)
+        monthly = records([str(p) for p in pd.period_range('2024-01','2026-09',freq='M')])
+        annual = records(['2024','2025'])
+        old = pd.concat([
+            generation.normalize_generation(records([str(y) for y in range(2016,2024)]), frequency='annual',start='2016',end='2023'),
+            generation.normalize_generation(monthly,frequency='monthly',start='2024-01',end='2026-12')],ignore_index=True)
         bad = Mock(status_code=404)
         bad.raise_for_status.side_effect = HTTPError('private-test-credential')
-        annual = response({'total':'1','data':[{'period':'2025','generation':'1'}]})
-        metadata = response({'data':{'nameplate-capacity':{}},'endPeriod':'2026-10'})
-        sample = response({'total':'2','data':[{'period':'2026-10','nameplate-capacity':'1'}]})
         for first_fails in (False, True):
-            with self.subTest(first_fails=first_fails), tempfile.TemporaryDirectory() as tmp, patch.object(probe,'OUT',Path(tmp)), patch.dict(os.environ,{'EIA_API_KEY':'private-test-credential'}), patch.object(probe.requests,'get',side_effect=[bad if first_fails else annual, annual,metadata,sample]) as get, contextlib.redirect_stdout(io.StringIO()) as output:
+            with self.subTest(first_fails=first_fails), tempfile.TemporaryDirectory() as tmp, patch.object(probe,'OUT',Path(tmp)), patch.object(probe,'market_date',return_value=today), patch.object(probe.pd,'read_csv',return_value=old), patch.object(probe.energy_market_loader,'_valid_generation_history',side_effect=lambda x:x), patch.dict(os.environ,{'EIA_API_KEY':'private-test-credential'}), patch.object(probe.requests,'get',side_effect=[bad if first_fails else response(monthly), response(annual)]) as get, contextlib.redirect_stdout(io.StringIO()) as output:
                 if first_fails:
-                    with self.assertRaisesRegex(probe.ProbeFailure,'generation monthly'):
+                    with self.assertRaisesRegex(probe.ProbeFailure,'monthly: EIA generation API request failed'):
                         probe.eia_supply()
                 else:
                     probe.eia_supply()
-                self.assertEqual([call.args[0] for call in get.call_args_list],[generation,generation,inventory,inventory+'data/'])
-                self.assertEqual([call.kwargs['params']['frequency'] for call in get.call_args_list[:2]],['monthly','annual'])
-                self.assertEqual(get.call_args_list[-1].kwargs['params']['start'],'2026-10')
-                self.assertEqual(get.call_args_list[-1].kwargs['params']['data[]'],['nameplate-capacity'])
-                self.assertEqual((Path(tmp)/'eia-generation-monthly.json').exists(),not first_fails)
-                for label in ('eia-generation-annual','eia-generator-capacity-metadata','eia-generator-capacity-sample'):
-                    self.assertTrue((Path(tmp)/(label+'.json')).exists())
+                    self.assertIn('231 reconciled observations', output.getvalue())
+                    self.assertIn('70 reconciled observations', output.getvalue())
+                self.assertEqual([call.args[0] for call in get.call_args_list],[generation.GENERATION_URL]*2)
+                self.assertEqual([dict(call.kwargs['params'])['frequency'] for call in get.call_args_list],['monthly','annual'])
+                self.assertEqual((Path(tmp)/'eia-generation-monthly-page-001.json').exists(),not first_fails)
+                self.assertTrue((Path(tmp)/'eia-generation-annual-page-001.json').exists())
                 self.assertNotIn('private-test-credential',output.getvalue())
 
     def test_capture_containing_key_rejected(self):

@@ -96,15 +96,6 @@ class IncrementalTests(unittest.TestCase):
             self.assertEqual(edgar_client.load_ticker_cik_map(),{'AAA':'0000000001'});edgar_client.load_ticker_cik_map()
         get.assert_called_once()
 
-    def test_generation_section_classification(self):
-        wb=Workbook();s=wb.active;s.append(['Period','Coal','Natural Gas','Nuclear','Hydroelectric Conventional','Estimated Total Solar','Renewable Sources Excluding Hydroelectric and Solar','Other'])
-        s.append(['Annual Totals']);s.append([2025,*([120]*7)]);s.append(['Year 2025'])
-        for m in pd.date_range('2025-01-01',periods=12,freq='MS'):s.append([m.strftime('%B'),*([10]*7)])
-        s.append(['Year 2026']);s.append(['January',*([9]*7)]);s.append(['Year to Date']);s.append([2025,*([10]*7)]);s.append(['Rolling 12 Months Ending January']);s.append([2026,*([119]*7)])
-        raw=BytesIO();wb.save(raw)
-        with patch.object(e,'market_date',return_value=TODAY):f=e._parse_generation(raw.getvalue())
-        annual=f[f['Period Type'].eq('Annual')];self.assertEqual(len(annual),7);self.assertTrue(annual['Generation GWh'].eq(120).all());self.assertEqual(len(f),98)
-
     def test_bad_retained_years_are_excluded(self):
         old=pd.read_csv(e.PATHS['generation_history'],parse_dates=['Date'])
         with patch.object(e,'market_date',return_value=TODAY):result=e._valid_generation_history(old)
