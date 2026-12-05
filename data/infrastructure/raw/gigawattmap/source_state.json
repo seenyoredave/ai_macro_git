@@ -1,0 +1,63 @@
+{
+  "artifact": {
+    "attribution": "© OpenStreetMap contributors",
+    "commercial_use": true,
+    "content_type": "text/csv",
+    "feature_count": 4255,
+    "filename": "datacenters.csv",
+    "license": "ODbL-1.0",
+    "license_url": "https://opendatacommons.org/licenses/odbl/1-0/",
+    "r2_key": "v1/downloads/datacenters.csv",
+    "r2_url": "https://pub-f870d3776f47481494c1c9936733d6c1.r2.dev/v1/downloads/datacenters.csv",
+    "sha256": "756508a42799f59c0b8d62797b3c1000895cbfa9664c40243522d80a27120b9a",
+    "share_alike": true,
+    "size_bytes": 856991,
+    "source_group": "datacenters",
+    "uploaded_at": "2026-04-18T23:09:55Z"
+  },
+  "corrections": {
+    "aliases": [
+      {
+        "canonical_id": "meta-hyperion-la",
+        "duplicate_id": "meta-richland-parish",
+        "evidence_note": "5GW Hyperion / Richland Parish campus; Meta expanded the same project from the earlier 2GW plan in July 2026.",
+        "evidence_url": "https://datacenters.atmeta.com/richland-parish-data-center/",
+        "identity": {
+          "country": "US",
+          "operator_id": "meta",
+          "region": "US-LA"
+        }
+      }
+    ],
+    "fields": [
+      {
+        "corrected_value": "Meta Hyperion / Richland Parish",
+        "evidence_url": "https://datacenters.atmeta.com/richland-parish-data-center/",
+        "field": "name",
+        "id": "meta-hyperion-la",
+        "publisher_value": "Meta Hyperion"
+      },
+      {
+        "corrected_value": "5GW Hyperion / Richland Parish campus; Meta expanded the same project from the earlier 2GW plan in July 2026.",
+        "evidence_url": "https://datacenters.atmeta.com/richland-parish-data-center/",
+        "field": "notes",
+        "id": "meta-hyperion-la",
+        "publisher_value": "5GW Richland Parish Louisiana campus"
+      },
+      {
+        "corrected_value": "https://datacenters.atmeta.com/richland-parish-data-center/",
+        "evidence_url": "https://datacenters.atmeta.com/richland-parish-data-center/",
+        "field": "source_url",
+        "id": "meta-hyperion-la",
+        "publisher_value": "https://en.wikipedia.org/wiki/Meta_Platforms"
+      }
+    ],
+    "migration_legacy_sha256": "ad5e843b96a7667bd3851072daf8c870e1cf068a2b6cf5609792a20ad2d2a28a",
+    "migration_publisher_sha256": "756508a42799f59c0b8d62797b3c1000895cbfa9664c40243522d80a27120b9a"
+  },
+  "effective_rows": 4254,
+  "effective_sha256": "ad5e843b96a7667bd3851072daf8c870e1cf068a2b6cf5609792a20ad2d2a28a",
+  "retrieved_at_utc": "2026-12-05T16:55:19.261704+00:00",
+  "schema_version": 1,
+  "verified_sha256": "07e497bba045bf73dae7fb3af1651250564b0a8e0c988f931000638df0533b3e"
+}
