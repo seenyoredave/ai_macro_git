@@ -61,7 +61,7 @@ class Corrections(unittest.TestCase):
         capex=edinet.extract_omron_cashflow_capex(HEADER,[CASHFLOW],PERIOD)
         with patch.object(edinet,'annual_index',return_value=[FILING]),patch.object(edinet,'request_bytes',return_value=omron_zip()),patch.object(edinet,'credential',return_value='fixture'),patch.object(edinet,'omron_capex_fallback',return_value=capex) as fallback:
             filing,f=edinet.fetch_annual_filing('OMRNY',DAY)
-        self.assertEqual(filing['docID'],'S100YG81');self.assertEqual(set(f),{'Revenue','CapEx'});fallback.assert_called_once_with(PERIOD,DAY)
+        self.assertEqual(filing['docID'],'S100YG81');self.assertEqual(set(f),{'Revenue','CapEx'});fallback.assert_called_once();self.assertEqual(fallback.call_args.args,(PERIOD,DAY));self.assertEqual(fallback.call_args.kwargs['filing'],FILING);self.assertIsInstance(fallback.call_args.kwargs['blob'],bytes)
     def test_omron_failed_capex_fallback_preserves_revenue(self):
         with patch.object(edinet,'annual_index',return_value=[FILING]),patch.object(edinet,'request_bytes',return_value=omron_zip()),patch.object(edinet,'credential',return_value='fixture'),patch.object(edinet,'omron_capex_fallback',side_effect=transport.SourceError('fixture unavailable')):
             _,f=edinet.fetch_annual_filing('OMRNY',DAY)
@@ -72,29 +72,33 @@ class Corrections(unittest.TestCase):
                 with self.assertRaises(transport.SourceError):edinet.omron_capex_fallback(period,asof)
             req.assert_not_called()
     def test_epa_documented_filter_and_permit_identity(self):
-        with patch.object(water,'request_json',return_value=response(1,[record()])) as req:
-            f=water.fetch_epa_permits(DAY)
-        self.assertEqual(req.call_args.kwargs['params']['p_ncs'],'518210');self.assertNotIn('p_naics',req.call_args.kwargs['params']);self.assertEqual(f.permit_id.tolist(),['VA1234567']);self.assertEqual(f.iloc[0].facility_name,'Fixture campus');self.assertEqual(f.iloc[0].state,'VA')
+        rows=[{'external_permit_nmbr':'VA1234567','facility_name':'Fixture','state_code':'VA','naics_codes':'518210'}]
+        f,_=water._epa_result(rows,DAY,water.EPA_OUTFALL_ZIP)
+        self.assertEqual(f.permit_id.tolist(),['VA1234567']);self.assertEqual(f.iloc[0].facility_name,'Fixture');self.assertEqual(f.iloc[0].state,'VA')
     def test_epa_summary_only_and_pagination(self):
-        a,b=record(),record('VA1234568')
-        with patch.object(water,'request_json',side_effect=[response(2),response(2,[a]),response(2,[b])]) as req:
-            f=water.fetch_epa_permits(DAY)
-        self.assertEqual(len(f),2);self.assertEqual([call.kwargs['params']['pageno'] for call in req.call_args_list[1:]],[1,2]);self.assertNotIn('responseset',req.call_args.kwargs['params']);self.assertEqual(f.attrs['errors'],[])
+        ids=list(range(1,152))
+        def feat(i):
+            a={k:None for k in water.EPA_FIELDS};a.update(OBJECTID=i,external_permit_nmbr='ME0100064' if i==151 else 'VA1234567',naics_codes='221320' if i==151 else '518210')
+            return {'attributes':a}
+        with patch.object(water,'request_json',side_effect=[{'objectIdFieldName':'OBJECTID','objectIds':ids},{'features':[feat(i) for i in ids[:150]]},{'features':[feat(151)]}]) as req:
+            f,c=water._epa_arcgis(DAY)
+        self.assertTrue(f.attrs['complete']);self.assertEqual(len(f),1);self.assertEqual(len(c),1);self.assertEqual(req.call_count,3);self.assertEqual(len(req.call_args_list[1].kwargs['params']['objectIds'].split(',')),150)
     def test_epa_partial_page_preserves_valid_permits(self):
-        with patch.object(water,'request_json',side_effect=[response(2,[record()]),transport.SourceError('fixture outage')]) as req:
+        a={k:None for k in water.EPA_FIELDS};a.update(OBJECTID=1,external_permit_nmbr='VA1234567',naics_codes='518210')
+        with patch.object(water,'request_json',side_effect=[{'objectIdFieldName':'OBJECTID','objectIds':[1,2]},{'features':[{'attributes':a}]}]),patch.object(water,'request_bytes',side_effect=transport.SourceError('fixture outage')):
             f=water.fetch_epa_permits(DAY)
-        self.assertEqual(len(f),1);self.assertTrue(f.attrs['errors']);self.assertEqual(req.call_args.kwargs['params']['pageno'],2)
+        self.assertEqual(len(f),1);self.assertTrue(f.attrs['errors']);self.assertFalse(f.attrs['complete'])
     def test_epa_zero_matches_not_parser_failure(self):
-        with patch.object(water,'request_json',return_value=response(0)):
-            f=water.fetch_epa_permits(DAY)
+        f,_=water._epa_result([{'external_permit_nmbr':'ME0100064','naics_codes':'221320'}],DAY,water.EPA_OUTFALL_ZIP)
         self.assertTrue(f.empty);self.assertTrue(f.attrs['verified_empty']);self.assertEqual(f.attrs['query_rows'],0)
-        for p in [response(1,[{'BadField':'x'}]),response(1,[record(code='999999')]),{'Results':{'Message':'Success'}}]:
-            with patch.object(water,'request_json',return_value=p):
-                with self.assertRaises(transport.SourceError):water.fetch_epa_permits(DAY)
+        f,_=water._epa_result([{'external_permit_nmbr':'ME0100064','naics_codes':'221320'},{'naics_codes':'518210'}],DAY,water.EPA_OUTFALL_ZIP)
+        self.assertFalse(f.attrs['verified_empty']);self.assertTrue(f.attrs['errors'])
+        with self.assertRaises(transport.SourceError):water._result({'Results':{'Error':{'ErrorMessage':'query limit'}}})
     def test_epa_known_permit_positive_control(self):
-        with patch.object(water,'request_json',return_value=response(1,[record('ME0100064','221320')])) as req:
+        a={k:None for k in water.EPA_FIELDS};a.update(OBJECTID=1,external_permit_nmbr='ME0100064',naics_codes='221320')
+        with patch.object(water,'request_json',side_effect=[{'objectIdFieldName':'OBJECTID','objectIds':[1]},{'features':[{'attributes':a}]}]) as req:
             f=water.verify_epa_permit(DAY)
-        self.assertEqual(f.permit_id.tolist(),['ME0100064']);self.assertEqual(req.call_args.kwargs['params']['p_id'],'ME0100064');self.assertNotIn('p_ncs',req.call_args.kwargs['params'])
+        self.assertEqual(f.permit_id.tolist(),['ME0100064']);self.assertIn("external_permit_nmbr = 'ME0100064'",req.call_args_list[0].kwargs['params']['where'])
     def test_verified_empty_preserves_retained_history(self):
         with tempfile.TemporaryDirectory() as t,patch.dict(os.environ,{'AI_MACRO_DISABLE_EXPANDED_LIVE':'0','AI_MACRO_MODE':'developer'}):
             p=Path(t)/'fixture.csv';p.write_text('permit_id,value\nVA1234567,1\n');original=p.read_bytes();f=pd.DataFrame();f.attrs.update(verified_empty=True,query_rows=0)

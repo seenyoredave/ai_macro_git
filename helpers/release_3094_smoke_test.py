@@ -76,8 +76,8 @@ class StructuredTests(unittest.TestCase):
     def test_epa_only_explicit_permits(self):
         f=pd.DataFrame({'Water Permit or Utility Record':['NPDES VA1234567','utility reference XY1234567','NPDES VA1234567']});self.assertEqual(water.explicit_permits(f),['VA1234567'])
     def test_epa_permit_search_keeps_identity(self):
-        p={'Results':{'Message':'Success','QueryRows':'1','Facilities':[{'CWPIDs':'VA1234567','FacName':'Fixture','RegistryID':'100','FacState':'VA'}]}}
-        with patch.object(water,'request_json',return_value=p):f=water.fetch_epa_permits(DAY)
+        rows=[{'external_permit_nmbr':'VA1234567','facility_name':'Fixture','state_code':'VA','naics_codes':'518210'}]
+        f,_=water._epa_result(rows,DAY,water.EPA_OUTFALL_ZIP)
         self.assertEqual(f.iloc[0].permit_id,'VA1234567');self.assertEqual(f.iloc[0].industry_screen,'NAICS 518210')
     def test_alfred_initial_release_no_future(self):
         p={'count':2,'observations':[{'date':'2026-01-01','realtime_start':'2026-02-01','value':'3'},{'date':'2026-11-01','realtime_start':'2026-12-06','value':'5'}]}

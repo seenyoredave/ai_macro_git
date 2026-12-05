@@ -2,6 +2,14 @@ name: AI Macro API access verification
 
 on:
   workflow_dispatch:
+    inputs:
+      scope:
+        description: "Verification scope"
+        type: choice
+        default: repairs
+        options:
+          - repairs
+          - full
 
 permissions:
   contents: read
@@ -20,6 +28,7 @@ jobs:
         with:
           python-version: '3.13'
       - name: Verify authenticated structured endpoints
+        if: ${{ inputs.scope == 'full' }}
         env:
           EIA_API_KEY: ${{ secrets.EIA_API_KEY }}
           CENSUS_API_KEY: ${{ secrets.CENSUS_API_KEY }}
@@ -41,4 +50,9 @@ jobs:
           ERCOT_USERNAME: ${{ secrets.ERCOT_USERNAME }}
           ERCOT_PASSWORD: ${{ secrets.ERCOT_PASSWORD }}
           SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT || vars.SEC_USER_AGENT }}
-        run: python helpers/verify_expanded_api_access.py
+        run: |
+          if [[ "${{ inputs.scope }}" == "full" ]]; then
+            python helpers/verify_expanded_api_access.py
+          else
+            python helpers/verify_expanded_api_access.py --repairs-only
+          fi

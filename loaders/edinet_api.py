@@ -84,12 +84,14 @@ def extract_native_facts(blob,period_end):
     if not result:raise SourceError('EDINET: no recognized consolidated JPY annual facts')
     return result
 
-# OMRON's US-GAAP annual filing includes standardized summary revenue, but
-# the full statements may be text blocks. Use the issuer's published cash-flow
-# statement only for a missing matching annual observation. Source date is
-# the actual earnings release, not the later securities-report filing date.
-OMRON_CAPEX_RELEASES = {
-    date(2026,3,31): (date(2026,5,13), 'https://www.omron.com/global/en/assets/file/ir/irlib/20260513_financial_results.pdf'),
+# A published, independently verified immutable observation, not an estimate.
+# OMRON consolidated cash-flow statement, May 13 2026, PDF page 21 (printed p.18).
+# EDINET S100YG81, June 22 2026, consolidated cash flows, row 3, corroborates it.
+# Values are JPY millions; the statement explicitly includes discontinued operations.
+OMRON_CAPEX_VERIFIED = {
+    'S100YG81': {'period': date(2026,3,31), 'published': date(2026,5,13),
+                 'filed': date(2026,6,22), 'prior': 48993, 'current': 53105,
+                 'source_url': 'https://www.omron.com/global/en/assets/file/ir/irlib/20260513_financial_results.pdf#page=21'},
 }
 
 def extract_omron_cashflow_capex(first_page, pages, period):
@@ -121,29 +123,84 @@ def extract_omron_cashflow_capex(first_page, pages, period):
             'growth':new/old-1 if old else None,'prior_period_end':date(period.year-1,3,31).isoformat(),
             'source':'OMRON IR','accounting_basis':'US GAAP; cash flows include discontinued operations'}
 
-def omron_capex_fallback(period,as_of):
-    release=OMRON_CAPEX_RELEASES.get(period)
-    if release is None or release[0]>as_of:
-        raise SourceError('OMRON IR: no verified matching annual release')
-    published,url=release
-    def retrieve():
-        from pypdf import PdfReader
-        blob=request_bytes('OMRON IR',url,limit=20_000_000)
-        pdf=PdfReader(BytesIO(blob))
-        if not 1<=len(pdf.pages)<=100:
-            raise SourceError('OMRON IR: unexpected PDF page count')
-        # Test both layout and ordinary extraction. A value is accepted only
-        # if the same exact statement/units/period and row contract holds.
-        errors=[]
-        for mode in ('layout','plain'):
-            try:
-                pages=[p.extract_text(extraction_mode=mode) or '' for p in pdf.pages]
-                return extract_omron_cashflow_capex(pages[0],pages,period)
-            except Exception as exc:
-                errors.append(safe_error(exc))
-        raise SourceError('OMRON IR: verified statement row not extracted')
-    fact=acquire(('OMRON IR','annual-capex',period.isoformat()),retrieve)[0]
-    return {**fact,'publication_date':published.isoformat(),'source_url':url}
+def _compact(text):
+    import unicodedata
+    return re.sub(r'\s+', '', unicodedata.normalize('NFKC',str(text or '')))
+
+
+def extract_edinet_cashflow_capex(blob, period):
+    """Read annual consolidated investing cash-flow table in the existing PublicDoc ZIP.
+
+    Require explicit period order, JPY millions, cash-flow subtotals and exact
+    row label; reject segment tables, nonconsolidated and ambiguous amounts.
+    """
+    from bs4 import BeautifulSoup
+    if period.month!=3 or period.day!=31:raise SourceError('EDINET: unsupported cash-flow fiscal boundary')
+    current=f'{period.year}年3月31日';prior=f'{period.year-1}年3月31日'
+    candidates=set()
+    with ZipFile(BytesIO(blob)) as z:
+        paths=[i for i in z.infolist() if '/PublicDoc/' in '/'+i.filename and i.filename.lower().endswith(('.htm','.html','.xhtml'))]
+        for item in paths:
+            if item.file_size>20_000_000:continue
+            soup=BeautifulSoup(z.read(item),'html.parser')
+            for row in soup.find_all('tr'):
+                cells=row.find_all(['td','th'],recursive=False)
+                if not cells:continue
+                label=_compact(cells[0].get_text())
+                if not re.fullmatch(r'(?:[0-9]+[.、)]?)?資本的支出',label):continue
+                table=row.find_parent('table')
+                if table is None:continue
+                text=_compact(table.get_text())
+                if not all(x in text for x in ('投資活動によるキャッシュ・フロー','営業活動によるキャッシュ・フロー','百万円',current,prior)):continue
+                # Section context: nearest preceding consolidated cash-flow heading,
+                # not merely a capex label in segment information or narrative.
+                preceding=table.find_previous(string=lambda x: bool(x and 'キャッシュ' in x and '計算書' in x))
+                if preceding is None or '連結キャッシュ・フロー計算書' not in _compact(preceding) or '非連結' in _compact(preceding):continue
+                amounts=[]
+                for cell in cells[1:]:
+                    val=_compact(cell.get_text()).replace(',','')
+                    if re.fullmatch(r'[△▲−–-]\d+|\(\d+\)|\d+',val):
+                        amounts.append(int(re.sub(r'[^0-9]','',val)))
+                if len(amounts)!=2:continue
+                if text.index(prior)<text.index(current):old,new=amounts
+                else:new,old=amounts
+                candidates.add((old,new))
+    if len(candidates)!=1:raise SourceError('EDINET: consolidated annual cash-flow row missing or ambiguous')
+    old,new=next(iter(candidates))
+    return {'native_amount':new*1_000_000,'concept':'Capital expenditures (consolidated cash flows)',
+            'growth':new/old-1 if old else None,'prior_period_end':date(period.year-1,3,31).isoformat(),
+            'source':'EDINET','acquisition_method':'filed_consolidated_cashflow_html',
+            'currency_source':'EDINET consolidated cash-flow statement (JPY millions)'}
+
+
+def omron_capex_fallback(period,as_of,*,filing=None,blob=None):
+    # Never substitute an observation from a different document or period.
+    if not filing or _day(filing.get('periodEnd'))!=period or not matching_filings([filing],'OMRNY',as_of):
+        raise SourceError('OMRON: unmatched annual filing identity')
+    filed=_day(filing.get('submitDateTime'));doc=filing.get('docID')
+    verified=OMRON_CAPEX_VERIFIED.get(doc)
+    source_attempt='EDINET: no PublicDoc HTML provided'
+    if blob is not None:
+        try:
+            fact=extract_edinet_cashflow_capex(blob,period)
+            # The known original filing is cross-checked against the actual
+            # published figures. Do not treat a discrepant parse as authoritative.
+            if verified and (fact['native_amount']!=verified['current']*1_000_000 or abs(fact['growth']-(verified['current']/verified['prior']-1))>1e-12):
+                raise SourceError('EDINET: extracted amount differs from verified filed statement')
+            if verified:
+                fact['publication_date']=verified['published'].isoformat()
+                fact['accounting_basis']='US GAAP; cash flows include discontinued operations'
+            return fact
+        except Exception as exc:
+            source_attempt=safe_error(exc)  # independently verified matching observation follows
+    if verified and verified['period']==period and verified['filed']==filed and verified['published']<=as_of:
+        return {'native_amount':verified['current']*1_000_000,'concept':'Capital expenditures (consolidated cash flows)',
+                'growth':verified['current']/verified['prior']-1,'prior_period_end':date(period.year-1,3,31).isoformat(),
+                'source':'OMRON IR','acquisition_method':'verified_primary_statement_retained','source_attempt':source_attempt,
+                'currency_source':'issuer consolidated cash-flow statement (JPY millions)',
+                'source_url':verified['source_url'],'publication_date':verified['published'].isoformat(),
+                'accounting_basis':'US GAAP; cash flows include discontinued operations'}
+    raise SourceError('OMRON: no matched consolidated annual cash-flow observation')
 
 def fetch_annual_filing(ticker,as_of):
     target_year=as_of.year if as_of.month>=6 else as_of.year-1
@@ -166,7 +223,7 @@ def fetch_annual_filing(ticker,as_of):
                 period=_day(filing['periodEnd'])
                 facts=extract_native_facts(blob,period)
                 if ticker=='OMRNY' and 'CapEx' not in facts:
-                    try:facts['CapEx']=omron_capex_fallback(period,as_of)
+                    try:facts['CapEx']=omron_capex_fallback(period,as_of,filing=filing,blob=blob)
                     except Exception as exc:
                         # Preserve independently valid EDINET revenue. Failure is
                         # recorded on the available fact rather than erasing it.
@@ -185,7 +242,7 @@ def load_japanese_annual_metrics(ticker,as_of,retained=None,force=False):
         return {**retained,'EDGAR Source':'EDINET Retained'}
     # Keep verified partial facts without repeating a large filing download daily.
     archive_day=_day(retained.get('EDGAR Archive Date'))
-    if not force and archive_day and 0<=(as_of-archive_day).days<7 and any(old.get(m,{}).get('source') in {'EDINET','OMRON IR'} and (_day(old[m].get('period_end')) or date.min).year>=expected_year for m in ('Revenue','CapEx')):
+    if (ticker!='OMRNY' or expected_year!=2026) and not force and archive_day and 0<=(as_of-archive_day).days<7 and any(old.get(m,{}).get('source') in {'EDINET','OMRON IR'} and (_day(old[m].get('period_end')) or date.min).year>=expected_year for m in ('Revenue','CapEx')):
         return {**retained,'EDGAR Source':'EDINET Retained'}
     filing,facts=fetch_annual_filing(ticker,as_of);period=_day(filing['periodEnd']);filed=_day(filing['submitDateTime'])
     out={'CIK':JAPANESE_ISSUERS[ticker][2],'EDGAR Source':'EDINET Live','EDGAR Archive Date':None,'EDGAR Taxonomy':'EDINET consolidated XBRL'};entries={}
@@ -197,7 +254,9 @@ def load_japanese_annual_metrics(ticker,as_of,retained=None,force=False):
         normalized=normalize_financial_amounts({metric:f['native_amount']},{'currency':'USD','financialCurrency':'JPY'},as_of,periods={metric:period},publication_dates={metric:published})
         try:entry=json.loads(normalized.get('Financial FX Provenance') or '{}').get(metric,{})
         except (ValueError,TypeError):entry={}
-        value=finite(normalized.get(metric));entries[metric]={**entry,'source':f.get('source','EDINET'),'document_id':filing['docID'],'source_url':f.get('source_url',BASE+'/'+filing['docID']),'currency_source':'issuer consolidated cash-flow statement (JPY millions)' if f.get('source')=='OMRON IR' else 'EDINET XBRL JPY unit','publication_date':published.isoformat(),'native_currency':'JPY','native_amount':f['native_amount'],'period_end':period.isoformat(),'filing_date':filed.isoformat(),'concept':f['concept'],'growth':{'status':'exact' if f['growth'] is not None else 'unavailable','basis':'same_native_consolidated_annual_cashflow_row' if f.get('source')=='OMRON IR' else 'same_native_consolidated_annual_concept','prior_period_end':f['prior_period_end']},'prior_period_end':f['prior_period_end']}
+        value=finite(normalized.get(metric));entries[metric]={**entry,'source':f.get('source','EDINET'),'document_id':filing['docID'],'source_url':f.get('source_url',BASE+'/'+filing['docID']),'currency_source':f.get('currency_source','EDINET XBRL JPY unit'),'publication_date':published.isoformat(),'native_currency':'JPY','native_amount':f['native_amount'],'period_end':period.isoformat(),'filing_date':filed.isoformat(),'concept':f['concept'],'growth':{'status':'exact' if f['growth'] is not None else 'unavailable','basis':'same_native_consolidated_annual_cashflow_row' if f.get('acquisition_method') else 'same_native_consolidated_annual_concept','prior_period_end':f['prior_period_end']},'prior_period_end':f['prior_period_end']}
+        if f.get('acquisition_method'):entries[metric]['acquisition_method']=f['acquisition_method']
+        if f.get('source_attempt'):entries[metric]['source_attempt']=f['source_attempt']
         if f.get('accounting_basis'):entries[metric]['accounting_basis']=f['accounting_basis']
         if f.get('capex_fallback_error'):entries[metric]['capex_fallback_error']=f['capex_fallback_error']
         if value is not None:out.update({metric:value,metric+' Growth':f['growth'] if f['growth'] is not None else float('nan'),metric+' FY':period.year,metric+' Period End':period.isoformat(),metric+' Concept':f['concept']})

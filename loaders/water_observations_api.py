@@ -5,6 +5,10 @@ from collections import Counter
 from datetime import date,timedelta
 from urllib.parse import urlparse
 import hashlib,json,math,re
+from io import BytesIO
+from zipfile import ZipFile
+from loaders.acquisition_scope import acquire
+from loaders.free_api_transport import request_bytes
 import pandas as pd
 from loaders.free_api_transport import SourceError,credential,request_json,finite,refresh_table,utc_stamp,safe_error
 
@@ -63,80 +67,162 @@ def fetch_usgs(registry,asof):
 
 def _result(payload):
     result=payload.get('Results') if isinstance(payload,dict) else None
-    if not isinstance(result,dict) or 'error' in str(result.get('Message','')).casefold():raise SourceError('EPA ECHO: unexpected application response')
+    if not isinstance(result,dict) or result.get('Error') or 'error' in str(result.get('Message','')).casefold():raise SourceError('EPA ECHO: application-level error or unexpected response')
     return result
 
-def _facility_rows(payload):
-    rows=payload.get('Facilities',payload.get('Facility',[]))
-    if rows is None:rows=[]
-    if isinstance(rows,dict):
-        rows=rows.get('Facility',[rows])
-        if isinstance(rows,dict):rows=[rows]
-    if not isinstance(rows,list) or any(not isinstance(r,dict) for r in rows):
-        raise SourceError('EPA ECHO: malformed Facilities response')
-    return rows
+# Official EPA data sources, both ICIS-NPDES. The first is a selective
+# feature-service query; the second is a complete weekly bulk extract.
+# https://echo.epa.gov/tools/map-service
+# https://echo.epa.gov/tools/data-downloads/icis-npdes-discharge-points-download-summary
+EPA_OUTFALL_LAYER='https://services.arcgis.com/cJ9YHowT8TU7DUyn/ArcGIS/rest/services/ECHO_NPDES_Facilities_Outfalls/FeatureServer/0'
+EPA_OUTFALL_ZIP='https://echo.epa.gov/files/echodownloads/npdes_outfalls_layer.zip'
+EPA_INDUSTRY='518210'
+EPA_CONTROL='ME0100064'
+EPA_FIELDS=('external_permit_nmbr','facility_name','state_code','naics_codes','latitude83','longitude83','latlong_type','permit_status_code','permit_type_code','perm_feature_nmbr')
+EPA_OUTPUT=('permit_id','as_of','facility_name','registry_id','state','latitude','longitude','industry_screen','reported_naics','permit_status_code','permit_type_code','outfall_count','coordinate_basis','source_url','retrieved_at')
 
-def _permit_ids(value):
-    return sorted(set(re.findall(r'\b[A-Z]{2}[A-Z0-9]{7}\b',str(value or '').upper())))
 
-def _fetch_epa_facilities(asof,filters,*,industry=None,expected_permit=None):
-    url=EPA+'cwa_rest_services.get_facilities'
-    payload=_result(request_json('EPA ECHO',url,params={'output':'JSON','responseset':500,**filters}))
-    facilities=_facility_rows(payload);qid=payload.get('QueryID');errors=[]
-    try:count=int(str(payload['QueryRows']).replace(',',''))
-    except (KeyError,TypeError,ValueError):raise SourceError('EPA ECHO: missing or invalid query row count') from None
-    if count<0 or (count==0 and facilities):raise SourceError('EPA ECHO: inconsistent query row count')
-    if count==0:
-        if expected_permit:raise SourceError('EPA ECHO: known permit not returned')
-        frame=pd.DataFrame(columns=['permit_id','as_of','facility_name','registry_id','state','latitude','longitude','industry_screen','reported_naics','source_url','retrieved_at'])
-        frame.attrs.update(verified_empty=True,query_rows=0,errors=[])
-        return frame
-    # get_facilities may return summary/QID only; get_qid pages use the
-    # original response size, not a new responseset parameter.
-    if count>len(facilities):
-        if not qid or not str(qid).strip():errors.append('EPA ECHO: missing query ID for additional results')
-        else:
-            # The initial facility list is page 1 when present. Preserve it if
-            # a later page fails, and fetch page 1 when no records were returned.
-            page=2 if facilities else 1
-            while page<=20 and len(facilities)<count:
-                try:
-                    p=_result(request_json('EPA ECHO',EPA+'cwa_rest_services.get_qid',params={'output':'JSON','qid':qid,'pageno':page}))
-                    batch=_facility_rows(p)
-                    if not batch:errors.append('EPA ECHO: empty page before query count reached');break
-                    if batch==facilities[-len(batch):]:errors.append('EPA ECHO: repeated result page');break
-                    facilities.extend(batch);page+=1
-                except Exception as exc:errors.append(safe_error(exc));break
-    if count>len(facilities):errors.append('EPA ECHO: facility search coverage incomplete')
-    out=[];unrecognized=0;mismatch=0
-    for f in facilities:
-        # SourceID is the specific NPDES permit. Associated NPDESIDs may refer
-        # to other permits at the same FRS facility; use those only as fallback.
-        ids=_permit_ids(f.get('SourceID') or f.get('CWPIDs') or f.get('NPDESID') or f.get('NPDESIDs'))
-        if expected_permit:ids=[x for x in ids if x==expected_permit]
-        if not ids:unrecognized+=1;continue
-        naics=str(f.get('CWPNAICSCodes') or f.get('FacNAICSCodes') or '')
-        codes=re.findall(r'\b[0-9]{6}\b',naics)
-        if industry and codes and industry not in codes:mismatch+=1;continue
-        for permit in ids:
-            out.append({'permit_id':permit,'as_of':asof.isoformat(),'facility_name':str(f.get('CWPName') or f.get('FacName') or ''),'registry_id':str(f.get('RegistryID') or ''),'state':str(f.get('CWPState') or f.get('FacState') or ''),'latitude':finite(f.get('FacLat')),'longitude':finite(f.get('FacLong')),'industry_screen':'NAICS '+industry if industry else 'known permit verification','reported_naics':naics,'source_url':url,'retrieved_at':utc_stamp()})
-    if not out:
-        raise SourceError(f'EPA ECHO: {count} query matches but no recognized permit observations')
-    if unrecognized:errors.append(f'EPA ECHO: {unrecognized} result rows lacked matching permit identity')
-    if mismatch:errors.append(f'EPA ECHO: {mismatch} rows had nonmatching industry codes')
-    frame=pd.DataFrame(out).drop_duplicates(['permit_id','as_of'])
-    frame.attrs.update(errors=sorted(set(errors)),query_rows=count,verified_empty=False)
-    return frame
+def _code_match(value):
+    return EPA_INDUSTRY in re.findall(r'(?<![0-9])[0-9]{6}(?![0-9])',str(value or ''))
+
+
+def _epa_result(rows,asof,url,*,complete=True,errors=(),require_control=False):
+    """Normalize by permit, without treating an outfall coordinate as facility location."""
+    groups={};control=[];issues=list(errors);seen=0;valid=0
+    for r in rows:
+        seen+=1
+        if not isinstance(r,dict):raise SourceError('EPA outfall: malformed record')
+        pid=str(r.get('external_permit_nmbr') or '').strip().upper()
+        match=_code_match(r.get('naics_codes'))
+        if not re.fullmatch(r'[A-Z]{2}[A-Z0-9]{7}',pid):
+            if match:issues.append('EPA outfall: matched industry row missing valid permit identity')
+            continue
+        valid+=1
+        if pid==EPA_CONTROL:control.append(r)
+        if match:groups.setdefault(pid,[]).append(r)
+    if not valid and seen:raise SourceError('EPA outfall: no valid permit identities')
+    if require_control and not control:
+        issues.append('EPA outfall: known permit control absent')
+    stamp=utc_stamp();out=[]
+    for pid,items in sorted(groups.items()):
+        def text(field):
+            return '; '.join(sorted({str(r.get(field)).strip() for r in items if r.get(field) is not None and str(r.get(field)).strip()}))
+        # Only an explicitly labelled facility point, if unique, supplies the
+        # permit table's coordinates. All other points are outfall context.
+        points=set()
+        for r in items:
+            kind=str(r.get('latlong_type') or '').casefold().strip()
+            lat,lon=finite(r.get('latitude83')),finite(r.get('longitude83'))
+            if kind in {'facility','facility location','facility coordinates'} and lat is not None and lon is not None and -90<=lat<=90 and -180<=lon<=180:
+                points.add((lat,lon))
+        lat,lon=next(iter(points)) if len(points)==1 else (None,None)
+        features={str(r.get('perm_feature_nmbr')).strip() for r in items if r.get('perm_feature_nmbr') is not None and str(r.get('perm_feature_nmbr')).strip()}
+        out.append(dict(permit_id=pid,as_of=asof.isoformat(),facility_name=text('facility_name'),registry_id='',state=text('state_code'),latitude=lat,longitude=lon,industry_screen='NAICS '+EPA_INDUSTRY,reported_naics=text('naics_codes'),permit_status_code=text('permit_status_code'),permit_type_code=text('permit_type_code'),outfall_count=len(features),coordinate_basis='facility NAD83' if len(points)==1 else 'facility coordinate unresolved',source_url=url,retrieved_at=stamp))
+    frame=pd.DataFrame(out,columns=EPA_OUTPUT)
+    frame.attrs.update(errors=sorted(set(issues)),query_rows=len(out),verified_empty=bool(complete and not issues and not out),complete=bool(complete and not issues),control_verified=bool(control),source_records=seen,valid_permit_rows=valid,acquisition_url=url)
+    return frame,control
+
+
+def _arcgis_json(params):
+    result=request_json('EPA outfall ArcGIS',EPA_OUTFALL_LAYER+'/query',params={'f':'json',**params},timeout=45,attempts=1)
+    if not isinstance(result,dict) or result.get('error'):raise SourceError('EPA outfall ArcGIS: application-level query error')
+    return result
+
+
+def _epa_arcgis(asof):
+    # Standard ArcGIS returnIdsOnly avoids transfer-limit truncation. Include
+    # a real EPA permit in the same selection to detect ignored filters.
+    where=f"naics_codes LIKE '%{EPA_INDUSTRY}%' OR external_permit_nmbr = '{EPA_CONTROL}'"
+    ids=_arcgis_json({'where':where,'returnIdsOnly':'true','returnGeometry':'false'})
+    raw=ids.get('objectIds')
+    if ids.get('objectIdFieldName','').casefold()!='objectid' or not isinstance(raw,list) or any(type(x)!=int for x in raw) or len(set(raw))!=len(raw) or ids.get('exceededTransferLimit'):
+        raise SourceError('EPA outfall ArcGIS: invalid or incomplete object-ID selection')
+    rows=[];issues=[];seen=set();keys=['OBJECTID',*EPA_FIELDS]
+    for i in range(0,len(raw),150):
+        part=raw[i:i+150]
+        try:
+            payload=_arcgis_json({'objectIds':','.join(map(str,part)),'outFields':','.join(keys),'returnGeometry':'false'})
+            features=payload.get('features')
+            if not isinstance(features,list) or payload.get('exceededTransferLimit'):raise SourceError('EPA outfall ArcGIS: incomplete feature response')
+            for f in features:
+                a=f.get('attributes') if isinstance(f,dict) else None
+                if not isinstance(a,dict) or not set(keys)<=set(a) or a.get('OBJECTID') not in part or a['OBJECTID'] in seen:
+                    issues.append('EPA outfall ArcGIS: invalid or repeated feature identity');continue
+                seen.add(a['OBJECTID'])
+                if a['external_permit_nmbr']!=EPA_CONTROL and not _code_match(a['naics_codes']):
+                    issues.append('EPA outfall ArcGIS: nonmatching feature returned');continue
+                rows.append(a)
+        except Exception as exc:issues.append(safe_error(exc))
+    if seen!=set(raw):issues.append('EPA outfall ArcGIS: selected feature coverage incomplete')
+    return _epa_result(rows,asof,EPA_OUTFALL_LAYER+'/query',complete=not issues,errors=issues,require_control=True)
+
+
+def _epa_bulk(blob,asof):
+    # EPA publishes exactly NPDES_OUTFALLS_LAYER.csv. Parse in bounded memory;
+    # do not load the entire national table into a dataframe or retain it.
+    with ZipFile(BytesIO(blob)) as z:
+        files=[i for i in z.infolist() if i.filename.rsplit('/',1)[-1].upper()=='NPDES_OUTFALLS_LAYER.CSV']
+        if len(files)!=1 or files[0].file_size>1_500_000_000:raise SourceError('EPA outfall bulk: missing or oversized documented CSV')
+        required={x.upper() for x in EPA_FIELDS};rows=[];total=0;valid=0
+        # The archive is published as CSV; cp1252 is a lossless fallback for
+        # legacy agency text. A decode error restarts the complete parse.
+        for encoding in ('utf-8-sig','cp1252'):
+            rows=[];total=valid=0
+            try:
+                with z.open(files[0]) as f:
+                    for chunk in pd.read_csv(f,dtype=str,keep_default_na=False,usecols=lambda x:x.strip().upper() in required,chunksize=40_000,encoding=encoding):
+                        chunk.columns=[x.strip().lower() for x in chunk.columns]
+                        if not set(EPA_FIELDS)<=set(chunk.columns):raise SourceError('EPA outfall bulk: documented CSV columns missing')
+                        total+=len(chunk);ident=chunk.external_permit_nmbr.str.strip().str.upper()
+                        valid+=int(ident.str.fullmatch(r'[A-Z]{2}[A-Z0-9]{7}').sum())
+                        # Keep industry and independent control rows only.
+                        match=chunk.naics_codes.str.contains(r'(?<![0-9])518210(?![0-9])',regex=True)|ident.eq(EPA_CONTROL)
+                        rows.extend(chunk.loc[match].to_dict('records'))
+                break
+            except UnicodeDecodeError:
+                if encoding=='cp1252':raise SourceError('EPA outfall bulk: CSV encoding invalid') from None
+        if total==0 or valid==0:raise SourceError('EPA outfall bulk: national table contains no valid permit records')
+    frame,control=_epa_result(rows,asof,EPA_OUTFALL_ZIP)
+    frame.attrs.update(source_records=total,valid_permit_rows=valid,source_sha256=hashlib.sha256(blob).hexdigest())
+    return frame,control
+
+
+def _epa_acquire(asof):
+    def fetch():
+        partial=None;errors=[]
+        try:
+            frame,control=_epa_arcgis(asof)
+            if frame.attrs.get('complete'):return frame,control
+            partial=(frame,control);errors.extend(frame.attrs.get('errors',[]))
+        except Exception as exc:errors.append(safe_error(exc))
+        try:
+            blob=request_bytes('EPA outfall bulk',EPA_OUTFALL_ZIP,timeout=90,limit=150_000_000,attempts=1)
+            frame,control=_epa_bulk(blob,asof)
+            frame.attrs['alternate_source_notes']=errors
+            if partial is not None and not partial[0].empty and (not frame.attrs.get('complete') or not partial[0].permit_id.isin(frame.permit_id).all()):
+                # A complete bulk scan may still contain invalid industry rows.
+                # Keep compatible valid permits independently from either route.
+                other=partial[0].loc[~partial[0].permit_id.isin(frame.permit_id)]
+                merged=pd.concat([frame,other],ignore_index=True)
+                merged.attrs.update(frame.attrs);merged.attrs['query_rows']=len(merged)
+                merged.attrs['verified_empty']=False;merged.attrs['complete']=False;merged.attrs['errors']=sorted(set(frame.attrs.get('errors',[])+errors+['EPA outfall: alternate extracts differ or incomplete; valid permits retained']))
+                return merged,control or partial[1]
+            return frame,control
+        except Exception as exc:
+            errors.append(safe_error(exc))
+            if partial is not None and not partial[0].empty:
+                partial[0].attrs['errors']=sorted(set(errors));return partial
+            raise SourceError('EPA outfall acquisition failed: '+'; '.join(errors)) from None
+    return acquire(('EPA','ICIS-NPDES-outfalls',asof.isoformat()),fetch)[0]
+
 
 def fetch_epa_permits(asof):
-    # CWA's documented industry filter is p_ncs, not p_naics. Matches are
-    # candidates from the requested industry, not assigned campus permits.
-    return _fetch_epa_facilities(asof,{'p_ncs':'518210'},industry='518210')
+    return _epa_acquire(asof)[0]
+
 
 def verify_epa_permit(asof):
-    # Independent known-record positive control, never persisted as a data
-    # center. EPA final permit ME0100064: Boothbay Harbor Sewer District.
-    return _fetch_epa_facilities(asof,{'p_id':'ME0100064'},expected_permit='ME0100064')
+    _,control=_epa_acquire(asof)
+    return pd.DataFrame([{'permit_id':r['external_permit_nmbr'],'facility_name':r.get('facility_name')} for r in control]).drop_duplicates() if control else pd.DataFrame(columns=['permit_id','facility_name'])
 
 def explicit_permits(registry):
     result=set()
