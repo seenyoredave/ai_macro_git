@@ -28,7 +28,7 @@ def fixture():
 def parse(sheets):
     with patch.object(e.pd, "read_excel", return_value=sheets) as read:
         result = e._parse_generators(b"fixture")
-    read.assert_called_once()
+    assert read.call_count == 2, "Expected data and literal identity reads"
     return result
 
 
@@ -37,6 +37,25 @@ class InventoryTests(unittest.TestCase):
         result = parse(fixture())
         self.assertEqual(result["capacity_snapshot"]["Storage Energy MWh"].iloc[0], 8.)
         self.assertEqual(set(result["generator_pipeline"]["Pipeline Type"]), {"Addition", "Retirement"})
+
+    def test_literal_generator_id_excel_and_csv(self):
+        from io import BytesIO
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        sheets = fixture()
+        sheets["Operating"]["Generator ID"] = "NA"
+        sheets["Planned"]["Generator ID"] = "01"
+        workbook = BytesIO()
+        with pd.ExcelWriter(workbook, engine="openpyxl") as writer:
+            for name, frame in sheets.items():
+                frame.to_excel(writer, sheet_name=name, index=False, startrow=2)
+        result = e._parse_generators(workbook.getvalue())
+        self.assertEqual(result["operating_generators"]["Generator ID"].tolist(), ["NA"])
+        self.assertEqual(set(result["generator_pipeline"]["Generator ID"]), {"NA", "01"})
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "generators.csv"
+            result["generator_pipeline"].to_csv(path, index=False)
+            self.assertEqual(set(e._read(path)["Generator ID"]), {"NA", "01"})
 
     def test_storage_column_missing(self):
         sheets = fixture()
@@ -86,8 +105,8 @@ class InventoryTests(unittest.TestCase):
     def test_retained_inventory_replay(self):
         # Reconstruct sheet-shaped inputs from the retained source tables,
         # not a claim to have replayed the publisher's original workbook.
-        operating = pd.read_csv(e.PATHS["operating_generators"], dtype={"Generator ID": str})
-        pipeline = pd.read_csv(e.PATHS["generator_pipeline"], dtype={"Generator ID": str})
+        operating = e._read(e.PATHS["operating_generators"])
+        pipeline = e._read(e.PATHS["generator_pipeline"])
         planned = pipeline.loc[pipeline["Pipeline Type"].eq("Addition")].rename(columns={"Expected Year": "Planned Operation Year", "Expected Month": "Planned Operation Month"})
         result = parse({"Operating": operating, "Planned": planned})
         self.assertEqual(len(result["operating_generators"]), len(operating))

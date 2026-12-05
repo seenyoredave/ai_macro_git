@@ -189,6 +189,12 @@ def _read(path, dates=()):
     if not path.exists() or path.stat().st_size == 0:
         return pd.DataFrame()
     frame = pd.read_csv(path)
+    if "Generator ID" in frame.columns:
+        literal = pd.read_csv(path, usecols=["Generator ID"], keep_default_na=False,
+                              dtype={"Generator ID": str})["Generator ID"]
+        if not literal.index.equals(frame.index):
+            raise ValueError("EIA retained generator identity rows misaligned")
+        frame["Generator ID"] = literal
     for column in dates:
         if column in frame.columns:
             frame[column] = pd.to_datetime(frame[column], errors="coerce", format="mixed")
@@ -302,10 +308,27 @@ def _validate_generator_replacement(updates, retained):
             raise ValueError("EIA generator pipeline missing retained category: " + ", ".join(sorted(missing)))
 
 
+def _read_generator_sheets(content):
+    options = dict(sheet_name=["Operating", "Planned"], header=2, engine="openpyxl")
+    sheets = pd.read_excel(BytesIO(content), **options)
+    if any("Generator ID" not in frame.columns for frame in sheets.values()):
+        return sheets  # Existing schema validation reports missing columns.
+    identities = pd.read_excel(BytesIO(content), **options, usecols=["Generator ID"],
+                               keep_default_na=False, dtype={"Generator ID": str})
+    for name, frame in sheets.items():
+        literal = identities[name]["Generator ID"]
+        if not literal.index.is_unique or not literal.index.isin(frame.index).all():
+            raise ValueError(f"EIA {name} generator identity rows misaligned")
+        # A column-only read may omit trailing empty cells. Reindexing keeps
+        # them missing so the existing validator rejects numeric plant rows.
+        frame["Generator ID"] = literal.reindex(frame.index)
+    return sheets
+
+
 def _parse_generators(content):
     # Both sheets are required: the operable-generator API omits planned
-    # additions and storage MWh. Read the official workbook once.
-    sheets = pd.read_excel(BytesIO(content), sheet_name=["Operating", "Planned"], header=2, engine="openpyxl")
+    # additions and storage MWh. Preserve literal generator identities.
+    sheets = _read_generator_sheets(content)
     operating, planned = sheets["Operating"], sheets["Planned"]
     _validate_generator_rows(operating, "Operating", operating=True)
     _validate_generator_rows(planned, "Planned")
