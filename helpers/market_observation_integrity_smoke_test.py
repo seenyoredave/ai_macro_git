@@ -113,20 +113,55 @@ class MarketObservationTests(unittest.TestCase):
         self.assertEqual(result.attrs["load_report"]["missing_tickers"], ["A"])
         self.assertEqual(result.attrs["load_report"]["source_mode"], "unavailable")
 
-    def test_fresh_and_archive_market_fields_cannot_mix_across_dates(self):
-        result = merge([row("A", Price=None)], [row("A", "2026-12-03", Price=10., Beta=1.2,
+    def test_invalid_price_retains_whole_prior_observation(self):
+        result = merge([row("A", Price=None, Revenue=600.)], [row("A", "2026-12-03", Price=10., Beta=1.2,
                      **{"P/E": 20., "Market Cap": 1000., "Revenue": 500.})], ["A"])
-        for col in ("Price", "P/E", "Market Cap", "Beta"):
-            self.assertTrue(pd.isna(result.iloc[0][col]))
+        self.assertEqual(result.iloc[0]["Market Data Date"], "2026-12-03")
+        self.assertEqual(result.iloc[0]["Price"], 10.)
         self.assertEqual(result.iloc[0]["Revenue"], 500.)
-        self.assertEqual(result.attrs["load_report"]["archive_field_backfills_blocked"], 4)
-        self.assertEqual(result.attrs["load_report"]["archive_field_backfills"], 1)
+        self.assertEqual(result.iloc[0]["Beta"], 1.2)
+        report = result.attrs["load_report"]
+        self.assertEqual(report["live_tickers"], 0)
+        self.assertEqual(report["source_mode"], "archive_fallback")
+        self.assertEqual(report["invalid_price_tickers"], ["A"])
+        self.assertEqual(report["archive_fallback_symbols"], ["A"])
 
-    def test_same_day_missing_quote_can_use_retained_same_day(self):
-        result = merge([row("A", Price=None)], [row("A", Price=12., Beta=1.2)], ["A"])
+    def test_same_day_missing_quote_retains_same_day_row(self):
+        result = merge([row("A", Price=None, Beta=2.0)], [row("A", Price=12., Beta=1.2)], ["A"])
         self.assertEqual(result.iloc[0]["Price"], 12.)
         self.assertEqual(result.iloc[0]["Beta"], 1.2)
-        self.assertEqual(result.attrs["load_report"]["archive_field_backfills"], 2)
+        self.assertEqual(result.attrs["load_report"]["archive_fallback_symbols"], ["A"])
+        self.assertEqual(result.attrs["load_report"]["archive_field_backfills"], 0)
+
+    def test_invalid_prices_without_retained_do_not_count_as_live(self):
+        for price in (None, 0, -1, float("inf"), float("nan"), "invalid"):
+            with self.subTest(price=price):
+                result = merge([row("A", Price=price)], [], ["A"])
+                self.assertTrue(result.empty)
+                report = result.attrs["load_report"]
+                self.assertEqual(report["live_tickers"], 0)
+                self.assertEqual(report["source_mode"], "unavailable")
+                self.assertEqual(report["invalid_price_tickers"], ["A"])
+                self.assertEqual(report["missing_tickers"], ["A"])
+
+    def test_invalid_retained_quote_does_not_disqualify_valid_live_row(self):
+        result = merge([row("A", "2026-12-03", Price=10.)], [row("A", Price=0)], ["A"])
+        self.assertEqual(result.iloc[0]["Price"], 10.)
+        self.assertEqual(result.attrs["load_report"]["live_tickers"], 1)
+
+    def test_invalid_retained_cannot_be_fallback(self):
+        result = merge([row("A", Price=None)], [row("A", Price=-1)], ["A"])
+        self.assertTrue(result.empty)
+        self.assertEqual(result.attrs["load_report"]["archive_fallback_tickers"], 0)
+
+    def test_valid_other_constituents_are_not_rolled_back(self):
+        result = merge([row("A", Price=101.), row("B", Price=None)],
+                       [row("A", "2026-12-03", Price=99.), row("B", "2026-12-03", Price=12.)], ["A", "B"])
+        report = result.attrs["load_report"]
+        self.assertEqual(report["source_mode"], "live_with_archive_row_fallback")
+        self.assertEqual(report["live_tickers"], 1)
+        self.assertEqual(report["archive_fallback_symbols"], ["B"])
+        self.assertEqual(result.set_index("Ticker").loc["A", "Price"], 101.)
 
     def test_prior_year_ytd_is_not_carried_forward(self):
         old = row("A", "2026-12-31", **{"YTD Year": 2026, "YTD Return": .2, "YTD Start Market Cap": 100.})

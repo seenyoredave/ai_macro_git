@@ -162,6 +162,25 @@ class PrivateCapitalTests(unittest.TestCase):
         self.assertAlmostEqual(parsed["NAV"].sum(), retained["NAV"].sum())
         self.assertTrue((parsed["Exposure Tier"] == "Disclosed PE holding").all())
 
+    def test_actual_calstrs_broad_snapshot_is_usable_fallback(self):
+        base = ROOT / "data/private_capital"
+        with patch.object(analytics, "DATA_PATH", base / "fund_performance.csv"), \
+             patch.object(analytics, "METADATA_PATH", base / "metadata.json"):
+            result = analytics.build_private_capital_realization()
+        self.assertEqual(result["metadata"]["source_short"], "CalSTRS")
+        self.assertEqual(result["all_metrics"]["fund_count"], 338)
+        self.assertAlmostEqual(result["all_metrics"]["paid_in"], 45838234678.)
+        self.assertAlmostEqual(result["all_metrics"]["distributed"], 31197455670.)
+        self.assertAlmostEqual(result["all_metrics"]["nav"], 42728345623.)
+
+    def test_declared_cohort_counts_must_match_retained_records(self):
+        metadata = {"source_as_of": "2026-03-31", "cohort_scope": "broad_pe",
+                    "fund_count": 120, "manager_count": 20, "row_count": 120}
+        analytics.validate_broad_pe_snapshot(fixture(), metadata=metadata)
+        for key in ("row_count", "fund_count", "manager_count"):
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                analytics.validate_broad_pe_snapshot(fixture(), metadata=dict(metadata, **{key: metadata[key] + 1}))
+
     def test_newest_source_is_one_cohort_and_invalid_source_falls_back(self):
         self.save()
         self.save("CalPERS", "2026-06-30")

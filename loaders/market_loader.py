@@ -13,7 +13,6 @@ from archive.archive_reader import (
     filter_expected_tickers,
     has_expected_tickers,
     latest_complete_ticker_rows,
-    latest_ticker_rows,
     load_yf_history,
     rows_for_date,
 )
@@ -35,7 +34,7 @@ from loaders.edgar_loader import (
     load_edgar,
     load_edgar_with_report,
 )
-from loaders.market_freshness import merge_live_with_archive
+from loaders.market_freshness import merge_live_with_archive, valid_market_rows
 from loaders.market_prices import (
     PRESSURE_COLUMNS,
     calc_trading_pressure_fields,
@@ -133,35 +132,37 @@ def _expected_ticker_set(tickers):
     raw = tickers.keys() if isinstance(tickers, dict) else tickers
     return {str(ticker).upper().strip() for ticker in raw}
 
-def read_yf_history_for_date(tickers, sector=None, target_date=None):
-    history = load_yf_history()
+def _latest_valid_market_rows(history, tickers, sector=None):
+    """Choose the newest market observation, not merely the latest write date."""
+    filtered = filter_expected_tickers(valid_market_rows(history), tickers, sector=sector)
+    if filtered.empty or "Date" not in filtered.columns:
+        return None
+    filtered["_market_day"] = pd.to_datetime(filtered["Market Data Date"], errors="coerce", format="mixed", utc=True)
+    filtered["_archive_day"] = pd.to_datetime(filtered["Date"], errors="coerce", format="mixed", utc=True)
+    filtered = filtered.dropna(subset=["_market_day", "_archive_day"])
+    if filtered.empty:
+        return None
+    return (filtered.sort_values(["Ticker", "_market_day", "_archive_day"], kind="stable")
+            .drop_duplicates(subset=["Ticker"], keep="last")
+            .drop(columns=["_market_day", "_archive_day"]).reset_index(drop=True))
+
+
+def _history_for_date(history, tickers, sector=None, target_date=None):
     if history is None or history.empty or not {"Date", "Ticker"}.issubset(history.columns):
         return None
-
-    dated = rows_for_date(history, target_date=target_date)
-    if dated.empty:
-        return None
-
-    filtered = filter_expected_tickers(dated, tickers, sector=sector)
+    filtered = _latest_valid_market_rows(rows_for_date(history, target_date=target_date), tickers, sector=sector)
     if not has_expected_tickers(filtered, tickers):
         return None
-
-    if sector is None and "Ticker" in filtered.columns:
-        filtered = filtered.drop_duplicates(subset=["Ticker"], keep="last")
-
     return ensure_yf_schema(filtered)
 
-def read_latest_yf_history(tickers, sector=None):
-    history = load_yf_history()
-    if history is None or history.empty or not {"Date", "Ticker"}.issubset(history.columns):
-        return None
 
-    latest = latest_ticker_rows(history, tickers, sector=sector)
-    if latest is None or latest.empty:
-        return None
-    if sector is None and "Ticker" in latest.columns:
-        latest = latest.drop_duplicates(subset=["Ticker"], keep="last")
-    return ensure_yf_schema(latest)
+def read_yf_history_for_date(tickers, sector=None, target_date=None):
+    return _history_for_date(load_yf_history(), tickers, sector=sector, target_date=target_date)
+
+
+def read_latest_yf_history(tickers, sector=None):
+    latest = _latest_valid_market_rows(load_yf_history(), tickers, sector=sector)
+    return ensure_yf_schema(latest) if latest is not None else None
 
 def describe_yf_archive_status(tickers, sector=None):
     expected = _expected_ticker_set(tickers)
@@ -179,6 +180,7 @@ def describe_yf_archive_status(tickers, sector=None):
     if history is None or history.empty or not {"Date", "Ticker"}.issubset(history.columns):
         return status
 
+    history = valid_market_rows(history)
     today = filter_expected_tickers(rows_for_date(history), expected, sector=sector)
     found = (
         set(today["Ticker"].dropna().astype(str).str.upper().str.strip())
@@ -201,7 +203,7 @@ def describe_yf_archive_status(tickers, sector=None):
         if not dates.empty:
             status["latest_complete_date"] = dates.max().date().isoformat()
 
-    latest_rows = latest_ticker_rows(history, expected, sector=sector)
+    latest_rows = _latest_valid_market_rows(history, expected, sector=sector)
     if latest_rows is not None and not latest_rows.empty and "Market Data Date" in latest_rows.columns:
         market_dates = pd.to_datetime(
             latest_rows["Market Data Date"], errors="coerce", format="mixed"
@@ -607,18 +609,15 @@ def _load_yfinance_cached(
     del refresh_token, clock_token
 
     tickers = dict(ticker_tuple)
-    archived_today = read_yf_history_for_date(tickers, sector=sector)
-    latest_archive = read_latest_yf_history(tickers, sector=sector)
+    history = load_yf_history()
+    latest = _latest_valid_market_rows(history, tickers, sector=sector)
+    latest_archive = ensure_yf_schema(latest) if latest is not None else None
 
     # Reader startup is intentionally freshness-agnostic. A stale retained
     # snapshot may warrant a warning, but it must never authorize a provider
     # call. Live access is reserved for an explicit developer refresh.
     if not (force_refresh and allow_live):
-        retained = (
-            archived_today
-            if archived_today is not None and not archived_today.empty
-            else latest_archive
-        )
+        retained = latest_archive
         if retained is None or retained.empty:
             raise RuntimeError(
                 "YFinance retained history is unavailable. Use Refresh YFinance "
@@ -630,6 +629,7 @@ def _load_yfinance_cached(
             source_mode="archive_read_mode",
             decision="retained_snapshot",
         )
+    archived_today = _history_for_date(history, tickers, sector=sector)
     decision = yfinance_load_decision(
         force_refresh=bool(force_refresh),
         market_open=is_market_hours(),
@@ -637,11 +637,7 @@ def _load_yfinance_cached(
         has_latest_archive=latest_archive is not None and not latest_archive.empty,
     )
 
-    ytd_archive = (
-        archived_today
-        if archived_today is not None and not archived_today.empty
-        else latest_archive
-    )
+    ytd_archive = latest_archive
     if (
         decision in {"archive_current", "archive_closed"}
         and not _has_ytd_coverage(ytd_archive, tickers)
@@ -651,7 +647,7 @@ def _load_yfinance_cached(
     if decision == "archive_current":
         debug_print(f"Using current-date YFinance archive: {sector}")
         return _archive_yfinance_result(
-            archived_today,
+            latest_archive,
             tickers,
             source_mode="archive_current",
             decision=decision,
@@ -672,7 +668,7 @@ def _load_yfinance_cached(
             "Use Refresh YFinance to request a manual live pull."
         )
 
-    fallback = archived_today if archived_today is not None and not archived_today.empty else latest_archive
+    fallback = latest_archive
 
     try:
         trigger = (

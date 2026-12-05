@@ -52,6 +52,22 @@ def _number(value):
         return None
 
 
+def _valid_price(value):
+    number = _number(value)
+    return number is not None and number > 0
+
+
+def valid_market_rows(frame):
+    """Filter retained history to rows with a valid dated, positive price."""
+    if frame is None or not isinstance(frame, pd.DataFrame):
+        return pd.DataFrame()
+    if not {"Market Data Date", "Price"}.issubset(frame.columns):
+        return frame.iloc[0:0].copy()
+    dates = pd.to_datetime(frame["Market Data Date"], errors="coerce", format="mixed", utc=True)
+    prices = pd.to_numeric(frame["Price"], errors="coerce")
+    return frame.loc[dates.notna() & prices.gt(0) & np.isfinite(prices)].copy()
+
+
 def _valid_ytd(row, day):
     """A YTD tuple must refer to one calendar year and one market snapshot."""
     if day is None:
@@ -79,9 +95,11 @@ def merge_live_with_archive(
     archive_lookup = {row["Ticker"]: row for row in archive.to_dict("records")}
     check_dates = "Market Data Date" in required_columns
     check_ytd = all(col in required_columns for col in _YTD_FIELDS)
+    check_price = "Price" in required_columns
     metadata = set(metadata_columns)
     rejected_live = {}
     rejected_archive = {}
+    invalid_archive_prices = []
     backfill_details = []
     backfill_columns = {}
     backfill_source_dates = {}
@@ -90,6 +108,7 @@ def merge_live_with_archive(
     live_tickers = set()
     archive_row_fallback = []
     ytd_invalid = []
+    invalid_prices = []
 
     for ticker in expected_order:
         current = live_lookup.get(ticker)
@@ -97,9 +116,18 @@ def merge_live_with_archive(
         live_day = _market_day(current.get("Market Data Date")) if current else None
         archive_day = _market_day(retained.get("Market Data Date")) if retained else None
         if check_dates and retained is not None and archive_day is None:
-            # An undated archive may still contain useful company fundamentals,
-            # but is not evidence of a valid retained market observation.
+            # An undated archive cannot serve as a retained market observation.
             rejected_archive[ticker] = "Retained market date unavailable"
+            retained = None
+        if check_price and retained is not None and not _valid_price(retained.get("Price")):
+            invalid_archive_prices.append(ticker)
+            retained = None
+        if retained is None:
+            archive_day = None
+        if check_price and current is not None and not _valid_price(current.get("Price")):
+            invalid_prices.append(ticker)
+            rejected_live[ticker] = "Live market price unavailable or invalid"
+            current = None
         if check_dates and current is not None:
             if live_day is None:
                 rejected_live[ticker] = "Live market date unavailable"
@@ -176,8 +204,7 @@ def merge_live_with_archive(
     merged = merged.reset_index(drop=True)
     returned = set(merged["Ticker"]) if not merged.empty else set()
     missing = sorted(expected - returned)
-    invalid_prices = sorted(str(row["Ticker"]) for _, row in merged.iterrows()
-                            if row["Ticker"] in live_tickers and (_number(row.get("Price")) is None or _number(row.get("Price")) <= 0)) if "Price" in required_columns else []
+    invalid_prices = sorted(invalid_prices)
     if not live_tickers and returned:
         source_mode = "archive_fallback"
     elif archive_row_fallback:
@@ -203,6 +230,7 @@ def merge_live_with_archive(
         "undated_archive_market_rows": rejected_archive,
         "invalid_ytd_year_tickers": sorted(ytd_invalid),
         "invalid_price_tickers": invalid_prices,
+        "invalid_archive_price_tickers": sorted(invalid_archive_prices),
         "missing_tickers": missing,
         "returned_tickers": len(returned),
     }

@@ -220,6 +220,25 @@ def main() -> None:
     if float(latest_lookup.at["AAA", "Price"]) != 100.0 or float(latest_lookup.at["BBB", "Price"]) != 91.0:
         raise AssertionError(f"Retained ticker history rolled back fresh rows: {latest_lookup[["Price", "Market Data Date"]]}")
 
+    # A later archive write must not displace a newer valid provider observation.
+    # A malformed quote in the most recent write is not a usable fallback.
+    history = pd.DataFrame([
+        {"Date": "2026-08-05", "Ticker": "AAA", "Market Data Date": "2026-08-05", "Price": 90.0},
+        {"Date": "2026-08-06", "Ticker": "AAA", "Market Data Date": "2026-08-06", "Price": 100.0},
+        {"Date": "2026-08-07", "Ticker": "AAA", "Market Data Date": "2026-08-05", "Price": 91.0},
+        {"Date": "2026-08-08", "Ticker": "AAA", "Market Data Date": "2026-08-08", "Price": 0.0},
+        {"Date": "2026-08-08", "Ticker": "BBB", "Market Data Date": "bad", "Price": 10.0},
+        {"Date": "2026-08-07", "Ticker": "BBB", "Market Data Date": "2026-08-07", "Price": 15.0},
+    ])
+    try:
+        market_loader.load_yf_history = lambda: history.copy()
+        latest = market_loader.read_latest_yf_history({"AAA": "AAA", "BBB": "BBB"}).set_index("Ticker")
+        assert latest.at["AAA", "Price"] == 100.0
+        assert latest.at["BBB", "Price"] == 15.0
+        assert market_loader.read_yf_history_for_date({"AAA": "AAA", "BBB": "BBB"}, target_date="2026-08-08") is None
+    finally:
+        market_loader.load_yf_history = original_history_loader
+
     # The fixed benchmark accepts mixed per-member freshness rather than
     # crashing the refresh when one constituent is retained.
     benchmark_rows = []

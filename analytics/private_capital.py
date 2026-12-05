@@ -63,6 +63,12 @@ def validate_broad_pe_snapshot(frame: pd.DataFrame, *, metadata: dict) -> pd.Tim
     as_of = validate_private_capital_snapshot(frame, expected_date=metadata["source_as_of"])
     if len(frame) < MIN_COHORT_FUNDS or frame["Manager"].nunique() < MIN_COHORT_MANAGERS:
         raise ValueError("Private-equity source has insufficient broad-portfolio coverage")
+    # Provider metadata and retained records must describe the same cohort.
+    # Older metadata without explicit counts remains supported.
+    for key, actual in (("row_count", len(frame)), ("fund_count", len(frame)),
+                        ("manager_count", frame["Manager"].nunique())):
+        if key in metadata and metadata[key] != actual:
+            raise ValueError(f"Private-equity source {key} disagrees with retained records")
     return as_of
 
 
