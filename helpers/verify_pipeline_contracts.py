@@ -167,25 +167,50 @@ def eia_supply():
         except Exception as exc:
             raise ProbeFailure(f'{label}: {type(exc).__name__}; request or capture failed') from None
 
-    for freq, start, end in [('monthly','2024-01',date.today().strftime('%Y-%m')),
-                             ('annual','2016',str(date.today().year-1))]:
-        result = capture(f'eia-generation-{freq}', 'electricity-power-operational-data/data/', {
+    # EIA's technical-documentation example contains an extra "ity" in
+    # this route. Use the route exposed by the actual EIA API browser.
+    failures = []
+
+    def check_generation(freq, start, end):
+        result = capture(f'eia-generation-{freq}', 'electric-power-operational-data/data/', {
             'frequency':freq, 'data[]':['generation'], 'facets[location][]':['US'],
             'facets[sectorid][]':['99'], 'start':start, 'end':end,
             'sort[0][column]':'period','sort[0][direction]':'asc','length':5000})
         if not result.get('data') or int(result['total']) != len(result['data']):
             raise ProbeFailure(f'eia-generation-{freq}: incomplete observation capture')
         print(f'EIA generation {freq}: {len(result["data"]):,} rows')
-    meta = capture('eia-generator-capacity-metadata','operating-generator-capacity/',{})
-    columns = list(meta.get('data',{}))
-    end = meta.get('endPeriod')
-    if not columns or not end:
-        raise ProbeFailure('eia-generator-capacity: metadata contract incomplete')
-    result = capture('eia-generator-capacity-sample','operating-generator-capacity/data/',{
-        'frequency':'monthly','start':end,'end':end,'data[]':columns,'length':50})
-    if not result.get('data') or int(result['total']) < len(result['data']):
-        raise ProbeFailure('eia-generator-capacity: sample incomplete')
-    print(f'EIA generator inventory: {len(result["data"])} sample rows; {result["total"]} total records; metadata captured')
+
+    def check_inventory():
+        meta = capture('eia-generator-capacity-metadata','operating-generator-capacity/',{})
+        columns = list(meta.get('data',{}))
+        end = meta.get('endPeriod')
+        if not columns or not end:
+            raise ProbeFailure('eia-generator-capacity: metadata contract incomplete')
+        result = capture('eia-generator-capacity-sample','operating-generator-capacity/data/',{
+            'frequency':'monthly','start':end,'end':end,'data[]':columns,'length':50})
+        if not result.get('data') or int(result['total']) < len(result['data']):
+            raise ProbeFailure('eia-generator-capacity: sample incomplete')
+        print(f'EIA generator inventory: {len(result["data"])} sample rows; {result["total"]} total records; metadata captured')
+
+    # Each independent contract gets exactly one attempt. Preserve successful
+    # captures even if another contract fails; the overall probe still fails.
+    checks = (
+        ('generation monthly', lambda: check_generation('monthly','2024-01',date.today().strftime('%Y-%m'))),
+        ('generation annual', lambda: check_generation('annual','2016',str(date.today().year-1))),
+        ('generator inventory', check_inventory),
+    )
+    for label, check in checks:
+        try:
+            check()
+            print(f'EIA supply {label}: PASS', flush=True)
+        except ProbeFailure as exc:
+            print(f'EIA supply {label}: FAIL ({exc})', flush=True)
+            failures.append(label)
+        except Exception as exc:
+            print(f'EIA supply {label}: FAIL ({type(exc).__name__})', flush=True)
+            failures.append(label)
+    if failures:
+        raise ProbeFailure(f'EIA supply incomplete: {", ".join(failures)}')
 
 
 def peeringdb():
