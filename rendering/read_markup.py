@@ -19,8 +19,9 @@ def domain_read_label(domain: str | None, label: str | None = None) -> str:
         return f"{profile.title} Read"
     return requested or "Read"
 
-def _reference_links(references: list[dict[str, Any]], *, limit: int = 6) -> str:
+def _reference_links(references: list[dict[str, Any]], *, limit: int = 6, cited_event_ids: set[str] | None = None) -> str:
     links: list[str] = []
+    ordinary_count = 0
     for index, reference in enumerate(references, start=1):
         if not isinstance(reference, dict):
             continue
@@ -35,6 +36,9 @@ def _reference_links(references: list[dict[str, Any]], *, limit: int = 6) -> str
         ).strip()
         if not source:
             continue
+        if ordinary_count >= max(int(limit), 1) and str(reference.get("event_id") or "") not in (cited_event_ids or set()):
+            continue
+        ordinary_count += 1
         label = f"[{number}] {html.escape(source)}"
         url = str(reference.get("source_url") or "").strip()
         if url.startswith("https://"):
@@ -46,7 +50,7 @@ def _reference_links(references: list[dict[str, Any]], *, limit: int = 6) -> str
             )
         else:
             links.append(f'<span class="rm-domain-read-reference-text">{label}</span>')
-    return " · ".join(links[: max(int(limit), 1)])
+    return " · ".join(links)
 
 
 def _context_items_html(payload: dict) -> str:
@@ -123,7 +127,9 @@ def build_domain_read_html(
     references = payload.get("references") or payload.get("weekly_references") or []
 
     context_html = _context_items_html(payload)
-    reference_links = _reference_links(list(references))
+    cited_events = {str(event_id) for passage in payload.get("claim_support", []) or []
+                    if isinstance(passage, dict) for event_id in passage.get("event_ids", []) or []}
+    reference_links = _reference_links(list(references), cited_event_ids=cited_events)
     refs_html = (
         '<div class="rm-domain-read-refs">'
         '<span>References</span>'

@@ -13,10 +13,11 @@ from analytics.read_prompts import (
     EDITORIAL_INSTRUCTIONS,
     EDITORIAL_PROMPT_VERSION,
     editorial_synthesis_input,
+    decode_output,
 )
 from config.openai_config import OpenAIConfig
 
-GENERATOR_VERSION = "7.1.0"
+GENERATOR_VERSION = "8.0.2"
 
 DEFAULT_BACKGROUND_DEADLINE_SECONDS = 1200.0
 DEFAULT_BACKGROUND_POLL_INTERVAL_SECONDS = 2.0
@@ -47,7 +48,13 @@ class GenerationMetadata:
     response_payload: dict[str, Any] = field(repr=False, compare=False)
 
     def to_dict(self) -> dict[str, Any]:
+        usage = self.response_payload.get("usage") or {}
+        reasoning = (usage.get("output_tokens_details") or {}).get("reasoning_tokens")
+        valid_reasoning = isinstance(reasoning, int) and 0 <= reasoning <= self.output_tokens
         return {
+            "reasoning_tokens": reasoning if valid_reasoning else None,
+            "non_reasoning_output_tokens": self.output_tokens - reasoning if valid_reasoning else None,
+            "cached_input_tokens": (usage.get("input_tokens_details") or {}).get("cached_tokens"),
             "response_id": self.response_id,
             "model": self.model,
             "elapsed_sec": self.elapsed_sec,
@@ -197,8 +204,6 @@ def _parse(
         "store": False,
         "timeout": request_timeout,
     }
-    if config.max_output_tokens is not None:
-        request["max_output_tokens"] = config.max_output_tokens
     response = api.responses.parse(
         **request,
     )
@@ -268,6 +273,10 @@ def _parse(
 
     if terminal_status != "completed":
         detail = f"background response ended with status={terminal_status or 'unknown'}"
+        incomplete = raw.get("incomplete_details") or {}
+        reason = incomplete.get("reason") if isinstance(incomplete, dict) else None
+        if terminal_status == "incomplete" and reason:
+            detail += f" (reason={reason})"
         _release_allowance(api, response_id, detail)
         raise GenerationStageError(
             f"OpenAI {detail}.",
@@ -300,17 +309,16 @@ def generate_editorial_synthesis(
     briefing: dict[str, Any],
     config: OpenAIConfig,
     client: Any | None = None,
-    instructions: str = EDITORIAL_INSTRUCTIONS,
-    serialized_input: str | None = None,
 ) -> tuple[GeneratedEditorialSynthesis, GenerationMetadata]:
-    return _parse(
+    parsed, metadata = _parse(
         api=_client(config, client),
         config=config,
-        instructions=instructions,
-        input_payload=editorial_synthesis_input(briefing=briefing) if serialized_input is None else serialized_input,
+        instructions=EDITORIAL_INSTRUCTIONS,
+        input_payload=editorial_synthesis_input(briefing=briefing),
         text_format=GeneratedEditorialSynthesis,
         empty_error="OpenAI returned no parsed editorial synthesis.",
     )
+    return decode_output(parsed, briefing), metadata
 
 
 def prompt_versions() -> dict[str, str]:

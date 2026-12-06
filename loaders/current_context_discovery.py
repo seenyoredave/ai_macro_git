@@ -35,9 +35,7 @@ from config.current_context_policy import (
     DOMAIN_CONTEXT_POLICY,
     CURRENT_CONTEXT_PREFERRED_WINDOW_DAYS,
     CURRENT_CONTEXT_HARD_WINDOW_DAYS,
-    CURRENT_CONTEXT_TARGET_RESULTS_MIN,
-    CURRENT_CONTEXT_TARGET_RESULTS_MAX,
-    CURRENT_CONTEXT_DOMAIN_SOFT_CAP,
+    CURRENT_CONTEXT_GROUNDING_TARGET_PER_DOMAIN,
     GLOBAL_CONTEXT_QUERIES,
     APPROVED_SOURCE_SWEEP_QUERIES,
     CURRENT_CONTEXT_QUALIFICATION_TIERS,
@@ -70,17 +68,14 @@ from loaders.current_context_news import (
     _strip_source_suffix,
     _valid_https_url,
 )
-from loaders.current_context_registry import DEFAULT_EVENT_PATH, _automated_row_still_qualifies, _curated_events
+from loaders.current_context_significance import event_signals, score_event, owner_fit, exclusion_reason, select_grounded_events
+from loaders.current_context_registry import (DEFAULT_EVENT_PATH, _automated_row_still_qualifies, _curated_events, _curated_source_allowed)
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_AUDIT_PATH = ROOT / "data" / "current_context_candidate_audit.csv"
 DEFAULT_MANIFEST_PATH = ROOT / "data" / "current_context_refresh_manifest.json"
 DEFAULT_RETROSPECTIVE_REGISTRY_PATH = ROOT / "audit" / "current_context_retrospective" / "retired_unproven_registry_rows_v730.csv"
-DISCOVERY_VERSION = "3.13"
-# Explicit alternative discovery policy, scoped to one owner-run trial and
-# inherited by the existing copy_context() discovery workers.
-_DISCOVERY_POLICY = ContextVar("current_context_selection_policy", default=None)
-
+DISCOVERY_VERSION = "3.14"
 # Free second-layer sources are lead generators only.  The adapter harvests
 # outbound evidence links and discards the intermediary prose for selection.
 TIER2_DISCOVERY_FEEDS = {
@@ -572,12 +567,11 @@ def evaluate_item(
     relevance_matches = [term for term in domain_relevance_terms(domain) if term_present(text, str(term))]
     topic_anchor_matches = [term for term in domain_topic_anchors(domain) if term_present(text, str(term))]
     fit = float(_domain_fit_score(text, domain))
-    alternate_policy = _DISCOVERY_POLICY.get()
-    exclusion_reason = alternate_policy.exclusion_reason(item) if alternate_policy else ""
-    signals = alternate_policy.signals(title, domain, str(item.get("description") or "")) if alternate_policy else None
-    event_nomination = bool(alternate_policy and alternate_policy.nomination(signals))
+    excluded = exclusion_reason(item)
+    signals = event_signals(title, domain, description=str(item.get("description") or ""))
+    event_nomination = signals.concrete and signals.subject
     if event_nomination:
-        fit = alternate_policy.owner_fit(title, domain, fit)
+        fit = owner_fit(title, domain, fit)
     tier_failures: list[str] = []
     final_audit: dict = {}
 
@@ -589,7 +583,7 @@ def evaluate_item(
         )
         source_score = float(assessment.score)
         freshness = 0.0
-        score = source_score + (materiality * 2.5) + (fit * 1.5)
+        score = score_event(title, domain, source_score=source_score, evidence_role=assessment.evidence_role)
         age_days = None
         decision = "rejected"
         reason = ""
@@ -605,15 +599,13 @@ def evaluate_item(
             published = pd.Timestamp(published_raw).normalize()
             age_days = int((current - published).days)
             freshness = max(0.0, float(days - max(age_days, 0)))
-            score += freshness
-            if alternate_policy:
-                score = alternate_policy.rank(title, domain, source_score, assessment.evidence_role, freshness, str(item.get("description") or ""))
+            score = score_event(title, domain, source_score=source_score, evidence_role=assessment.evidence_role, freshness=freshness, description=str(item.get("description") or ""))
             if age_days < 0 or age_days >= days:
                 reason = "outside tier lookback window"
             elif assessment.tier in {"blocked", "blocked_social"}:
                 reason = assessment.reason
-            elif exclusion_reason:
-                reason = exclusion_reason
+            elif excluded:
+                reason = excluded
             elif is_preview_or_calendar_item(title):
                 reason = "preview/calendar item is not a completed development"
             elif not relevance_matches and not event_nomination:
@@ -686,13 +678,10 @@ def evaluate_item(
             "grounding_error": "",
             "tier_failures": " | ".join(tier_failures),
         }
-        if alternate_policy:
-            final_audit.update({"selection_policy": alternate_policy.name,
-                                "event_category": signals.category,
-                                "event_signal_score": signals.score,
-                                "event_nomination": event_nomination,
-                                "event_forward_looking": signals.forward,
-                                "event_magnitude": signals.magnitude})
+        final_audit.update({"selection_policy": "event_significance_v1",
+                            "event_category": signals.category, "event_signal_score": signals.score,
+                            "event_nomination": event_nomination, "event_forward_looking": signals.forward,
+                            "event_magnitude": signals.magnitude})
         if decision != "metadata_qualified":
             tier_failures.append(f"{tier.key}:{reason}")
             continue
@@ -1298,20 +1287,10 @@ def _ground_domain_candidates(
     return grounded
 
 def _rank_progressive_events(events: list[dict]) -> list[dict]:
-    """Rank quality tier before within-tier materiality/freshness score."""
-    if _DISCOVERY_POLICY.get() is not None:
-        return sorted(events, key=lambda item: (float(item.get("rank_score", item.get("priority", 0)) or 0),
-                                                -current_context_tier_index(item.get("qualification_tier", "A")),
-                                                str(item.get("event_date", ""))), reverse=True)
-    return sorted(
-        events,
-        key=lambda item: (
-            -current_context_tier_index(item.get("qualification_tier", "A")),
-            float(item.get("rank_score", item.get("priority", 0)) or 0),
-            str(item.get("event_date", "")),
-        ),
-        reverse=True,
-    )
+    """Rank by economic event significance, then qualification tier and date."""
+    return sorted(events, key=lambda item: (float(item.get("rank_score", item.get("priority", 0)) or 0),
+                    -current_context_tier_index(item.get("qualification_tier", "A")),
+                    str(item.get("event_date", ""))), reverse=True)
 
 
 def _event_survives_reader_contract(event: dict, *, current: pd.Timestamp, retrieved_at: str) -> bool:
@@ -1426,10 +1405,10 @@ def _continuity_seed_candidate(row: dict, *, current: pd.Timestamp) -> dict | No
         return None
     policy = current_context_qualification_policy(domain, tier_key)
     title = str(row.get("source_title") or row.get("verified_fact") or "").strip()
-    if not title:
+    if not title or exclusion_reason({**row, "title": title}):
         return None
-    priority_value = pd.to_numeric(row.get("priority"), errors="coerce")
-    priority = 0.0 if pd.isna(priority_value) else float(priority_value)
+    assessment = assess_source(row.get("source_name", ""), source_url, source_url)
+    priority = score_event(title, domain, source_score=assessment.score, evidence_role=assessment.evidence_role)
     return {
         "event_id": str(row.get("event_id") or hashlib.sha256(f"{domain}|{source_url}|{event_date.date()}".encode()).hexdigest()[:16]),
         "event_date": event_date.date().isoformat(),
@@ -1518,167 +1497,8 @@ def _retained_continuity_seeds(
 
 
 def _select_significant_events(assigned: dict[str, list[dict]], *, retained_domains: set[str] | None = None) -> tuple[dict[str, list[dict]], dict]:
-    """Select a useful 10-15 item news set from already-grounded events.
-
-    Source approval and grounding happen before this function. Selection should
-    therefore rank the available evidence rather than impose another narrow
-    publication gate. Start with the strongest tiers and widen progressively
-    only when fewer than the target minimum are available. Domain balance is a
-    soft preference, never a reason to return three stories when twelve good
-    events exist.
-    """
-    retained_domains = {
-        str(domain).strip().lower()
-        for domain in (retained_domains or set())
-        if str(domain).strip().lower() in DOMAIN_KEYS
-    }
-    alternate_policy = _DISCOVERY_POLICY.get()
-    if alternate_policy is not None:
-        return alternate_policy.select(assigned, retained_domains)
-    ranked_by_domain = {
-        domain: _rank_progressive_events(list(assigned.get(domain, []) or []))
-        for domain in DOMAIN_KEYS
-    }
-
-    def _identity(event: dict) -> str:
-        event_id = str(event.get("event_id") or "").strip()
-        if event_id:
-            return f"id::{event_id}"
-        url = str(event.get("source_url") or "").strip().casefold()
-        if url:
-            return f"url::{url}"
-        text = re.sub(r"[^a-z0-9 ]+", " ", str(event.get("verified_fact") or "").casefold())
-        return "text::" + " ".join(text.split()[:18])
-
-    # Widen only as far as needed to build a useful feed. All events here have
-    # already cleared the approved-source and grounding contracts, so D/E are
-    # lower-priority evidence, not untrusted evidence.
-    publication_tier = CURRENT_CONTEXT_QUALIFICATION_TIERS[-1]
-    eligible_flat: list[tuple[str, dict]] = []
-    available_events_by_tier: dict[str, int] = {}
-    for tier in CURRENT_CONTEXT_QUALIFICATION_TIERS:
-        cutoff = current_context_tier_index(tier.key)
-        seen: set[str] = set()
-        pool: list[tuple[str, dict]] = []
-        for domain in DOMAIN_KEYS:
-            for event in ranked_by_domain[domain]:
-                if current_context_tier_index(event.get("qualification_tier", "A")) > cutoff:
-                    continue
-                key = _identity(event)
-                if key in seen:
-                    continue
-                seen.add(key)
-                pool.append((domain, event))
-        available_events_by_tier[tier.key] = len(pool)
-        eligible_flat = pool
-        publication_tier = tier
-        if len(pool) >= CURRENT_CONTEXT_TARGET_RESULTS_MIN:
-            break
-
-    eligible_flat.sort(
-        key=lambda pair: (
-            -current_context_tier_index(pair[1].get("qualification_tier", "A")),
-            float(pair[1].get("rank_score", pair[1].get("priority", 0)) or 0),
-            str(pair[1].get("event_date", "")),
-        ),
-        reverse=True,
-    )
-
-    chosen: list[tuple[str, dict]] = []
-    chosen_ids: set[str] = set()
-    domain_counts: Counter = Counter()
-
-    # First pass encourages breadth without recreating a quota system.
-    for domain, event in eligible_flat:
-        if len(chosen) >= CURRENT_CONTEXT_TARGET_RESULTS_MAX:
-            break
-        key = _identity(event)
-        if key in chosen_ids or domain_counts[domain] >= CURRENT_CONTEXT_DOMAIN_SOFT_CAP:
-            continue
-        chosen.append((domain, event))
-        chosen_ids.add(key)
-        domain_counts[domain] += 1
-
-    # If breadth preference leaves the feed below the desired floor, fill from
-    # the strongest remaining events regardless of domain concentration.
-    if len(chosen) < CURRENT_CONTEXT_TARGET_RESULTS_MIN:
-        for domain, event in eligible_flat:
-            if len(chosen) >= min(CURRENT_CONTEXT_TARGET_RESULTS_MAX, len(eligible_flat)):
-                break
-            key = _identity(event)
-            if key in chosen_ids:
-                continue
-            chosen.append((domain, event))
-            chosen_ids.add(key)
-            domain_counts[domain] += 1
-            if len(chosen) >= CURRENT_CONTEXT_TARGET_RESULTS_MIN and len(eligible_flat) <= CURRENT_CONTEXT_TARGET_RESULTS_MIN:
-                break
-
-    selected: dict[str, list[dict]] = {domain: [] for domain in DOMAIN_KEYS}
-    for domain, event in chosen[:CURRENT_CONTEXT_TARGET_RESULTS_MAX]:
-        selected[domain].append(event)
-
-    selected_domains = [domain for domain in DOMAIN_KEYS if selected.get(domain)]
-    reader_domains = sorted(retained_domains | set(selected_domains))
-    domain_tiers = Counter(
-        str((selected[domain][0] or {}).get("qualification_tier") or "A")
-        for domain in selected_domains
-    )
-    event_tiers = Counter(
-        str(event.get("qualification_tier") or "A")
-        for domain in DOMAIN_KEYS
-        for event in selected.get(domain, [])
-    )
-    selected_tier_indexes = [
-        current_context_tier_index(event.get("qualification_tier", "A"))
-        for domain in DOMAIN_KEYS
-        for event in selected.get(domain, [])
-    ]
-    reached_index = max(selected_tier_indexes, default=0)
-    reached = CURRENT_CONTEXT_QUALIFICATION_TIERS[reached_index]
-
-    available_by_tier: dict[str, int] = {}
-    for tier in CURRENT_CONTEXT_QUALIFICATION_TIERS:
-        tier_cutoff = current_context_tier_index(tier.key)
-        candidate_domains = {
-            domain for domain in DOMAIN_KEYS
-            if any(
-                current_context_tier_index(event.get("qualification_tier", "A")) <= tier_cutoff
-                for event in ranked_by_domain[domain]
-            )
-        }
-        available_by_tier[tier.key] = len(retained_domains | candidate_domains)
-
-    return selected, {
-        "preferred_window_days": CURRENT_CONTEXT_PREFERRED_WINDOW_DAYS,
-        "hard_window_days": CURRENT_CONTEXT_HARD_WINDOW_DAYS,
-        "selection_basis": "significance_first",
-        "selection_target_min": CURRENT_CONTEXT_TARGET_RESULTS_MIN,
-        "selection_target_max": CURRENT_CONTEXT_TARGET_RESULTS_MAX,
-        "selection_max_tier": publication_tier.key,
-        "selection_max_tier_label": publication_tier.label,
-        "selected_event_count": len(chosen[:CURRENT_CONTEXT_TARGET_RESULTS_MAX]),
-        "selected_domain_count": len(reader_domains),
-        "selected_domains": selected_domains,
-        "new_selected_domain_count": len(selected_domains),
-        "retained_baseline_domain_count": len(retained_domains),
-        "retained_baseline_domains": sorted(retained_domains),
-        "reader_domains": reader_domains,
-        "tier_reached": reached.key,
-        "tier_reached_label": reached.label,
-        "expanded_discovery_required": publication_tier.key != "A",
-        "available_domains_by_tier": available_by_tier,
-        "available_events_by_tier": available_events_by_tier,
-        "selected_domains_by_tier": {
-            tier.key: int(domain_tiers.get(tier.key, 0))
-            for tier in CURRENT_CONTEXT_QUALIFICATION_TIERS
-        },
-        "selected_events_by_tier": {
-            tier.key: int(event_tiers.get(tier.key, 0))
-            for tier in CURRENT_CONTEXT_QUALIFICATION_TIERS
-        },
-    }
-
+    """Retain all grounded developments; display limits belong to the loader."""
+    return select_grounded_events(assigned, set(retained_domains or ()) & set(DOMAIN_KEYS))
 
 
 def _routine_grounding_candidates(candidates: list[dict], audit_rows: list[dict]) -> list[dict]:
@@ -2314,6 +2134,7 @@ def _merged_registry_frame(
     *,
     path=DEFAULT_EVENT_PATH,
     retrieved_at: str,
+    current: pd.Timestamp | None = None,
 ) -> tuple[pd.DataFrame | None, int]:
     """Build the qualified-registry upsert without publishing it yet."""
     path = Path(path)
@@ -2323,13 +2144,22 @@ def _merged_registry_frame(
 
     existing = pd.read_csv(path) if path.exists() and path.stat().st_size > 0 else pd.DataFrame()
     if not existing.empty:
-        # The qualified registry is a live evidence surface, not a historical
-        # archive.  Legacy rows without modern source-grounding provenance are
-        # retained in the audit corpus, but may not survive a successful v3
-        # registry publication.
-        existing = existing.loc[
-            existing.apply(lambda row: _automated_row_still_qualifies(row.to_dict()), axis=1)
-        ].copy()
+        # Older reconstruction versions remain invisible to the Reader. Keep
+        # proven, still-current rows as re-grounding leads until their hard
+        # window expires instead of losing them on the first successful upsert.
+        # No new fetch budget, and no grandfathering of older evidence.
+        as_of = pd.Timestamp(current if current is not None else retrieved_at).tz_localize(None).normalize()
+        def keep(row):
+            item = row.to_dict()
+            if exclusion_reason(item):
+                return False
+            if _automated_row_still_qualifies(item):
+                return True
+            version = str(item.get("grounding_version") or "").strip()
+            if not version or not _automated_row_still_qualifies(item, grounding_version=version):
+                return False
+            return bool(_curated_source_allowed(item)[0] and _continuity_seed_candidate(item, current=as_of))
+        existing = existing.loc[existing.apply(keep, axis=1)].copy()
     additions = pd.DataFrame(rows)
     if additions.empty:
         return None, 0
@@ -2361,21 +2191,13 @@ from loaders.acquisition_scope import scoped_refresh as _context_acquisition_sco
 
 
 @_context_acquisition_scope
-def refresh_current_context(*, as_of=None, audit_path=DEFAULT_AUDIT_PATH, manifest_path=DEFAULT_MANIFEST_PATH, registry_path=DEFAULT_EVENT_PATH, merge_registry=True, selection_policy=None) -> dict:
-    # Experimental policies may never target the production refresh files.
-    if selection_policy is not None:
-        targets = [Path(p).resolve() for p in (audit_path, manifest_path, registry_path)]
-        protected = [Path(p).resolve() for p in (DEFAULT_AUDIT_PATH, DEFAULT_MANIFEST_PATH, DEFAULT_EVENT_PATH)]
-        if len(set(targets)) != 3 or set(targets) & set(protected) or any(ROOT.resolve() in path.parents for path in targets):
-            raise ValueError("Experimental discovery requires three separate paths outside the application directory")
+def refresh_current_context(*, as_of=None, audit_path=DEFAULT_AUDIT_PATH, manifest_path=DEFAULT_MANIFEST_PATH, registry_path=DEFAULT_EVENT_PATH, merge_registry=True) -> dict:
     cache = _RunFeedCache()
     token = _RUN_FEEDS.set(cache)
-    policy_token = _DISCOVERY_POLICY.set(selection_policy)
     try:
         return _refresh_current_context(as_of=as_of, audit_path=audit_path, manifest_path=manifest_path,
                                         registry_path=registry_path, merge_registry=merge_registry)
     finally:
-        _DISCOVERY_POLICY.reset(policy_token)
         _RUN_FEEDS.reset(token)
 
 
@@ -2505,7 +2327,7 @@ def _refresh_current_context(*, as_of, audit_path, manifest_path, registry_path,
         # Ground enough distinct approved events to support a 10-15 item feed.
         # The previous per-domain bench of three or four guaranteed sparse output
         # even when discovery had already found dozens of viable events.
-        target_grounded = min(len(candidates), CURRENT_CONTEXT_TARGET_RESULTS_MAX)
+        target_grounded = min(len(candidates), CURRENT_CONTEXT_GROUNDING_TARGET_PER_DOMAIN)
         max_attempts = len(candidates)
         grounded = _ground_domain_candidates(
             candidates,
@@ -2616,6 +2438,7 @@ def _refresh_current_context(*, as_of, audit_path, manifest_path, registry_path,
                 selected,
                 path=registry_path,
                 retrieved_at=retrieved_at,
+                current=current,
             )
 
     # Domain breadth is diagnostic, not a publication quota. Strong news in

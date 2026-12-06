@@ -11,6 +11,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from loaders.current_context_significance import exclusion_reason, rank_grounded_event, select_editorial_news
 from loaders.current_context_news import DOMAIN_KEYS, _assign_event_owners
 from config.current_context_policy import current_context_tier_index
 from loaders.current_context_registry import (
@@ -44,7 +45,7 @@ def _macro_ranked_events(events: list[dict], *, limit: int = 3) -> list[dict]:
     ranked.sort(
         key=lambda item: (
             -current_context_tier_index(item.get("qualification_tier", "A")),
-            float(item.get("rank_score", item.get("priority", 0)) or 0),
+            rank_grounded_event(item),
             str(item.get("event_date", "")),
         ),
         reverse=True,
@@ -76,7 +77,9 @@ def load_current_context(*, as_of=None, path=None, limit_per_domain=4) -> dict:
     """
     current = pd.Timestamp(as_of or pd.Timestamp.now()).normalize()
     frame = _read_registry(Path(path or DEFAULT_EVENT_PATH))
-    curated = _curated_events(frame, current)
+    curated = [e for e in _curated_events(frame, current) if not exclusion_reason(e)]
+    # Uncapped evidence is independent of the visible dashboard selection.
+    editorial_events, _ = select_editorial_news(curated)
     domain_events: dict[str, list[dict]] = {domain: [] for domain in DOMAIN_KEYS}
     for event in curated:
         domain = str(event.get("owner_domain") or event.get("domain") or "").strip().lower()
@@ -115,6 +118,7 @@ def load_current_context(*, as_of=None, path=None, limit_per_domain=4) -> dict:
     macro_context = _renumber_context(macro_events, current, source="current-context registry")
     return {
         "by_domain": by_domain,
+        "editorial_events": editorial_events,
         "events": macro_context["events"],
         "references": macro_context["references"],
         "as_of": current.date().isoformat(),

@@ -142,6 +142,7 @@ RELEASE_FILES = (
     "loaders/official_series_refresh.py",
     "loaders/current_context_news.py",
     "loaders/current_context_discovery.py",
+    "loaders/current_context_significance.py",
     "loaders/current_context_grounding.py",
     "loaders/current_context_daily.py",
     "loaders/current_context_registry.py",

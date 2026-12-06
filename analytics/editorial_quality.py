@@ -68,8 +68,6 @@ def diagnose_passage(passage: SupportedPassage, *, scope: str) -> list[Editorial
             "Conspicuous same-initial word run detected: " + " ".join(run),
             text,
         ))
-    if ";" in text:
-        issues.append(EditorialIssue(scope, "semicolon", "Semicolon present; review for clause stacking.", text))
     for sentence in re.split(r"(?<=[.!?])\s+", text):
         words = _word_count(sentence)
         if words > 60:

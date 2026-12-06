@@ -66,8 +66,8 @@ class CurrentContextStatus:
     selected_events_by_tier: tuple[tuple[str, int], ...]
     preferred_window_days: int
     hard_window_days: int
-    selection_target_min: int
-    selection_target_max: int
+    selection_target_min: int | None
+    selection_target_max: int | None
 
 
 def current_context_status(report: dict | None) -> CurrentContextStatus:
@@ -159,8 +159,8 @@ def current_context_status(report: dict | None) -> CurrentContextStatus:
         ),
         preferred_window_days=int(coverage.get("preferred_window_days", 7) or 7),
         hard_window_days=int(coverage.get("hard_window_days", 10) or 10),
-        selection_target_min=int(coverage.get("selection_target_min", 10) or 10),
-        selection_target_max=int(coverage.get("selection_target_max", 15) or 15),
+        selection_target_min=coverage.get("selection_target_min"),
+        selection_target_max=coverage.get("selection_target_max"),
     )
 
 

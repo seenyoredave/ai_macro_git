@@ -2,7 +2,7 @@
 
 Deterministic code owns measurement, source qualification, arithmetic, change
 tracking, and provenance.  The model receives a concise briefing of finished
-findings, qualified recent developments, and the last published prose for
+findings, qualified recent developments, and prior candidate-domain prose for
 continuity.  It is asked to write, not to operate the publication system.
 """
 
@@ -11,10 +11,9 @@ from __future__ import annotations
 from typing import Any
 
 from analytics.read_evidence import DOMAIN_LABELS, DOMAIN_ORDER
+from loaders.current_context_significance import select_editorial_news
 
-BRIEFING_VERSION = "1.1.0"
-MAX_FACTS_PER_DOMAIN = 4
-MAX_RECENT_DEVELOPMENTS = 15
+BRIEFING_VERSION = "2.0.0"
 
 STYLE_REFERENCE = (
     "AI Macro is a research platform that examines the development of the U.S. AI economy from capital investment "
@@ -64,15 +63,10 @@ def _fact_rows(
     packet: dict[str, Any],
     *,
     changes: dict[str, dict[str, Any]],
-    limit: int = MAX_FACTS_PER_DOMAIN,
 ) -> list[dict[str, Any]]:
     facts = [dict(item) for item in packet.get("facts", []) or [] if isinstance(item, dict) and item.get("id")]
-    changed_ids = {fact_id for fact_id in changes if fact_id.startswith(f"{packet.get('domain')}.")}
-    changed = [fact for fact in facts if str(fact.get("id")) in changed_ids]
-    unchanged = [fact for fact in facts if str(fact.get("id")) not in changed_ids]
-    ordered = [*changed, *unchanged]
     selected: list[dict[str, Any]] = []
-    for fact in ordered:
+    for fact in facts:
         fact_id = str(fact.get("id") or "")
         row = {
             "fact_id": fact_id,
@@ -85,49 +79,37 @@ def _fact_rows(
         if movement:
             row["change"] = movement
         selected.append(row)
-        if len(selected) >= max(1, int(limit)):
-            break
     return selected
 
 
 def recent_development_rows(current_context: dict[str, Any] | None) -> list[dict[str, Any]]:
-    """Return the highest-priority qualified developments available to the writer."""
-    payload = dict(current_context or {})
-    candidates: list[dict[str, Any]] = []
-    seen: set[str] = set()
-
-    def add(event: Any, *, fallback_domain: str = "") -> None:
-        if not isinstance(event, dict):
-            return
-        verification = str(event.get("verification_status") or event.get("status") or "").strip().casefold()
-        if verification in {"no_match", "no qualifying event"} or str(event.get("event_type") or "").strip().casefold() == "context_status":
-            return
-        event_id = str(event.get("event_id") or "").strip()
-        if not event_id or event_id in seen:
-            return
-        text = str(event.get("display") or event.get("verified_fact") or "").strip()
-        if not text:
-            return
-        seen.add(event_id)
-        candidates.append({
-            "event_id": event_id,
-            "domain": str(event.get("owner_domain") or event.get("domain") or fallback_domain).strip(),
-            "date": str(event.get("event_date") or "").strip(),
-            "development": text,
-            "source": str(event.get("source_label") or event.get("source_name") or "").strip(),
-            "priority": float(event.get("priority", 0) or 0),
-        })
-
-    for event in payload.get("events", []) or []:
-        add(event)
-    for domain, domain_payload in (payload.get("by_domain") or {}).items():
-        if not isinstance(domain_payload, dict):
-            continue
-        for event in domain_payload.get("events", []) or []:
-            add(event, fallback_domain=str(domain))
-
-    candidates.sort(key=lambda item: (item["priority"], item["date"]), reverse=True)
-    return candidates[:MAX_RECENT_DEVELOPMENTS]
+    """Return every qualified, deduplicated current development to the editor."""
+    payload = current_context or {}
+    if "editorial_events" in payload:
+        events = payload.get("editorial_events") or []
+    else:
+        # Older retained snapshots predate the uncapped evidence field.
+        events = list(payload.get("events") or [])
+        for domain, section in (payload.get("by_domain") or {}).items():
+            if isinstance(section, dict):
+                events.extend({**e, "domain": e.get("domain") or domain} for e in section.get("events", []) if isinstance(e, dict))
+    selected, _ = select_editorial_news([e for e in events if isinstance(e, dict)])
+    rows = []
+    for e in selected:
+        row = {"event_id": e["event_id"], "domain": e.get("owner_domain") or e.get("domain"),
+               "date": e.get("event_date"), "development": e.get("display") or e.get("verified_fact"),
+               "source": e.get("source_label") or e.get("source_name"),
+               "basis": ("publisher headline" if e.get("evidence_resolution_mode") == "trusted_headline_metadata"
+                         else str(e.get("evidence_role") or e.get("verification_status") or "reported"))}
+        if e.get("legal_status"):
+            row["legal_status"] = e["legal_status"]
+        # Preserve provenance in the retained briefing; the compact model input
+        # deliberately excludes these transport/verification fields.
+        for key in ("source_url", "source_evidence_hash", "grounding_version"):
+            if e.get(key):
+                row[key] = e[key]
+        rows.append(row)
+    return rows
 
 
 def materially_changed_domains(materiality: dict[str, Any]) -> list[str]:
@@ -238,6 +220,7 @@ def build_editorial_briefing(
             "label": str(packet.get("label") or DOMAIN_LABELS.get(domain, domain.replace("_", " ").title())),
             "update_candidate": domain in candidates,
             "facts": _fact_rows(packet, changes=changes),
+            **({"boundaries": packet["boundaries"]} if packet.get("boundaries") else {}),
         })
 
     prior_domains = list(DOMAIN_ORDER) if bootstrap else candidates
@@ -249,10 +232,12 @@ def build_editorial_briefing(
     new_ids = {str(event_id) for event_id in (new_event_ids or []) if str(event_id).strip()}
     developments = recent_development_rows(current_context)
     for event in developments:
-        event["new_since_prior_publication"] = str(event.get("event_id") or "") in new_ids
+        if str(event.get("event_id") or "") in new_ids:
+            event["new_since_prior_publication"] = True
 
     return {
         "briefing_version": BRIEFING_VERSION,
+        "bootstrap": bool(bootstrap),
         "assignment": (
             "Write the first published AI Macro Read from the briefing."
             if bootstrap

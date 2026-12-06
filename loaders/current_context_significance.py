@@ -1,4 +1,4 @@
-"""Event-first discovery and editorial selection for the parallel Read trial.
+"""Event-first discovery and editorial selection for AI Macro.
 
 These rules nominate and order candidates; they do not establish a fact or
 remove the existing source, date, or grounding contract. No political or ESG
@@ -150,61 +150,42 @@ def is_podcast(item: dict) -> bool:
     return False
 
 
-class TrialDiscoveryPolicy:
-    """Explicit opt-in selection policy passed to the shared discovery engine."""
-    name = "event_significance_trial_v1_1"
+def exclusion_reason(item: dict) -> str:
+    if is_podcast(item):
+        return "podcast format excluded"
+    title = str(item.get("title") or item.get("source_title") or item.get("display") or item.get("verified_fact") or "")
+    if re.search(r"\b(?:renames?|names?|dedicates?)\b.{0,70}\bpark\b.{0,70}\b(?:honou?r|memory|memorial)\b", title, re.I):
+        return "memorial naming is not an economic development"
+    return ""
 
-    @staticmethod
-    def exclusion_reason(item):
-        return "podcast format excluded from trial" if is_podcast(item) else ""
 
-    @staticmethod
-    def signals(title, domain, description=""):
-        return event_signals(title, domain, description=description)
+def owner_fit(title: str, domain: str, original_fit: float) -> float:
+    specificity = 24.0
+    if domain == "compute" and re.search(r"\b(?:chipmak(?:ing|er)|fab|chip manufacturing|semiconductor manufacturing)\b", title, re.I):
+        specificity += 12.0
+    return float(original_fit) + specificity
 
-    @staticmethod
-    def rank(title, domain, source_score, role, freshness, description=""):
-        return score_event(title, domain, source_score=source_score, evidence_role=role, freshness=freshness, description=description)
 
-    @staticmethod
-    def nomination(sig):
-        # Only a concrete event with a domain-specific subject can rescue an
-        # item from a narrow metadata vocabulary. It must still clear source,
-        # freshness, URL, and existing independent grounding checks.
-        return sig.concrete and sig.subject
-
-    @staticmethod
-    def owner_fit(title, domain, original_fit):
-        # Specific physical activity takes precedence over a generic issuer
-        # mention in a cross-domain capital or market story.
-        specificity = 24.0
-        if domain == "compute" and re.search(r"\b(?:chipmak(?:ing|er)|fab|chip manufacturing|semiconductor manufacturing)\b", title, re.I):
-            specificity += 12.0
-        return float(original_fit) + specificity
-
-    @staticmethod
-    def select(assigned, retained_domains):
-        selected = {domain: [e for e in assigned.get(domain, []) if not is_podcast(e)] for domain in DOMAIN_KEYS}
-        chosen = [event for values in selected.values() for event in values]
-        domains = sorted(set(retained_domains) | {d for d, rows in selected.items() if rows})
-        counts = Counter(str(e.get("qualification_tier") or "A") for e in chosen)
-        reached = max((current_context_tier_index(k) for k in counts), default=0)
-        return selected, {
-            "preferred_window_days": CURRENT_CONTEXT_PREFERRED_WINDOW_DAYS,
-            "hard_window_days": CURRENT_CONTEXT_HARD_WINDOW_DAYS,
-            "selection_basis": "all_grounded_trial_events",
-            "selection_target_min": None, "selection_target_max": None,
-            "selection_max_tier": CURRENT_CONTEXT_QUALIFICATION_TIERS[reached].key,
-            "selection_max_tier_label": CURRENT_CONTEXT_QUALIFICATION_TIERS[reached].label,
-            "selected_event_count": len(chosen), "selected_domain_count": len(domains),
-            "selected_domains": [d for d, rows in selected.items() if rows],
-            "new_selected_domain_count": sum(bool(rows) for rows in selected.values()),
-            "retained_baseline_domain_count": len(retained_domains), "retained_baseline_domains": sorted(retained_domains),
-            "reader_domains": domains, "tier_reached": CURRENT_CONTEXT_QUALIFICATION_TIERS[reached].key,
-            "tier_reached_label": CURRENT_CONTEXT_QUALIFICATION_TIERS[reached].label,
-            "expanded_discovery_required": False, "available_domains_by_tier": {},
-            "available_events_by_tier": {}, "selected_domains_by_tier": {}, "selected_events_by_tier": dict(counts),
-        }
+def select_grounded_events(assigned: dict, retained_domains: set) -> tuple[dict, dict]:
+    selected = {d: [e for e in assigned.get(d, []) if not is_podcast(e)] for d in DOMAIN_KEYS}
+    chosen = [e for rows in selected.values() for e in rows]
+    domains = sorted(set(retained_domains) | {d for d, rows in selected.items() if rows})
+    counts = Counter(str(e.get("qualification_tier") or "A") for e in chosen)
+    reached = max((current_context_tier_index(k) for k in counts), default=0)
+    tier = CURRENT_CONTEXT_QUALIFICATION_TIERS[reached]
+    return selected, {
+        "preferred_window_days": CURRENT_CONTEXT_PREFERRED_WINDOW_DAYS,
+        "hard_window_days": CURRENT_CONTEXT_HARD_WINDOW_DAYS,
+        "selection_basis": "all_grounded_events", "selection_target_min": None, "selection_target_max": None,
+        "selection_max_tier": tier.key, "selection_max_tier_label": tier.label,
+        "selected_event_count": len(chosen), "selected_domain_count": len(domains),
+        "selected_domains": [d for d, rows in selected.items() if rows],
+        "new_selected_domain_count": sum(bool(rows) for rows in selected.values()),
+        "retained_baseline_domain_count": len(retained_domains), "retained_baseline_domains": sorted(retained_domains),
+        "reader_domains": domains, "tier_reached": tier.key, "tier_reached_label": tier.label,
+        "expanded_discovery_required": reached > 0, "available_domains_by_tier": {},
+        "available_events_by_tier": {}, "selected_domains_by_tier": {}, "selected_events_by_tier": dict(counts),
+    }
 
 
 def _canonical_url(url: str) -> str:
@@ -243,10 +224,10 @@ def select_editorial_news(events: list[dict[str, Any]]) -> tuple[list[dict], lis
     for e in ordered:
         event_id = str(e.get("event_id") or "")
         text = str(e.get("display") or e.get("verified_fact") or "").strip()
-        if not event_id or not text or str(e.get("verification_status") or "").casefold() in {"no_match", "unverified_lead"}:
+        if not event_id or not text or str(e.get("verification_status") or e.get("status") or "").casefold() in {"no_match", "unverified_lead", "no qualifying event"} or e.get("event_type") == "context_status":
             continue
-        if is_podcast(e):
-            audit.append({"event_id": event_id, "domain": e.get("domain"), "old_priority": e.get("priority"), "trial_score": rank_grounded_event(e), "category": "podcast", "included": False, "development": text, "source_url": e.get("source_url", ""), "exclusion_reason": "podcast format excluded from trial"})
+        if exclusion_reason(e):
+            audit.append({"event_id": event_id, "domain": e.get("domain"), "old_priority": e.get("priority"), "event_score": rank_grounded_event(e), "category": "excluded_format_or_subject", "included": False, "development": text, "source_url": e.get("source_url", ""), "exclusion_reason": exclusion_reason(e)})
             continue
         url = _canonical_url(str(e.get("source_url") or ""))
         key = _normalize(text)
@@ -260,7 +241,7 @@ def select_editorial_news(events: list[dict[str, Any]]) -> tuple[list[dict], lis
             duplicate = any(date == old_date and numeric == old_numbers and
                             SequenceMatcher(None, key, old_key, autojunk=False).ratio() >= .93
                             for old_date, old_numbers, old_key in prior_texts)
-        audit.append({"event_id": event_id, "domain": e.get("domain"), "old_priority": e.get("priority"), "trial_score": rank_grounded_event(e), "category": event_signals(str(e.get("source_title") or text), str(e.get("domain") or "")).category, "included": not duplicate, "development": text, "source_url": e.get("source_url", "")})
+        audit.append({"event_id": event_id, "domain": e.get("domain"), "old_priority": e.get("priority"), "event_score": rank_grounded_event(e), "category": event_signals(str(e.get("source_title") or text), str(e.get("domain") or "")).category, "included": not duplicate, "development": text, "source_url": e.get("source_url", "")})
         if duplicate:
             continue
         seen_ids.add(event_id)

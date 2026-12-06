@@ -21,6 +21,7 @@ from loaders.current_context_news import (
     _clean_sentence,
     _valid_https_url,
 )
+from loaders.current_context_significance import exclusion_reason
 from loaders.current_context_grounding import (
     GROUNDING_VERSION,
     MIN_SOURCE_TEXT_CHARS,
@@ -35,7 +36,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_EVENT_PATH = ROOT / "data" / "weekly_context_events.csv"
 
 
-CURRENT_CONTEXT_READ_VERSION = "3.6"
+CURRENT_CONTEXT_READ_VERSION = "3.7"
 
 
 REQUIRED_COLUMNS = {
@@ -218,12 +219,10 @@ def _automated_row_still_qualifies(row: dict, *, grounding_version: str | None =
     # are re-grounded before they may re-enter the live Reader surface.
     if str(row.get("grounding_version") or "").strip() != (grounding_version or GROUNDING_VERSION):
         return False
-    if not str(row.get("source_evidence_hash") or "").strip():
-        return False
-    if not str(row.get("retrieved_at") or "").strip():
-        return False
-    if not str(row.get("source_text_method") or "").strip():
-        return False
+    for field in ("source_evidence_hash", "retrieved_at", "source_text_method"):
+        value = row.get(field)
+        if pd.isna(value) or not str(value or "").strip():
+            return False
 
     domain = str(row.get("domain") or "").strip().casefold()
     tier_key = str(row.get("qualification_tier") or "A").strip().upper()
@@ -270,7 +269,7 @@ def _curated_events(frame: pd.DataFrame, current: pd.Timestamp, *, grounding_ver
     if frame.empty:
         return events
     for row in frame.to_dict("records"):
-        if pd.isna(row.get("priority")) or not _row_is_temporally_valid(row, current):
+        if exclusion_reason(row) or pd.isna(row.get("priority")) or not _row_is_temporally_valid(row, current):
             continue
         if not _automated_row_still_qualifies(row, grounding_version=grounding_version):
             continue

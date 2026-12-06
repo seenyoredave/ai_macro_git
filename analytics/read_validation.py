@@ -7,9 +7,10 @@ turning every historical model quirk into a publication rule.
 
 from __future__ import annotations
 
-from decimal import Decimal, InvalidOperation
+from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 import re
-from typing import Any, Callable, Iterable
+from typing import Any, Iterable
 
 from analytics.read_briefing import briefing_event_ids, briefing_fact_ids
 from analytics.editorial_quality import diagnose_passage
@@ -17,25 +18,8 @@ from analytics.editorial_numeric_claims import percentage_number_support
 from analytics.read_evidence import evidence_fact_index
 from analytics.read_models import GeneratedEditorialSynthesis, SupportedPassage
 
-EDITORIAL_VALIDATOR_VERSION = "5.2.0"
+EDITORIAL_VALIDATOR_VERSION = "6.0.1"
 
-_NUMBER_RE = re.compile(
-    r"(?<![A-Za-z0-9])"
-    r"[-+]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?"
-    r"(?:[xXkKmMbBtT]|\s*(?:times|thousand|million|billion|trillion))?"
-    r"(?![A-Za-z0-9])",
-    re.IGNORECASE,
-)
-_SCALE = {
-    "k": Decimal("1000"),
-    "thousand": Decimal("1000"),
-    "m": Decimal("1000000"),
-    "million": Decimal("1000000"),
-    "b": Decimal("1000000000"),
-    "billion": Decimal("1000000000"),
-    "t": Decimal("1000000000000"),
-    "trillion": Decimal("1000000000000"),
-}
 _NEGATIVE_DIRECTION_RE = re.compile(
     r"\b(?:fell|fallen|falling|falls?|decline|declined|declining|declines|decrease|decreased|decreasing|decreases|"
     r"drop|dropped|dropping|drops|contract|contracted|contracting|contracts|contraction|down|lower|below|negative|"
@@ -45,40 +29,6 @@ _NEGATIVE_DIRECTION_RE = re.compile(
 _CONSECUTIVE_REPEAT_RE = re.compile(r"\b([A-Za-z]{2,})\b(?:\s+\1\b){2,}", re.IGNORECASE)
 def _word_count(text: str) -> int:
     return len(re.findall(r"\b\w+[\w'’-]*\b", str(text or "")))
-
-
-def _normalized_number(raw: str) -> str | None:
-    token = str(raw or "").strip().casefold().replace(",", "")
-    match = re.fullmatch(
-        r"([-+]?(?:\d+(?:\.\d+)?))(?:\s*(x|times|k|m|b|t|thousand|million|billion|trillion))?",
-        token,
-        flags=re.IGNORECASE,
-    )
-    if not match:
-        return None
-    try:
-        value = Decimal(match.group(1))
-    except InvalidOperation:
-        return None
-    suffix = (match.group(2) or "").casefold()
-    if suffix and suffix not in {"x", "times"}:
-        value *= _SCALE[suffix]
-    if value == 0:
-        return "0"
-    normalized = format(value.normalize(), "f")
-    if "." in normalized:
-        normalized = normalized.rstrip("0").rstrip(".")
-    return normalized
-
-
-def _numeric_tokens(text: str) -> dict[str, str]:
-    output: dict[str, str] = {}
-    for match in _NUMBER_RE.finditer(str(text or "")):
-        rendered = match.group(0).strip().lstrip("+")
-        normalized = _normalized_number(rendered)
-        if normalized is not None:
-            output[rendered] = normalized
-    return output
 
 
 def _negative_direction_near_number(text: str, rendered: str) -> bool:
@@ -93,21 +43,6 @@ def _negative_direction_near_number(text: str, rendered: str) -> bool:
     return False
 
 
-def _number_supported(text: str, rendered: str, normalized: str, allowed: set[str]) -> bool:
-    if normalized in allowed:
-        return True
-    if normalized.startswith("-"):
-        return False
-    return f"-{normalized}" in allowed and _negative_direction_near_number(text, rendered)
-
-
-def _allowed_numbers_from_fact(fact: dict[str, Any]) -> set[str]:
-    allowed: set[str] = set()
-    for field in ("label", "display", "context"):
-        allowed.update(_numeric_tokens(str(fact.get(field) or "")).values())
-    return allowed
-
-
 def _event_index(briefing: dict[str, Any]) -> dict[str, dict[str, Any]]:
     return {
         str(event.get("event_id") or ""): dict(event)
@@ -116,11 +51,179 @@ def _event_index(briefing: dict[str, Any]) -> dict[str, dict[str, Any]]:
     }
 
 
-def _allowed_numbers_from_event(event: dict[str, Any]) -> set[str]:
-    allowed: set[str] = set()
-    for field in ("date", "development"):
-        allowed.update(_numeric_tokens(str(event.get(field) or "")).values())
-    return allowed
+_NUMBER = r"(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?"
+_SCALE = {"k": 1000, "thousand": 1000, "m": 10**6, "mn": 10**6, "mil": 10**6, "million": 10**6,
+          "b": 10**9, "bn": 10**9, "bil": 10**9, "billion": 10**9, "t": 10**12, "tn": 10**12,
+          "tril": 10**12, "trillion": 10**12}
+_Q = re.compile(rf"(?<![\w.])(?P<sign>[+−-]?)\s*(?P<currency>\$|USD\s+)?(?P<num>{_NUMBER})"
+                r"(?:\s*(?P<scale>trillion|billion|million|thousand|tril|bil|mil|tn|bn|mn|[tkmb])(?![\w]))?"
+                r"(?:[\s-]*(?P<unit>percentage[\s-]+points?|percent(?:age)?|pp|%|dollars?|USD|GW|MW|GWh|MWh|kWh|TWh|years?|months?|days?|miles?|times|[x×])(?![A-Za-z]))?"
+                r"(?![\w])", re.I)
+# Explicit label followed by a number. Do not try to infer a metric from
+# arbitrary semantic similarity or repair the prose automatically.
+_LINK = re.compile(r"\s*(?:(?:is|are|was|were|stood|stands?|remains?|remained|reached|at|of|equals?|came in|registered)\s+)*(?:(?:roughly|about|around|approximately|nearly)\s+)?[:=,(]?\s*", re.I)
+_APPROX = re.compile(r"\b(?:roughly|about|around|approximately|nearly)\b", re.I)
+_APPROX_BEFORE_QUANTITY = re.compile(_APPROX.pattern + r"\s*$", re.I)
+_GAP = re.compile(r"\b(?:difference|gap|spread|differential|margin|exceed(?:s|ed)?|above|below|higher|lower|more|less)\b", re.I)
+
+@dataclass(frozen=True)
+class Quantity:
+    value: Decimal
+    unit: str
+    start: int
+    end: int
+    number_start: int
+    number_end: int
+    resolution: Decimal
+    text: str
+
+
+def quantities(text: str) -> list[Quantity]:
+    out = []
+    for m in _Q.finditer(str(text or "")):
+        try:
+            raw = m['num'].replace(',', '')
+            v = Decimal(raw)
+            scale = Decimal(_SCALE.get((m['scale'] or '').casefold(), 1))
+            res = Decimal(1).scaleb(-len(raw.partition('.')[2])) * scale
+            if m['sign'] in {'-', '−'}:
+                v = -v
+            v *= scale
+            u = (m['unit'] or '').casefold().replace('-', ' ')
+            if m['currency'] or u in {'dollar', 'dollars', 'usd'}:
+                unit = 'usd'
+            elif u in {'%', 'percent', 'percentage'}:
+                unit = 'percent'
+            elif u.startswith('percentage point') or u == 'pp':
+                unit = 'pp'
+            elif u in {'x', '×', 'times'}:
+                unit = 'multiple'
+            elif u in {'gw', 'mw'}:
+                unit = 'mw'
+                if u == 'gw': v *= 1000; res *= 1000
+            elif u in {'gwh', 'mwh', 'kwh', 'twh'}:
+                unit = 'mwh'; factor = Decimal({'gwh':1000,'mwh':1,'kwh':'.001','twh':1000000}[u]);v *= factor;res *= factor
+            else:
+                unit = u.rstrip('s')
+            out.append(Quantity(v, unit, m.start(), m.end(), m.start('num'), m.end('num'), res, m.group().strip()))
+        except (ValueError, InvalidOperation):
+            continue
+    return out
+
+
+def _same(a: Quantity, b: Quantity, *, text: str, approximate=False, explicit=False) -> bool:
+    # Generic untyped claims may use the normal number-presence fallback.
+    # Explicit labels may omit a unit in prose but cannot assert a wrong one.
+    if a.unit and b.unit and a.unit != b.unit:
+        return False
+    if a.unit and not b.unit and (explicit or a.unit in {'usd','percent','pp','multiple','mw','mwh'}):
+        return False
+    if a.value == b.value:
+        return True
+    if a.value >= 0 and a.value == -b.value and _negative_direction_near_number(text, a.text):
+        return True
+    if approximate:
+        try:
+            return (b.value / a.resolution).quantize(Decimal(1), rounding=ROUND_HALF_UP) * a.resolution == a.value
+        except InvalidOperation:
+            return False
+    return False
+
+
+def _label_pattern(label: str):
+    tokens = re.findall(r"[A-Za-z0-9]+", label)
+    if len(tokens) < 2:
+        return None
+    return re.compile(r"(?<!\w)" + r"[\s\-–—/]+".join(re.escape(t) for t in tokens) + r"(?!\w)", re.I)
+
+
+def _sentence(text, q):
+    # Avoid splitting a decimal at its decimal point.
+    left = list(re.finditer(r"[!?;]|\.(?=\s+[A-Z]|$)", text[:q.start]))
+    right = re.search(r"[!?;]|\.(?=\s+[A-Z]|$)", text[q.end:])
+    return text[left[-1].end() if left else 0:q.end + right.start() if right else len(text)]
+
+
+def _explicit_association(text: str, q: Quantity, facts: list[dict]) -> tuple[list[dict], bool]:
+    matches = []
+    for fact in facts:
+        pattern = _label_pattern(str(fact.get('label') or ''))
+        if not pattern:
+            continue
+        for m in pattern.finditer(text, 0, q.start):
+            intervening = text[m.end():q.start]
+            if _LINK.fullmatch(intervening):
+                matches.append((m.end()-m.start(), fact, bool(_APPROX.search(intervening))))
+    if not matches:
+        return [], False
+    longest = max(x[0] for x in matches)
+    return [f for n,f,_ in matches if n == longest], any(a for n,_,a in matches if n == longest)
+
+
+def _supported_pp_gap(text: str, q: Quantity, facts: list[dict]) -> bool:
+    if q.unit != 'pp':
+        return False
+    sentence = _sentence(text, q)
+    if not _GAP.search(sentence):
+        return False
+    named = []
+    for f in facts:
+        pattern = _label_pattern(str(f.get('label') or ''))
+        displayed = quantities(str(f.get('display') or ''))
+        if pattern and pattern.search(sentence) and len(displayed) == 1 and displayed[0].unit == 'percent':
+            named.append((pattern.search(sentence).start(), f, displayed[0]))
+    if len(named) != 2:
+        return False
+    named.sort(key=lambda x:x[0]); a,b = named[0][2], named[1][2]
+    delta = a.value-b.value
+    # Only permit explicitly expressed difference. Directional claims require
+    # the named order and correct sign, not a convenient absolute value.
+    direction = re.search(r'\b(?:exceed(?:s|ed)?|higher|above|more|lower|below|less)\b', sentence, re.I)
+    if direction:
+        positive = direction.group().casefold() not in {'lower','below','less'}
+        if (positive and delta <= 0) or (not positive and delta >= 0):
+            return False
+    elif not re.search(r'\b(?:difference|gap|spread|differential|margin)\b', sentence, re.I):
+        return False
+    return q.value == abs(delta)
+
+
+def unsupported_numbers(passage, fact_index, event_index, supplied_fact_ids, supplied_event_ids):
+    facts = [fact_index[f] for f in dict.fromkeys(passage.fact_ids) if f in supplied_fact_ids and f in fact_index]
+    events = [event_index[e] for e in dict.fromkeys(passage.event_ids) if e in supplied_event_ids and e in event_index]
+    # For explicitly labelled claims only the metric's displayed value can
+    # establish its magnitude, not numbers in its measurement-context prose.
+    allowed = [q for f in facts for key in ('label','display','context') for q in quantities(str(f.get(key) or ''))]
+    allowed += [q for e in events for key in ('date','development') for q in quantities(str(e.get(key) or ''))]
+    scoped = percentage_number_support(passage.text, fact_index, [f for f in passage.fact_ids if f in supplied_fact_ids])
+    unsupported = []
+    for q in quantities(passage.text):
+        # Keep the existing proven, scope-aware percentage comparisons. Its
+        # spans refer to the numeric text and can include a sign.
+        relation = scoped.get((q.number_start, q.number_end))
+        if relation is None and q.value < 0:
+            relation = scoped.get((q.number_start-1, q.number_end))
+        associated, approx = _explicit_association(passage.text, q, facts)
+        if relation is not None:
+            ok = relation
+        elif _supported_pp_gap(passage.text, q, facts):
+            ok = True
+        elif associated:
+            ok = all(any(_same(q, v, text=passage.text, approximate=approx, explicit=True)
+                         for v in quantities(str(f.get('display') or ''))) for f in associated)
+        else:
+            ok = any(_same(q, v, text=passage.text) for v in allowed)
+            # A paraphrased label can still carry an explicitly rounded quantity.
+            # Round only cited displayed values in the same normalized unit;
+            # never round a date, a number in context prose, or an uncited value.
+            if not ok and q.unit and _APPROX_BEFORE_QUANTITY.search(passage.text[:q.start]):
+                ok = any(
+                    q.unit == v.unit and _same(q, v, text=passage.text, approximate=True)
+                    for f in facts for v in quantities(str(f.get('display') or ''))
+                )
+        if not ok and q.text not in unsupported:
+            unsupported.append(q.text)
+    return unsupported
 
 
 def _failure(label: str, reason: str, message: str, **details: Any) -> dict[str, Any]:
@@ -135,8 +238,6 @@ def _validate_passage(
     event_index: dict[str, dict[str, Any]],
     supplied_fact_ids: set[str],
     supplied_event_ids: set[str],
-    domain: str | None = None,
-    numeric_checker: Callable | None = None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     hard: list[dict[str, Any]] = []
     diagnostics = [issue.to_dict() for issue in diagnose_passage(passage, scope=label)]
@@ -153,44 +254,7 @@ def _validate_passage(
     if unknown_events:
         hard.append(_failure(label, "unknown_event_ids", "Passage cites developments that were not supplied.", event_ids=unknown_events))
 
-    if domain:
-        wrong_facts = [fact_id for fact_id in fact_ids if not fact_id.startswith(f"{domain}.")]
-        if wrong_facts:
-            hard.append(_failure(label, "out_of_scope_fact_ids", "Domain Read cites facts from another domain.", fact_ids=wrong_facts))
-        wrong_events = [
-            event_id for event_id in event_ids
-            if str(event_index.get(event_id, {}).get("domain") or "") not in {"", domain}
-        ]
-        if wrong_events:
-            hard.append(_failure(label, "out_of_scope_event_ids", "Domain Read cites a development assigned to another domain.", event_ids=wrong_events))
-
-    allowed_numbers: set[str] = set()
-    for fact_id in fact_ids:
-        fact = fact_index.get(fact_id)
-        if fact:
-            allowed_numbers.update(_allowed_numbers_from_fact(fact))
-    for event_id in event_ids:
-        event = event_index.get(event_id)
-        if event:
-            allowed_numbers.update(_allowed_numbers_from_event(event))
-
-    if numeric_checker is not None:
-        unsupported = numeric_checker(passage, fact_index, event_index, supplied_fact_ids, supplied_event_ids)
-    else:
-        scoped_support = percentage_number_support(
-            passage.text, fact_index, [f for f in fact_ids if f in supplied_fact_ids]
-        )
-        unsupported = []
-        for match in _NUMBER_RE.finditer(passage.text):
-            rendered = match.group(0).strip().lstrip("+")
-            normalized = _normalized_number(rendered)
-            if normalized is None:
-                continue
-            supported = scoped_support.get(match.span())
-            if supported is None:
-                supported = _number_supported(passage.text, rendered, normalized, allowed_numbers)
-            if not supported and rendered not in unsupported:
-                unsupported.append(rendered)
+    unsupported = unsupported_numbers(passage, fact_index, event_index, supplied_fact_ids, supplied_event_ids)
     if unsupported:
         hard.append(_failure(
             label,
@@ -221,8 +285,6 @@ def validate_editorial_synthesis(
     briefing: dict[str, Any],
     candidate_domains: Iterable[str],
     bootstrap: bool = False,
-    allow_cross_domain: bool = False,
-    numeric_checker: Callable | None = None,
 ) -> dict[str, Any]:
     """Return a low-bar factual/sanity publication decision for one candidate."""
     candidates = [str(domain) for domain in candidate_domains]
@@ -269,8 +331,6 @@ def validate_editorial_synthesis(
                 event_index=events,
                 supplied_fact_ids=supplied_facts,
                 supplied_event_ids=supplied_events,
-                domain=None if allow_cross_domain else read.domain,
-                numeric_checker=numeric_checker,
             )
             hard.extend(passage_hard)
             diagnostics.extend(passage_diagnostics)
@@ -286,7 +346,6 @@ def validate_editorial_synthesis(
             event_index=events,
             supplied_fact_ids=supplied_facts,
             supplied_event_ids=supplied_events,
-            numeric_checker=numeric_checker,
         )
         hard.extend(passage_hard)
         diagnostics.extend(passage_diagnostics)

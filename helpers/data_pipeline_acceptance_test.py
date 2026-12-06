@@ -42,7 +42,7 @@ SUITES = (
     'structured_source_smoke_test', 'market_ercot_alfred_smoke_test', 'finance_manual_refresh_smoke_test',
     'current_context_deterministic_nlg_smoke_test', 'comparison_change_smoke_test',
     'editorial_budget_smoke_test', 'editorial_pipeline_smoke_test',
-    'editorial_trial_smoke_test',
+    'editorial_regression_smoke_test', 'editorial_service_smoke_test', 'editorial_prompt_quality_smoke_test',
     'connectivity_finance_performance_smoke_test',
     'startup_loader_contract_test',
 )

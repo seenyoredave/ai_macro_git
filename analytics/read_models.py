@@ -34,5 +34,5 @@ class GeneratedMacroRead(BaseModel):
 class GeneratedEditorialSynthesis(BaseModel):
     """One publication candidate. The model writes; deterministic code decides whether it is safe to publish."""
 
-    domain_reads: list[GeneratedDomainRead]
     macro_read: GeneratedMacroRead
+    domain_reads: list[GeneratedDomainRead]

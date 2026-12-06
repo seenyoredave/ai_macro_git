@@ -33,10 +33,10 @@ from analytics.read_validation import EDITORIAL_VALIDATOR_VERSION, validate_edit
 from analytics.editorial_numeric_claims import repair_failed_passages
 from config.openai_config import OpenAIConfig
 
-READ_SERVICE_VERSION = "6.2.0"
+READ_SERVICE_VERSION = "6.3.0"
 READ_SERVICE_COMPATIBLE_VERSIONS = {
     READ_SERVICE_VERSION,
-    "6.1.0", "6.0.0", "5.1.0", "5.0.0", "4.5.0", "4.4.0", "4.3.0", "4.2.0", "4.1.0", "3.2.0", "3.0.0",
+    "6.2.0", "6.1.0", "6.0.0", "5.1.0", "5.0.0", "4.5.0", "4.4.0", "4.3.0", "4.2.0", "4.1.0", "3.2.0", "3.0.0",
 }
 COMMENTARY_PUBLICATION_LEASE_HOURS = 24
 MAX_MACRO_REFERENCES = 6
@@ -75,8 +75,10 @@ def _event_reference_index(current_context: dict[str, Any] | None) -> dict[str, 
         label = str(event.get("source_label") or event.get("source_name") or "").strip()
         url = str(event.get("source_url") or "").strip()
         if label:
-            index[event_id] = {"source_label": label, "source_url": url}
+            index.setdefault(event_id, {"source_label": label, "source_url": url, "event_id": event_id})
 
+    for event in payload.get("editorial_events", []) or []:
+        add(event)
     for event in payload.get("events", []) or []:
         add(event)
     for domain_payload in (payload.get("by_domain") or {}).values():
@@ -104,13 +106,19 @@ def _domain_public_read(
     packet: dict[str, Any],
     *,
     event_references: dict[str, dict[str, Any]] | None = None,
+    packets: dict[str, dict] | None = None,
     snapshot_id: str = "",
     generated_at: str = "",
 ) -> dict[str, Any]:
     body = str(read_model.body.text or "").strip()
     cited_events = [*read_model.headline.event_ids, *read_model.body.event_ids]
+    base_references = [dict(item) for item in packet.get("references", []) or []]
+    fact_ids = {*read_model.headline.fact_ids, *read_model.body.fact_ids}
+    for domain, other in (packets or {}).items():
+        if domain != read_model.domain and any(str(f.get("id")) in fact_ids for f in other.get("facts", []) or []):
+            base_references.extend(dict(item) for item in other.get("references", []) or [])
     references = _merge_references(
-        [dict(item) for item in packet.get("references", []) or []],
+        base_references,
         [str(item) for item in cited_events],
         dict(event_references or {}),
     )
@@ -166,7 +174,7 @@ def _macro_public_read(
             break
 
     cited_events = [str(event_id) for passage in passages for event_id in passage.event_ids]
-    references = _merge_references(references, cited_events, dict(event_references or {}))[:MAX_MACRO_REFERENCES]
+    references = _merge_references(references, cited_events, dict(event_references or {}))
 
     fact_index: dict[str, dict[str, Any]] = {}
     for packet in packets.values():
@@ -433,7 +441,6 @@ def _attempt_base(
         "started_at": datetime.now(timezone.utc).isoformat(),
         "model": config.model,
         "reasoning_effort": config.reasoning_effort,
-        "max_output_tokens": config.max_output_tokens,
         "prompt_versions": prompt_versions(),
         "evidence_packets": packets,
         "editorial_briefing": briefing,
@@ -496,6 +503,13 @@ def _record_failure(
         "message": str(error),
         "paid_response_preserved": response_payload is not None,
     }
+    if isinstance(response_payload, dict):
+        terminal_status = str(response_payload.get("status") or "")
+        if terminal_status:
+            attempt["error"]["terminal_status"] = terminal_status
+        incomplete = response_payload.get("incomplete_details")
+        if isinstance(incomplete, dict) and incomplete.get("reason"):
+            attempt["error"]["incomplete_reason"] = str(incomplete["reason"])
     _save_attempt(attempt, persist=persist)
     return _raw_output_text(response_payload)
 
@@ -556,6 +570,7 @@ def _merge_reads(
         reads[model.domain] = _domain_public_read(
             model,
             packets[model.domain],
+            packets=packets,
             event_references=event_references,
             snapshot_id=snapshot,
             generated_at=generated_at,
@@ -590,7 +605,6 @@ def _publish_artifact(
         "generated_at": generated_at,
         "model": config.model,
         "reasoning_effort": config.reasoning_effort,
-        "max_output_tokens": config.max_output_tokens,
         "prompt_versions": dict(attempt.get("prompt_versions") or prompt_versions()),
         "stage_prompt_versions": dict(attempt.get("stage_prompt_versions") or {}),
         "validation": validation,
@@ -717,6 +731,13 @@ def generate_validated_read_artifact(
         persist=persist,
     )
     if synthesis is None:
+        # Partial text from an incomplete response is not a schema violation.
+        # Keep the raw response for diagnosis without validating or publishing it.
+        terminal_status = (attempt.get("error") or {}).get("terminal_status") or (
+            (attempt.get("generation") or {}).get("editorial_synthesis") or {}
+        ).get("terminal_status")
+        if terminal_status and terminal_status != "completed":
+            return _generation_failure(attempt, status="generation_failed", persist=persist)
         if raw_text:
             validation = {
                 "passed": False,

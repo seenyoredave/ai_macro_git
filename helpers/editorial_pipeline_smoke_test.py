@@ -88,7 +88,20 @@ class _Responses:
     def parse(self, **kwargs):
         self.calls += 1
         self.kwargs = dict(kwargs)
-        return _Response(self.parsed)
+        payload = self.parsed.model_dump(mode="json")
+        # Fixture captures the production briefing to construct the model's
+        # wire response. Actual round-trip is tested separately from transport.
+        from analytics.read_prompts import reference_maps
+        briefing = getattr(self, "briefing", None)
+        if briefing is not None:
+            fm, nm = reference_maps(briefing)
+            passages = [payload["macro_read"]["headline"], *payload["macro_read"]["paragraphs"]]
+            for d in payload["domain_reads"]:
+                passages.extend((d["headline"], d["body"]))
+            for p in passages:
+                p["fact_ids"] = [fm.get(f, "F99999") for f in p["fact_ids"]]
+                p["event_ids"] = [nm.get(e, "N99999") for e in p["event_ids"]]
+        return _Response(kwargs["text_format"].model_validate(payload))
 
     def retrieve(self, response_id: str, **kwargs):
         raise AssertionError("A completed response must not be polled")
@@ -198,11 +211,11 @@ def main() -> None:
     _check(briefing["candidate_domains"] == ["market"], "Candidate-domain briefing changed")
     _check(briefing["recent_developments"], "Qualified recent developments were omitted from the writing briefing")
     prompt = editorial_synthesis_input(briefing=briefing)
-    _check(len(prompt) < 24000, "Reset writing briefing is unexpectedly large")
+    _check(len({f["fact_id"] for d in briefing["findings"] for f in d["facts"]}) == sum(len(p["facts"]) for p in current.values()), "Fact access was truncated")
     _check("editorial_constitution" not in prompt, "Legacy editorial constitution leaked into the reset prompt")
     _check("analytical_state" not in prompt, "Legacy analytical-state homework leaked into the reset prompt")
     _check("retain_prior" not in prompt, "Publication-decision homework leaked into the writing prompt")
-    _check("prioritize significance over coverage" in EDITORIAL_INSTRUCTIONS.casefold(), "Simple editorial objective is missing")
+    _check("not a summary of every section" in EDITORIAL_INSTRUCTIONS.casefold(), "Simple editorial objective is missing")
 
     synthesis = GeneratedEditorialSynthesis.model_validate(_model_payload())
     validation = validate_editorial_synthesis(
@@ -245,6 +258,7 @@ def main() -> None:
     _check(not bad_validation["passed"], "Invented displayed number passed the factual gate")
 
     client = _Client(synthesis)
+    client.responses.briefing = briefing
     parsed, metadata = generate_editorial_synthesis(
         briefing=briefing,
         config=OpenAIConfig(api_key="test"),

@@ -235,10 +235,7 @@ def main() -> None:
     require(axios.auto_eligible and axios.tier == "preferred", f"Axios was not recognized as an approved national source: {axios}")
 
 
-    # Selection is significance-first but the feed has a useful-output target.
-    # Once an event has passed approved-source grounding, lower qualification
-    # tiers are ranking signals rather than a second publication veto. Sparse
-    # evidence still publishes what exists; a deep pool should yield 10-15.
+    # Grounded events are retained independently of dashboard display limits.
     assigned = {domain: [] for domain in (
         "market", "finance", "compute", "data_center", "connectivity", "power",
         "grid_storage", "water", "adoption", "workforce", "economic_impact"
@@ -254,7 +251,7 @@ def main() -> None:
         }]
     selected, coverage = _select_significant_events(assigned)
     require(sum(len(items) for items in selected.values()) == 6, f"Sparse grounded pool was over-filtered: {selected}")
-    require(coverage.get("selection_basis") == "significance_first", f"Wrong Current Context selection basis: {coverage}")
+    require(coverage.get("selection_basis") == "all_grounded_events", f"Wrong Current Context selection basis: {coverage}")
 
     deep_assigned = {domain: [] for domain in assigned}
     domains = list(deep_assigned)
@@ -265,8 +262,8 @@ def main() -> None:
             "event_date": "2026-09-14", "verified_fact": f"Distinct approved development {index}.",
         })
     deep_selected, deep_coverage = _select_significant_events(deep_assigned)
-    require(sum(len(items) for items in deep_selected.values()) == 15, f"Deep approved pool did not produce the 15-item cap: {deep_selected}")
-    require(deep_coverage.get("selection_target_min") == 10 and deep_coverage.get("selection_target_max") == 15, f"Selection target missing from diagnostics: {deep_coverage}")
+    require(sum(len(items) for items in deep_selected.values()) == 20, f"Deep approved pool was truncated: {deep_selected}")
+    require(deep_coverage.get("selection_target_min") is None and deep_coverage.get("selection_target_max") is None, f"Selection target missing from diagnostics: {deep_coverage}")
 
     daily_source = (PROJECT_ROOT / "loaders" / "current_context_daily.py").read_text(encoding="utf-8")
     require("coverage_floor_not_met_retained_fallback" not in daily_source, "Daily Current Context still treats domain count as a publication gate")

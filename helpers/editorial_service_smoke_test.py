@@ -39,6 +39,7 @@ def _run(
     packet_payload: dict | None = None,
     current_context: dict | None = None,
     force_preview: bool = False,
+    response=None,
 ) -> dict:
     packet_payload = packet_payload or prior["evidence_packets"]
     packets = {domain: _Packet(packet) for domain, packet in packet_payload.items()}
@@ -46,7 +47,17 @@ def _run(
         "events": [],
         "by_domain": {},
     })
+    client = _Client(model)
+    if response is not None:
+        from unittest.mock import Mock
+        client.responses.parse = Mock(return_value=response)
+    original_builder = service.build_editorial_briefing
+    def capture_briefing(*args, **kwargs):
+        briefing = original_builder(*args, **kwargs)
+        client.responses.briefing = briefing
+        return briefing
     with (
+        patch.object(service, "build_editorial_briefing", side_effect=capture_briefing),
         patch.object(service, "build_evidence_packets", return_value=packets),
         patch.object(service, "evidence_snapshot_id", return_value="service-smoke-snapshot"),
         patch.object(service, "load_read_artifact", return_value=deepcopy(prior)),
@@ -54,7 +65,7 @@ def _run(
         return service.generate_validated_read_artifact(
             context,
             OpenAIConfig(api_key="test"),
-            client=_Client(model),
+            client=client,
             persist=False,
             materiality=materiality,
             force_preview=force_preview,
@@ -108,6 +119,31 @@ def main() -> None:
     rejected = _run(GeneratedEditorialSynthesis.model_validate(rejected_payload), prior, materiality, packet_payload=current)
     _check(rejected["status"] == "rejected_hard_validation", "Unknown support ID did not trigger the minimal gate")
     _check("published_artifact" not in rejected, "Rejected draft leaked into publication output")
+
+    # Reproduce a provider-reported incomplete response: a paid response
+    # cut off mid-JSON is a generation failure, not a rejected claim.
+    from types import SimpleNamespace
+    raw = {"id": "resp_budget_exhausted", "status": "incomplete",
+           "incomplete_details": {"reason": "max_output_tokens"},
+           "usage": {"input_tokens": 7992, "output_tokens": 10000, "total_tokens": 17992,
+                     "output_tokens_details": {"reasoning_tokens": 7622}}}
+    partial = SimpleNamespace(id=raw["id"], status=raw["status"], model="gpt-5.6",
+                              usage=raw["usage"], output_text='{ "macro_read":', output_parsed=None,
+                              model_dump=lambda **kwargs: deepcopy(raw))
+    incomplete = _run(publish_model, prior, materiality, packet_payload=current, response=partial)
+    _check(incomplete["status"] == "generation_failed", "Incomplete response misclassified")
+    _check(not incomplete["validation"], "Incomplete response was treated as a rejected claim")
+    _check(incomplete["error"]["incomplete_reason"] == "max_output_tokens", "Provider reason lost")
+    _check("status=incomplete (reason=max_output_tokens)" in incomplete["error"]["message"], "Provider diagnostic lost")
+    _check(incomplete["raw_responses"]["editorial_synthesis"]["_ai_macro_output_text"] == partial.output_text,
+           "Incomplete paid output was not preserved")
+    _check(not incomplete.get("reads"), "Incomplete response leaked into publication")
+    # Contrast with a genuinely completed, invalid JSON response.
+    raw["status"] = "completed"
+    raw.pop("incomplete_details")
+    partial.status = "completed"
+    invalid = _run(publish_model, prior, materiality, packet_payload=current, response=partial)
+    _check(invalid["status"] == "rejected_unparseable", "Completed invalid JSON misclassified")
 
     # The same material gap can be attempted again on a later authorized run.
     retried = _run(publish_model, prior, materiality, packet_payload=current)

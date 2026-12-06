@@ -46,6 +46,10 @@ def context_packet_id(manifest: dict, current_context: dict | None) -> str:
         "discovery_version": str(manifest.get("discovery_version") or manifest.get("engine_version") or DISCOVERY_VERSION),
         "as_of": str((current_context or {}).get("as_of") or manifest.get("as_of") or ""),
         "retrieved_at": str(manifest.get("retrieved_at") or ""),
+        **({"editorial_events": [
+            {k: str(event.get(k) or "") for k in ("event_id", "event_date", "source_url", "display")}
+            for event in (current_context or {}).get("editorial_events", []) if isinstance(event, dict)
+        ]} if "editorial_events" in (current_context or {}) else {}),
         "events": {
             str(domain): [
                 {

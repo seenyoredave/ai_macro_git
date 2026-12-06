@@ -235,12 +235,9 @@ class ContextQualificationTier:
 CURRENT_CONTEXT_PREFERRED_WINDOW_DAYS = 7
 CURRENT_CONTEXT_HARD_WINDOW_DAYS = 10
 
-# Current Context is expected to return a useful news set, not a handful of
-# forensic survivors.  Selection targets 10-15 distinct approved-source
-# developments when the discovery pool contains that many viable events.
-CURRENT_CONTEXT_TARGET_RESULTS_MIN = 10
-CURRENT_CONTEXT_TARGET_RESULTS_MAX = 15
-CURRENT_CONTEXT_DOMAIN_SOFT_CAP = 4
+# Bound the per-domain grounding workload; this is not an editorial or
+# dashboard selection cap. Preserve the existing acquisition budget.
+CURRENT_CONTEXT_GROUNDING_TARGET_PER_DOMAIN = 15
 
 # Cross-domain discovery protects the news layer from the blind spots created by
 # narrow tab-specific queries. These queries are fetched once per refresh and

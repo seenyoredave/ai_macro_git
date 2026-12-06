@@ -19,7 +19,7 @@ from analytics.read_service import (
 from analytics.read_store import load_read_artifact
 from automation.config import AUTOMATION_START_LOCAL, AUTOMATION_TIMEZONE
 from automation.status import load_automation_status
-from config.openai_config import load_openai_config
+from config.openai_config import load_openai_config, REASONING_EFFORTS, save_reasoning_effort
 from developer.load_report import render_developer_load_report
 from developer.reports import current_context_status, format_seconds
 from developer.state import (
@@ -198,7 +198,9 @@ def _current_context_workspace() -> None:
         f"highest selected tier `{status.coverage_tier_reached}` {status.coverage_tier_label}"
     )
     st.caption(
-        f"Selection target: {status.selection_target_min}-{status.selection_target_max} fresh developments when available · "
+        (f"Selection target: {status.selection_target_min}-{status.selection_target_max} fresh developments · "
+         if status.selection_target_min is not None and status.selection_target_max is not None
+         else "All qualified grounded developments retained · ") +
         f"preferred window: {status.preferred_window_days} days · hard window: {status.hard_window_days} days · "
         f"expanded qualification: {'yes' if status.expanded_qualification else 'no'}"
     )
@@ -300,6 +302,9 @@ def _render_ai_result(result: dict) -> None:
         st.success("Evidence evaluated; prior commentary retained")
     elif status in {"rejected_hard_validation", "rejected_unparseable"}:
         st.error("Completed response rejected; prior commentary retained")
+    elif status == "generation_failed":
+        st.error(str((result.get("error") or {}).get("message") or "Editorial generation did not complete. No new Read published."))
+        st.caption("No new Read published. No automatic generation retry.")
     elif status == "reapplied":
         st.success("Last published Read reapplied for 24 hours")
     elif status == "validation_failed":
@@ -385,7 +390,18 @@ def _ai_workspace(context: DashboardContext | None) -> None:
     if not config.configured:
         st.caption("Enter an OpenAI API key above to enable local preview and publication controls.")
     st.write(f"Model: `{config.model}`")
-    st.write(f"Reasoning: `{config.reasoning_effort}`")
+    effort = st.selectbox("Read reasoning effort", REASONING_EFFORTS,
+                          index=REASONING_EFFORTS.index(config.reasoning_effort),
+                          key="dev-read-reasoning-effort",
+                          help="Select the reasoning effort for Read generation.")
+    if st.button("Save reasoning effort", key="dev-save-read-reasoning-effort", disabled=effort == config.reasoning_effort):
+        try:
+            save_reasoning_effort(effort)
+            config = replace(config, reasoning_effort=effort)
+            st.success("Reasoning effort saved.")
+        except (OSError, ValueError, PermissionError) as exc:
+            st.error(f"Could not save reasoning effort: {exc}")
+    st.caption(f"Active: {config.reasoning_effort}")
     st.write(f"Editorial briefing: `{BRIEFING_VERSION}`")
     st.write(f"Published evidence: `{current_snapshot or 'unavailable'}` · `{fact_count:,}` facts")
     st.write(f"Last published Read: `{str(current_artifact.get('generated_at') or 'unavailable')}`")
