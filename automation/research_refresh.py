@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 import hashlib
 from pathlib import Path
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 import time
 from typing import Any
 
@@ -558,7 +558,9 @@ def refresh_research_state(*, as_of=None, live: bool = True, run_id: str = "") -
     credit_conditions = load_credit_conditions(force_refresh=fred_live, allow_live=fred_live)
     fred_report["credit_conditions"] = credit_conditions["load_report"]
     fred_report["official_fx_retention"] = fx_retention_report
-    _, vintage_report = refresh_vintage_comparison(live=expanded_live_enabled(fred_live))
+    _, vintage_report = refresh_vintage_comparison(
+        live=expanded_live_enabled(fred_live), as_of=date.fromisoformat(date_token)
+    )
     fred_report["initial_vintage_comparison"] = vintage_report
     fred_elapsed = _elapsed(fred_started)
     fred_report["elapsed_sec"] = fred_elapsed

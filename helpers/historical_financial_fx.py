@@ -150,13 +150,30 @@ def main():
     from helpers.streamlit_runtime_stub import install_streamlit_stub
     install_streamlit_stub()
     from loaders import market_currency as fx
-    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--output',type=Path,help='Optional NEW directory outside the repository for the two comparison CSVs.');args=parser.parse_args()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--output', type=Path, help='Optional new directory outside the repository for comparison CSVs.')
+    parser.add_argument('--verified-disclosures', action='store_true',
+                        help='Compare using figures tied to dated issuer disclosures.')
+    args = parser.parse_args()
+    dest = args.output.expanduser().resolve() if args.output else None
+    if dest and (dest == ROOT or ROOT in dest.parents):
+        parser.error('Comparison output must be outside the repository.')
     raw=pd.read_csv(ROOT/'archive/yf_history.csv',low_memory=False)
+    if args.verified_disclosures:
+        from helpers.disclosure_fx import replay
+        result = replay(raw, fx)
+        matches = result['matches']
+        print(f"{len(matches):,} archived amounts matched to "
+              f"{len(matches[['ticker', 'field', 'period_end']].drop_duplicates()):,} disclosed figures.")
+        if dest:
+            dest.mkdir(parents=True, exist_ok=False)
+            matches.to_csv(dest / 'disclosure_matches.csv', index=False)
+            result['valuations'].to_csv(dest / 'valuation_matches.csv', index=False)
+            result['daily'].to_csv(dest / 'daily_comparison.csv')
+        return
     cache=json.loads((ROOT/'data/yahoo_statement_state.json').read_text())
     result=compare(raw,cache,fx); print(json.dumps(result['counts'],indent=2));print(result['daily'].tail(1).to_string(index=False))
-    if args.output:
-        dest=args.output.expanduser().resolve()
-        if dest==ROOT or ROOT in dest.parents:raise SystemExit('Comparison output must be outside the repository.')
+    if dest:
         dest.mkdir(parents=True,exist_ok=False)
         result['provenance'].to_csv(dest/'field_comparison.csv',index=False);result['daily'].to_csv(dest/'daily_paired_sums.csv',index=False)
     if result['counts']['cutoff_lost']:raise SystemExit('Unexpected loss under extended FX history.')

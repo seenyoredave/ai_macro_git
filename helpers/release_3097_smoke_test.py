@@ -2,13 +2,17 @@
 import json
 import sys
 import unittest
+from dataclasses import replace
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 import numpy as np
 import pandas as pd
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 from helpers import historical_financial_fx as audit
+from helpers import disclosure_fx
+from helpers.issuer_financial_evidence import DISCLOSURES
 
 class AuditTests(unittest.TestCase):
     def test_exact_amount_match_and_no_future_release(self):
@@ -37,6 +41,28 @@ class AuditTests(unittest.TestCase):
         self.assertIsNone(audit.publication_rate('JPY','2026-04-25',pd.DataFrame(),fx))
         c=audit.statement_candidates({})
         self.assertIsNotNone(audit.match_publication(c,'OMRNY','Revenue',float(np.float32(767351e6)),'2026-12-04','2026-12-05'))
+
+    def test_disclosure_match_needs_one_period_published_before_the_quote(self):
+        record = DISCLOSURES[0]
+        index = disclosure_fx.build_index([record])
+        value = float(np.float32(record.amount))
+        self.assertEqual(disclosure_fx.disclosure_match(index, record.ticker, record.field, value, '2026-06-12'), record)
+        self.assertIsNone(disclosure_fx.disclosure_match(index, record.ticker, record.field, value + 1, '2026-06-12'))
+        self.assertIsNone(disclosure_fx.disclosure_match(index, record.ticker, record.field, value, record.published))
+
+        earlier_period = replace(record, period_end='2025-12-31', published='2026-02-19')
+        ambiguous = disclosure_fx.build_index([record, earlier_period])
+        self.assertIsNone(disclosure_fx.disclosure_match(ambiguous, record.ticker, record.field, value, '2026-06-12'))
+        self.assertFalse(disclosure_fx.same_balance_sheet(record, earlier_period))
+
+    def test_disclosure_rate_does_not_fill_gaps_using_isolated_early_rates(self):
+        fx = SimpleNamespace(FX_SERIES={'JPY': ('DEXJPUS', True)})
+        retained = {'JPY': pd.Series([0.006, 0.007], index=pd.to_datetime(['2026-06-12', '2026-06-15']))}
+        self.assertEqual(disclosure_fx.disclosure_rate('JPY', '2026-04-24', retained, fx),
+                         ('2026-04-24', 1 / 159.35))
+        self.assertIsNone(disclosure_fx.disclosure_rate('JPY', '2026-04-25', retained, fx))
+        self.assertEqual(disclosure_fx.disclosure_rate('JPY', '2026-06-14', retained, fx), ('2026-06-12', 0.006))
+        self.assertIsNone(disclosure_fx.disclosure_rate('JPY', '2026-07-01', retained, fx))
 
 class RepositoryTests(unittest.TestCase):
     @classmethod
@@ -94,5 +120,37 @@ class RepositoryTests(unittest.TestCase):
         self.assertAlmostEqual(daily['quote_date CapEx']/1e9,61.244118751331,places=6)
         self.assertAlmostEqual(daily['publication_date CapEx']/1e9,62.797231035047,places=6)
         print('\nHistorical replay:',json.dumps(result['counts'],sort_keys=True),flush=True)
+
+    def test_verified_disclosures_replay_preserves_the_archive(self):
+        fx = self.fx
+        raw = self.frozen.reset_index(drop=True)
+        original = raw.copy(deep=True)
+        with patch.object(fx, '_retained_fx_rates', return_value=fx._legacy_rates()):
+            result = disclosure_fx.replay(raw, fx)
+        pd.testing.assert_frame_equal(original, raw)
+        matches, valuations = result['matches'], result['valuations']
+        baseline, candidate = result['baseline'], result['candidate']
+        self.assertEqual(len(matches), 1296)
+        self.assertEqual(len(matches[['ticker', 'field', 'period_end']].drop_duplicates()), 44)
+        self.assertTrue((matches['published'] < matches['quote_date']).all())
+        self.assertTrue((matches['published'] < matches['archive_date']).all())
+        self.assertTrue((matches['disclosure_fx_date'] <= matches['published']).all())
+        self.assertFalse(matches.duplicated(['row', 'field']).any())
+        pd.testing.assert_frame_equal(baseline[['Price', 'Market Cap', 'Forward Revenue', 'Forward EBIT']],
+                                      candidate[['Price', 'Market Cap', 'Forward Revenue', 'Forward EBIT']])
+        retained = baseline.index[~baseline.index.isin(valuations['row'])]
+        for field in ('Enterprise Value', 'Net Debt', 'Forward EV/EBIT'):
+            pd.testing.assert_series_equal(baseline.loc[retained, field], candidate.loc[retained, field])
+        for field in disclosure_fx.CONVERSION_FIELDS:
+            untouched = ~baseline.index.isin(matches.loc[matches['field'].eq(field), 'row'])
+            pd.testing.assert_series_equal(baseline.loc[untouched, field], candidate.loc[untouched, field])
+        dec4 = result['daily'].loc['2026-12-04']
+        self.assertAlmostEqual(dec4['Revenue disclosure USD'] / 1e9, 433.421348618967, places=6)
+        self.assertAlmostEqual(dec4['CapEx disclosure USD'] / 1e9, 61.000860840757, places=6)
+        self.assertAlmostEqual(dec4['Enterprise Value disclosure USD'] / 1e9, 2850.595679442281, places=6)
+        self.assertEqual(set(valuations.loc[valuations['archive_date'].eq('2026-12-04'), 'ticker']),
+                         {'ASML', 'FANUY', 'HSAI', 'OMRNY'})
+        tsm_index = raw.index[raw['Ticker'].eq('TSM') & raw['Date'].eq('2026-12-04')].item()
+        self.assertEqual(baseline.at[tsm_index, 'CapEx'], candidate.at[tsm_index, 'CapEx'])
 
 if __name__=='__main__':unittest.main(verbosity=2)

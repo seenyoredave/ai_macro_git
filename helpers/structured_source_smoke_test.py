@@ -180,10 +180,6 @@ class StructuredSourceTests(unittest.TestCase):
         rows=[{'external_permit_nmbr':'VA1234567','facility_name':'Fixture','state_code':'VA','naics_codes':'518210'}]
         f,_=water._epa_result(rows,DAY,water.EPA_OUTFALL_ZIP)
         self.assertEqual(f.iloc[0].permit_id,'VA1234567');self.assertEqual(f.iloc[0].industry_screen,'NAICS 518210')
-    def test_alfred_initial_release_no_future(self):
-        p={'count':2,'observations':[{'date':'2026-01-01','realtime_start':'2026-02-01','value':'3'},{'date':'2026-11-01','realtime_start':'2026-12-06','value':'5'}]}
-        with patch.object(vintage,'credential',return_value='x'),patch.object(vintage,'request_json',return_value=p) as m:
-            f=vintage.fetch_initial_vintages('CPIAUCSL',date(2026,1,1),DAY);self.assertEqual(len(f),1);self.assertEqual(m.call_args.kwargs['params']['output_type'],4)
     def test_public_mode_no_writes(self):
         with tempfile.TemporaryDirectory() as t,patch.dict(os.environ,{'AI_MACRO_MODE':'public'}):
             f=transport.write_table('fixture',pd.DataFrame([{'id':'x','value':1}]),['id'],root=t,persist=True);self.assertEqual(len(f),1);self.assertFalse((Path(t)/'fixture.csv').exists())
@@ -194,6 +190,107 @@ class StructuredSourceTests(unittest.TestCase):
                 transport.write_table('fixture', row, ('id', 'period'), root=root, persist=True)
             saved = transport.read_table('fixture', root=root)
         self.assertEqual(pd.to_numeric(saved['value']).tolist(), [1, 2])
+
+
+class AlfredVintageTests(unittest.TestCase):
+    cutoff = date(2025, 4, 15)
+
+    def observation(self, period, release, value, *, end='9999-12-31'):
+        return {'date': period, 'realtime_start': release, 'realtime_end': end, 'value': value}
+
+    def comparison_response(self, *observations, cutoff=None):
+        day = (cutoff or self.cutoff).isoformat()
+        return {'count': len(observations), 'realtime_start': day, 'realtime_end': day,
+                'observations': list(observations)}
+
+    def test_alfred_initial_release_no_future(self):
+        payload = {'count': 2, 'observations': [
+            self.observation('2025-02-01', '2025-03-12', '100'),
+            self.observation('2025-04-01', '2025-05-13', '103'),
+        ]}
+        with patch.object(vintage, 'credential', return_value='x'), patch.object(
+            vintage, 'request_json', return_value=payload
+        ) as request:
+            initial = vintage.fetch_initial_vintages('CPIAUCSL', date(2025, 1, 1), self.cutoff)
+        self.assertEqual(initial['initial_value'].tolist(), [100])
+        self.assertEqual(request.call_args.kwargs['params']['output_type'], 4)
+        self.assertEqual(request.call_args.kwargs['params']['realtime_end'], '2025-04-15')
+
+    def test_comparison_uses_the_requested_vintage_not_a_later_revision(self):
+        initial = {'count': 2, 'observations': [
+            self.observation('2025-02-01', '2025-03-12', '100'),
+            self.observation('2025-01-01', '2025-02-12', '98'),
+        ]}
+        snapshot = self.comparison_response(
+            self.observation('2025-02-01', '2025-04-15', '102'),
+            self.observation('2025-02-01', '2025-05-13', '105'),
+            self.observation('2025-01-01', '2025-03-11', '99', end='2025-04-14'),
+            self.observation('2025-05-01', '2025-04-15', '106'),
+        )
+        with (
+            patch.object(vintage, 'credential', return_value='x'),
+            patch.object(vintage, 'VINTAGE_SERIES', ('CPIAUCSL',)),
+            patch.object(vintage, 'request_json', side_effect=[initial, snapshot]) as request,
+            patch.object(official, 'fetch_fred_series_batch',
+                         side_effect=AssertionError('Current FRED data must not be used')),
+        ):
+            frame = vintage.fetch_vintage_comparison(self.cutoff)
+
+        params = request.call_args.kwargs['params']
+        self.assertEqual((params['realtime_start'], params['realtime_end'], params['observation_end']),
+                         ('2025-04-15', '2025-04-15', '2025-04-15'))
+        self.assertEqual(params['output_type'], 1)
+        self.assertEqual(frame['current_value'].tolist(), [102])
+        self.assertEqual(frame['revision'].tolist(), [2])
+        self.assertEqual(frame['comparison_vintage'].tolist(), ['2025-04-15'])
+        self.assertEqual(frame.attrs['errors'], ['CPIAUCSL: 1 initial releases lack a comparison value'])
+
+    def test_bad_comparison_keeps_retained_rows_without_certifying_them(self):
+        initial = {'count': 1, 'observations': [self.observation('2025-02-01', '2025-03-12', '100')]}
+        wrong_day = self.comparison_response(
+            self.observation('2025-02-01', '2025-05-13', '105'), cutoff=date(2025, 5, 13)
+        )
+        truncated = {**self.comparison_response(self.observation('2025-02-01', '2025-04-15', '102')),
+                     'count': 2}
+        for response, reason in ((wrong_day, 'does not confirm'), (truncated, 'incomplete')):
+            with self.subTest(reason=reason), tempfile.TemporaryDirectory() as root:
+                retained = Path(root) / 'fred_initial_vintages.csv'
+                retained.write_text('series_id,observation_date,initial_release_date,comparison_as_of,current_value\n'
+                                    'CPIAUCSL,2025-02-01,2025-03-12,2025-04-15,105\n')
+                original = retained.read_bytes()
+                with (
+                    patch.dict(os.environ, {'AI_MACRO_MODE': 'automation', 'AI_MACRO_DISABLE_EXPANDED_LIVE': '0'}),
+                    patch.object(vintage, 'credential', return_value='x'),
+                    patch.object(vintage, 'VINTAGE_SERIES', ('CPIAUCSL',)),
+                    patch.object(vintage, 'request_json', side_effect=[initial, response]),
+                ):
+                    frame, report = vintage.refresh_vintage_comparison(live=True, as_of=self.cutoff, root=root)
+                self.assertEqual(report['source_mode'], 'retained_fallback')
+                self.assertIn(reason, report['error'])
+                self.assertNotIn('comparison_vintage', frame)
+                self.assertEqual(retained.read_bytes(), original)
+
+    def test_successful_replay_corrects_the_same_date_and_retains_other_vintages(self):
+        initial = {'count': 1, 'observations': [self.observation('2025-02-01', '2025-03-12', '100')]}
+        snapshot = self.comparison_response(self.observation('2025-02-01', '2025-04-15', '102'))
+        with tempfile.TemporaryDirectory() as root:
+            retained = Path(root) / 'fred_initial_vintages.csv'
+            retained.write_text('series_id,observation_date,initial_release_date,comparison_as_of,current_value\n'
+                                'CPIAUCSL,2025-02-01,2025-03-12,2025-04-15,105\n'
+                                'CPIAUCSL,2025-02-01,2025-03-12,2025-05-13,105\n')
+            with (
+                patch.dict(os.environ, {'AI_MACRO_MODE': 'automation', 'AI_MACRO_DISABLE_EXPANDED_LIVE': '0'}),
+                patch.object(vintage, 'credential', return_value='x'),
+                patch.object(vintage, 'VINTAGE_SERIES', ('CPIAUCSL',)),
+                patch.object(vintage, 'request_json', side_effect=[initial, snapshot]),
+            ):
+                _, report = vintage.refresh_vintage_comparison(live=True, as_of=self.cutoff, root=root)
+            saved = transport.read_table('fred_initial_vintages', root=root).set_index('comparison_as_of')
+        self.assertEqual(report['source_mode'], 'live_refresh')
+        self.assertEqual(float(saved.at['2025-04-15', 'current_value']), 102)
+        self.assertEqual(saved.at['2025-04-15', 'comparison_vintage'], '2025-04-15')
+        self.assertEqual(float(saved.at['2025-05-13', 'current_value']), 105)
+        self.assertEqual(saved.at['2025-05-13', 'comparison_vintage'], '')
 
 
 HEADER='Consolidated Financial Results for the Year Ended March 31, 2026 (U.S. GAAP)\nMay 13, 2026\nOMRON Corporation (6645)'
