@@ -176,7 +176,7 @@ class FinalIntegrityTests(unittest.TestCase):
 
     def test_legacy_currency_does_not_use_future_exchange_rate(self):
         row=pd.DataFrame([{'Ticker':'FANUY','Date':'2026-06-01','Market Data Date':'2026-06-01','Revenue':100.,'Market Cap':500.,'Price':10.}])
-        result=currency.normalize_legacy_amounts(row).iloc[0]
+        result=currency.normalize_legacy_amounts(row,extended_history=False).iloc[0]
         self.assertTrue(pd.isna(result['Revenue']))
         self.assertEqual(result['Financial Currency Status'],'legacy_currency_unverified')
         self.assertEqual(result['Price'],10.)

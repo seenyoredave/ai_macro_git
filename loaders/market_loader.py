@@ -635,6 +635,9 @@ def _load_yfinance_cached(
     tickers = dict(ticker_tuple)
     history = load_yf_history()
     latest = _latest_valid_market_rows(history, tickers, sector=sector)
+    # Normal Reader and live fallback must use the same financial-field recovery
+    # as read_latest_yf_history. Keep the newest dated quote and market cap.
+    latest = restore_latest_financial_fields(latest, history)
     latest_archive = ensure_yf_schema(latest) if latest is not None else None
 
     # Reader startup is intentionally freshness-agnostic. A stale retained

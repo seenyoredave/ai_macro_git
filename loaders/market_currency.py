@@ -3,7 +3,7 @@
 FRED H.10 observations are released with a lag. Use the latest available
 observation for the target date, using retained official rates where helpful.
 Live values use the best available publication or proxy date.
-Legacy history remains on its existing convention pending reconciliation.
+Legacy history uses the quote-date proxy; publication-date reconstruction remains separate.
 """
 from datetime import timedelta
 import json
@@ -101,7 +101,7 @@ def _historical_rate(currency, day):
     return (1. / value if invert else value), values.index[-1].date().isoformat()
 
 
-def normalize_legacy_amounts(frame, *, extended_history=False):
+def normalize_legacy_amounts(frame, *, extended_history=True):
     """Convert old unlabelled records on read; never mutate the archive.
 
     Keep market quotes and USD market capitalization unchanged. Apply the
@@ -133,12 +133,15 @@ def normalize_legacy_amounts(frame, *, extended_history=False):
     observed = pd.Series(index=result.index, dtype=object)
     result.loc[mask, "Quote Currency"] = "USD"
     result.loc[mask, "Financial Currency"] = result.loc[mask, "Ticker"].map(LEGACY_CURRENCIES)
+    rate_table = _retained_fx_rates() if extended_history else _legacy_rates()
     for currency in set(LEGACY_CURRENCIES.values()):
         selected = mask & result["Financial Currency"].eq(currency) & quote_days.notna()
         if not selected.any():
             continue
         series, invert = FX_SERIES[currency]
-        values = pd.to_numeric((_retained_fx_rates() if extended_history else _legacy_rates())[series], errors="coerce").dropna()
+        if series not in rate_table:
+            continue
+        values = pd.to_numeric(rate_table[series], errors="coerce").dropna()
         values = values.loc[values.gt(0) & np.isfinite(values)]
         if values.empty:
             continue
@@ -540,6 +543,9 @@ def restore_latest_financial_fields(latest, history):
         return latest
     missing_tickers = set(latest.loc[latest[fields].isna().any(axis=1), "Ticker"])
     old = history.loc[history["Ticker"].isin(missing_tickers)].copy()
+    # Callers may supply a raw archive rather than archive_reader output.
+    # Existing normalized observations are idempotent; never convert them twice.
+    old = normalize_legacy_amounts(old)
     old["_market_sort"] = pd.to_datetime(old["Market Data Date"], errors="coerce", utc=True)
     old["_archive_sort"] = pd.to_datetime(old["Date"], errors="coerce", utc=True)
     old = old.dropna(subset=["_market_sort", "_archive_sort"]).sort_values(["_market_sort", "_archive_sort"], ascending=False, kind="stable")
