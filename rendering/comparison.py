@@ -32,20 +32,6 @@ _COMPARISON_OPTIONS = (
     _COMPARISON_OPTION_CURRENT,
 )
 
-_DOMAIN_TITLE_KEYS = {
-    "Market": "market",
-    "Finance": "finance",
-    "Compute": "compute",
-    "Data Centers": "data_center",
-    "Connectivity": "connectivity",
-    "Power": "power",
-    "Grid & Storage": "grid_storage",
-    "Water": "water",
-    "Adoption": "adoption",
-    "Workforce": "workforce",
-    "Economic Outcomes": "economic_impact",
-}
-
 _CLASS_LABELS = {
     "regime_threshold_crossed": "Threshold crossed",
     "metric_new": "New metric",
@@ -401,39 +387,6 @@ def _presentation_counts(change_set: ChangeSet | None) -> dict[str, int]:
         "coverage": int(len(coverage)),
         "crossings": crossings,
     }
-
-
-def render_domain_change_line(title: str, change_set: ChangeSet | None) -> None:
-    """Render a quiet comparison line under an existing domain header."""
-    domain = _DOMAIN_TITLE_KEYS.get(str(title))
-    if not domain or not comparison_ready(change_set):
-        return
-    frame = _changed_frame(change_set, domain=domain)
-    comparable = _comparable_frame(frame)
-    coverage = _coverage_frame(frame)
-    material = int(comparable["material"].fillna(False).astype(bool).sum()) if not comparable.empty and "material" in comparable.columns else 0
-    crossings = int(comparable["classification"].astype(str).eq("regime_threshold_crossed").sum()) if not comparable.empty else 0
-    baseline = change_set.comparison.baseline
-    baseline_date = _date_label(baseline.observation_date if baseline else "")
-    if frame.empty:
-        copy = f"No metric changes since {baseline_date}." if baseline_date else "No metric changes in the selected comparison."
-    else:
-        pieces = []
-        if len(comparable):
-            pieces.append(f"{len(comparable)} comparable change{'s' if len(comparable) != 1 else ''}")
-        if material:
-            pieces.append(f"{material} material")
-        if len(coverage):
-            pieces.append(f"{len(coverage)} coverage change{'s' if len(coverage) != 1 else ''}")
-        if crossings:
-            pieces.append(f"{crossings} threshold crossing{'s' if crossings != 1 else ''}")
-        if baseline_date:
-            pieces.append(f"since {baseline_date}")
-        copy = " · ".join(pieces)
-    st.markdown(
-        f'<div class="rm-domain-change-line">{html.escape(copy)}</div>',
-        unsafe_allow_html=True,
-    )
 
 
 def _rank_changes(frame: pd.DataFrame) -> pd.DataFrame:
@@ -818,7 +771,6 @@ __all__ = [
     "comparison_subtitle",
     "render_all_changed_metrics",
     "render_change_evidence",
-    "render_domain_change_line",
     "render_macro_comparison_toolbar",
     "resolve_comparison_selection",
     "render_macro_change_overview",

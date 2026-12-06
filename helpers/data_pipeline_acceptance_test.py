@@ -28,6 +28,7 @@ SUITES = (
     'source_integrity_smoke_test', 'provider_completeness_smoke_test',
     'final_pipeline_integrity_smoke_test', 'market_observation_integrity_smoke_test',
     'yfinance_resilience_smoke_test', 'financial_conditions_integrity_smoke_test',
+    'release_3097_smoke_test',
     'snapshot_writer_smoke_test', 'refresh_graph_smoke_test',
     'bdc_acquisition_smoke_test', 'issuer_debt_acquisition_smoke_test',
     'borrower_finance_refresh_smoke_test', 'commercialization_acquisition_smoke_test',

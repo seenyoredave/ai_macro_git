@@ -2322,16 +2322,6 @@ def _merged_registry_frame(
     return combined, len(additions)
 
 
-def merge_selected_into_registry(selected: dict[str, list[dict]], *, path=DEFAULT_EVENT_PATH, retrieved_at: str) -> int:
-    """Compatibility helper for callers that only need the registry upsert."""
-    path = Path(path)
-    with synchronized_path(path.parent / ".current_context_refresh"):
-        combined, added = _merged_registry_frame(selected, path=path, retrieved_at=retrieved_at)
-        if combined is not None:
-            atomic_write_csv(combined, path, lock=False)
-        return added
-
-
 def _portable_manifest_path(path: Path) -> str:
     """Persist repository-relative paths and never leak a developer home path."""
     try:

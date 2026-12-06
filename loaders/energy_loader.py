@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from datetime import datetime, time, timedelta
-from io import BytesIO
 from pathlib import Path
 import time as time_module
 
@@ -17,8 +16,6 @@ from config.energy_config import (
     ENERGY_POWER_SERIES,
     ENERGY_PUBLIC_SERIES,
     ENERGY_REFRESH_SERIES,
-    ENERGY_RETAIL_PRICE_SERIES,
-    ENERGY_RETAIL_PRICE_XLSX_URL,
     ENERGY_SERIES,
     ENERGY_WEEKLY_CUTOFF_HOUR,
     ENERGY_WEEKLY_CUTOFF_WEEKDAY,
@@ -166,62 +163,6 @@ def _fetch_public_energy_history() -> pd.DataFrame:
     if history.empty:
         raise ValueError("FRED returned no recognized Energy series")
     history.attrs["errors"] = errors
-    return history
-
-_MONTHS = {
-    "january": 1,
-    "february": 2,
-    "march": 3,
-    "april": 4,
-    "may": 5,
-    "june": 6,
-    "july": 7,
-    "august": 8,
-    "sept": 9,
-    "september": 9,
-    "october": 10,
-    "november": 11,
-    "december": 12,
-}
-
-def parse_eia_retail_price_workbook(content: bytes) -> pd.DataFrame:
-    raw = pd.read_excel(BytesIO(content), sheet_name=0, header=None, engine="openpyxl")
-    if raw.empty or raw.shape[1] < 4:
-        return _empty_history()
-
-    header_row = None
-    for index, value in raw.iloc[:, 0].items():
-        if str(value).strip().lower() == "period":
-            header_row = int(index)
-            break
-    if header_row is None:
-        raise ValueError("EIA retail-price workbook missing Period header")
-
-    headers = {str(raw.iloc[header_row, column]).strip(): column for column in range(raw.shape[1])}
-    if not {"Commercial", "Industrial"}.issubset(headers):
-        raise ValueError("EIA retail-price workbook missing commercial or industrial columns")
-
-    rows = []
-    current_year = None
-    for index in range(header_row + 1, len(raw)):
-        label = str(raw.iloc[index, 0]).strip()
-        lowered = label.lower()
-        if lowered.startswith("year "):
-            year = pd.to_numeric(label.split()[-1], errors="coerce")
-            current_year = int(year) if pd.notna(year) else None
-            continue
-        month = _MONTHS.get(lowered)
-        if current_year is None or month is None:
-            continue
-        date = pd.Timestamp(year=current_year, month=month, day=1)
-        for series_name, spec in ENERGY_RETAIL_PRICE_SERIES.items():
-            value = pd.to_numeric(raw.iloc[index, headers[spec["table_column"]]], errors="coerce")
-            if pd.notna(value) and np.isfinite(value):
-                rows.append({"Date": date, "Series": series_name, "Value": float(value)})
-
-    history = _normalize_long_history(pd.DataFrame(rows))
-    if history.empty:
-        raise ValueError("EIA retail-price workbook produced no monthly observations")
     return history
 
 def _fetch_retail_price_history() -> pd.DataFrame:

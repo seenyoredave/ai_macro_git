@@ -298,23 +298,6 @@ def _select_fx(rows, target, as_of):
             "source_conflict": bool(chosen.get("source_conflict", False))}
 
 
-def usd_rate(currency, quote_day):
-    """Compatibility API: USD per unit and actual observation date."""
-    currency = _code(currency)
-    if currency == "USD":
-        return 1.0, None
-    if currency not in FX_SERIES:
-        raise ValueError("Unsupported reporting currency")
-    day = _fx_day(quote_day)
-    if day is None:
-        raise ValueError("Missing FX target date")
-    rows, errors = _fx_history(currency)
-    selected = _select_fx(rows, day, day)
-    if selected is None:
-        raise ValueError("Exchange rate unavailable" + ("; " + "; ".join(errors) if errors else ""))
-    return selected["rate"], selected["fx_date"]
-
-
 def normalize_financial_amounts(fields, info, quote_day, *, periods=None, submissions=None,
                                 ticker=None, publication_dates=None):
     """Keep native amounts and field-level FX provenance, even on partial failure.
