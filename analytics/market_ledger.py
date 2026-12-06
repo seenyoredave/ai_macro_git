@@ -354,15 +354,27 @@ def _one_year_contributions(universe: pd.DataFrame) -> tuple[pd.DataFrame, dict]
     }
     return frame.reset_index(drop=True), metadata
 
-def build_market_ledger(sector_data: dict[str, pd.DataFrame] | None) -> dict:
-    universe = build_market_universe(sector_data)
-    companies = _company_ownership(universe)
-    metrics = {
+def build_market_company_table(sector_data: dict[str, pd.DataFrame] | None) -> pd.DataFrame:
+    return _company_ownership(build_market_universe(sector_data))
+
+
+def _current_market_metrics(universe: pd.DataFrame) -> dict:
+    return {
         **_concentration_snapshot(universe),
         **_breadth_snapshot(universe),
         "sector_count": int(universe["Sector"].nunique()) if not universe.empty else 0,
         "version": MARKET_LEDGER_VERSION,
     }
+
+
+def build_current_market_metrics(sector_data: dict[str, pd.DataFrame] | None) -> dict:
+    return _current_market_metrics(build_market_universe(sector_data))
+
+
+def build_market_ledger(sector_data: dict[str, pd.DataFrame] | None) -> dict:
+    universe = build_market_universe(sector_data)
+    companies = _company_ownership(universe)
+    metrics = _current_market_metrics(universe)
     archive = _archive_frame(set(universe["Ticker"].tolist())) if not universe.empty else pd.DataFrame()
     history, _historical_contributions, history_meta = _historical_ledger(archive, companies)
     contributions, return_meta = _one_year_contributions(universe)

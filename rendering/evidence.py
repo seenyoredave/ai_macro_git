@@ -7,7 +7,7 @@ import streamlit as st
 
 from analytics.capital_commitments import load_commitment_components
 from analytics.hhi_engine import sector_hhi_component_breakdown
-from analytics.market_ledger import build_market_ledger
+from analytics.market_ledger import build_market_company_table
 from analytics.private_capital import build_private_capital_realization
 from analytics.water_campus import campus_water_dossier, county_water_exposure_profile
 from config.benchmark_config import QQQ_WEIGHTS_EFFECTIVE_DATE
@@ -420,9 +420,7 @@ def _render_metric_evidence(regime_metrics):
 def _market_company_records(sector_data, scope: str) -> pd.DataFrame:
     sector_data = sector_data or {}
     if scope == "Full market universe":
-        ledger = build_market_ledger(sector_data)
-        frame = (ledger or {}).get("companies", pd.DataFrame())
-        return frame if isinstance(frame, pd.DataFrame) else pd.DataFrame()
+        return build_market_company_table(sector_data)
     frame = sector_data.get(scope)
     if not isinstance(frame, pd.DataFrame):
         return pd.DataFrame()

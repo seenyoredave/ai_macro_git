@@ -25,7 +25,7 @@ from analytics.grid_deliverability import (
     reserve_margin_profile,
     storage_duration_profile,
 )
-from analytics.market_ledger import build_market_ledger
+from analytics.market_ledger import build_current_market_metrics
 from analytics.pe_us_conditions import build_pe_us_conditions
 from analytics.water_competition import current_top_withdrawal_profile
 from analytics.water_local import local_water_constraint_summary
@@ -95,8 +95,7 @@ def _active_campuses(infrastructure_data: dict) -> pd.DataFrame:
 
 
 def build_market_state(context: DashboardContext) -> DomainState:
-    ledger = build_market_ledger(context.sector_data)
-    ledger_metrics = ledger.get("metrics", {}) or {}
+    ledger_metrics = build_current_market_metrics(context.sector_data)
     macro_df = (context.dashboard_data or {}).get("macro_df")
 
     aei = _num((context.regime_metrics or {}).get("AI Equity Index"))

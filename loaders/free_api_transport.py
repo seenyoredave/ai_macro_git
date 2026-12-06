@@ -104,6 +104,7 @@ def merge_observations(old,new,keys):
     """
     if new.empty:
         return old.copy()
+    keys = list(keys)
     if any(k not in new for k in keys):
         raise SourceError('missing observation key')
     def indexed(frame):
@@ -159,16 +160,29 @@ def refresh_table(name, fetcher, keys, *, live=False, root=None, persist=True):
         return pd.DataFrame(),{'source_mode':'failed','error':safe_error(exc),'rows':0}
     if not expanded_live_enabled(live):
         return old,{'source_mode':'retained' if len(old) else 'unavailable','rows':len(old)}
+    issues = []
     try:
         fresh=fetcher()
-        if isinstance(fresh,pd.DataFrame) and fresh.empty and fresh.attrs.get('verified_empty') is True and fresh.attrs.get('query_rows')==0:
+        if not isinstance(fresh, pd.DataFrame):
+            raise SourceError('no usable observations returned')
+        issues = list(fresh.attrs.get('errors', []))
+        if fresh.empty and fresh.attrs.get('verified_empty') is True and fresh.attrs.get('query_rows')==0:
             # A successful, explicit zero-match query is not a provider outage.
             # Keep earlier dated observations; never publish a fabricated zero-valued record.
             return old,{'source_mode':'retained_current','rows':len(old),'live_rows':0,'query_rows':0,'verified_empty':True,'errors':[]}
-        if not isinstance(fresh,pd.DataFrame) or fresh.empty:
+        if fresh.empty:
             raise SourceError('no usable observations returned')
-        issues=list(fresh.attrs.get('errors',[]))
         result=write_table(name,fresh,keys,root=root,persist=persist)
-        return result,{'source_mode':'partial_refresh' if issues else 'live_refresh','rows':len(result),'live_rows':len(fresh),'errors':issues}
+        report = {'source_mode':'partial_refresh' if issues else 'live_refresh',
+                  'rows':len(result),'live_rows':len(fresh),'errors':issues}
+        if issues:
+            # Count older observations that were absent from this response.
+            fresh_keys = fresh[list(keys)].astype(str).drop_duplicates()
+            report['retained_rows'] = len(result) - len(fresh_keys)
+        return result, report
     except Exception as exc:
-        return old,{'source_mode':'retained_fallback' if len(old) else 'unavailable','rows':len(old),'error':safe_error(exc)}
+        report = {'source_mode':'retained_fallback' if len(old) else 'unavailable',
+                  'rows':len(old),'retained_rows':len(old),'error':safe_error(exc)}
+        if issues:
+            report['errors'] = issues
+        return old, report

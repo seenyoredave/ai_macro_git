@@ -66,6 +66,7 @@ def fetch_eia_route(name, start, end):
         common.extend([(f'sort[{i}][column]',col),(f'sort[{i}][direction]','asc')])
     # Small revision windows; do not silently call a truncated page a complete dataset.
     rows=[];offset=0;total=None;errors=[]
+    page = 1
     while total is None or offset<total:
         if offset>=250000:
             errors.append('EIA-930: bounded request window incomplete');break
@@ -80,8 +81,10 @@ def fetch_eia_route(name, start, end):
                 if offset<total: errors.append('EIA-930: incomplete page sequence')
                 break
             rows.extend(batch);offset+=len(batch)
+            page += 1
         except Exception as exc:
-            errors.append(safe_error(exc));break
+            errors.append(f'page {page}: {safe_error(exc)}')
+            break
     frame=normalize_eia(rows,dimensions,start=start,end=end,source=url)
     frame.attrs['errors']=sorted(set(frame.attrs.get('errors',[])+errors));return frame
 
@@ -136,7 +139,10 @@ def fetch_ercot_report(client,name,start,end):
                 rows,pages=parse_ercot_page(payload)
                 observations.extend(rows);page+=1
             except Exception as exc:
-                errors.append(safe_error(exc));break
+                hub = extra.get('settlementPoint')
+                request_label = f'page {page} for {hub}' if hub else f'page {page}'
+                errors.append(f'{request_label}: {safe_error(exc)}')
+                break
         if page<=pages and page>30:errors.append('ERCOT: pagination bound reached')
     fields=tuple(_col(k) for k in keys);output=[]
     zone_names={'coast':'Coast','east':'East','farwest':'Far West','north':'North','northc':'North Central',

@@ -9,6 +9,7 @@ import os
 import re
 import sys
 import tempfile
+from types import SimpleNamespace
 import unittest
 
 import pandas as pd
@@ -20,6 +21,8 @@ from helpers.streamlit_runtime_stub import install_streamlit_stub
 
 install_streamlit_stub()
 
+from analytics.dashboard_context import DashboardContext
+from automation.acquisition_metrics import source_diagnostics
 from loaders import (
     adoption_loader as adoption,
     edgar_archive,
@@ -63,6 +66,7 @@ class StructuredSourceTests(unittest.TestCase):
             with patch.dict(os.environ,{'AI_MACRO_DISABLE_EXPANDED_LIVE':'0'}):
                 out,report=transport.refresh_table('fixture',Mock(side_effect=transport.SourceError('fixture outage')),['id'],live=True,root=t,persist=False)
             self.assertEqual(out.iloc[0].value,'5');self.assertEqual(report['source_mode'],'retained_fallback')
+            self.assertEqual(report['retained_rows'], 1)
     def test_retained_read_never_calls_network(self):
         with tempfile.TemporaryDirectory() as t:
             call=Mock();transport.refresh_table('missing',call,['id'],live=False,root=t);call.assert_not_called()
@@ -73,6 +77,39 @@ class StructuredSourceTests(unittest.TestCase):
         a={'period':'2026-12-01T01','respondent':'ERCO','type':'D','value':10,'value-units':'megawatthours'};b={**a,'period':'2026-12-01T02','value':12}
         with patch.object(grid,'credential',return_value='fake'),patch.object(grid,'request_json',side_effect=[{'response':{'data':[a],'total':2}},{'response':{'data':[b],'total':2}}]) as mock:
             f=grid.fetch_eia_route('eia930_region',datetime(2026,12,1,1),datetime(2026,12,1,2));self.assertEqual(len(f),2);self.assertIn(('offset',1),mock.call_args.kwargs['params'])
+    def test_grid_partial_refresh_saves_readings_and_reports_failed_page(self):
+        old = {'period': '2026-12-03T01:00:00+00:00', 'respondent': 'ERCO',
+               'type': 'D', 'value': 10, 'unit': 'megawatthours'}
+        new = {'period': '2026-12-04T01', 'respondent': 'ERCO', 'type': 'D',
+               'value': 12, 'value-units': 'megawatthours'}
+        requested = [{'response': {'data': [new], 'total': 2}},
+                     transport.SourceError('EIA-930: HTTP 503'),
+                     transport.SourceError('EIA-930: HTTP 429')]
+        modes = {'AI_MACRO_MODE': 'automation', 'AI_MACRO_DISABLE_EXPANDED_LIVE': '0'}
+        eia_routes = {'eia930_region': grid.EIA_ROUTES['eia930_region']}
+        with (
+            tempfile.TemporaryDirectory() as root,
+            patch.dict(os.environ, modes),
+            patch.object(grid, 'EIA_ROUTES', eia_routes),
+            patch.object(grid, 'ERCOT_ROUTES', {}),
+            patch.object(grid, 'credential', return_value='fixture'),
+            patch.object(grid, 'request_json', side_effect=requested),
+        ):
+            pd.DataFrame([old]).to_csv(Path(root) / 'eia930_region.csv', index=False)
+            payload = grid.load_grid_operations(live=True, as_of=DAY, root=root)
+            failed = grid.load_grid_operations(live=True, as_of=DAY, root=root)
+            saved = transport.read_table('eia930_region', root=root)
+        self.assertEqual(pd.to_numeric(saved['value']).tolist(), [10, 12])
+        bundle = SimpleNamespace(reports={}, context=DashboardContext(energy_data={'grid_operations': payload}))
+        self.assertEqual(source_diagnostics(bundle)['structured_source_failures'], [{
+            'dataset': 'eia930_region', 'outcome': 'partial_refresh',
+            'errors': ['page 2: EIA-930: HTTP 503'], 'retained_rows': 1,
+        }])
+        bundle.context = DashboardContext(energy_data={'grid_operations': failed})
+        logged = source_diagnostics(bundle)['structured_source_failures'][0]
+        self.assertEqual(logged['outcome'], 'retained_fallback')
+        self.assertIn('page 1: EIA-930: HTTP 429', logged['errors'])
+        self.assertEqual(logged['retained_rows'], 2)
     def test_eia_day_hour_ending_and_coverage(self):
         rows=pd.DataFrame([{'period':t.isoformat(),'respondent':'ERCO','type':'D','unit':'MWh','value':10} for t in pd.date_range('2026-12-01 01:00',periods=24,freq='h',tz='UTC')]);f=grid.eia_daily(rows);self.assertEqual(len(f),1);self.assertTrue(f.iloc[0].complete_day);self.assertEqual(f.iloc[0].observed_sum,240);self.assertFalse(grid.eia_daily(rows.iloc[:-1]).iloc[0].complete_day)
     def test_ercot_secrets_only_in_body_headers_and_cache(self):
@@ -112,8 +149,12 @@ class StructuredSourceTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as t,patch.dict(os.environ,{'AI_MACRO_MODE':'public'}):
             f=transport.write_table('fixture',pd.DataFrame([{'id':'x','value':1}]),['id'],root=t,persist=True);self.assertEqual(len(f),1);self.assertFalse((Path(t)/'fixture.csv').exists())
     def test_isolated_persistence(self):
-        with tempfile.TemporaryDirectory() as t,patch.dict(os.environ,{'AI_MACRO_MODE':'developer'}):
-            transport.write_table('fixture',pd.DataFrame([{'id':'x','value':1}]),['id'],root=t,persist=True);self.assertEqual(transport.read_table('fixture',root=t).iloc[0].value,'1')
+        with tempfile.TemporaryDirectory() as root, patch.dict(os.environ, {'AI_MACRO_MODE': 'developer'}):
+            for period, value in [('2026-12-03', 1), ('2026-12-04', 2)]:
+                row = pd.DataFrame([{'id': 'x', 'period': period, 'value': value}])
+                transport.write_table('fixture', row, ('id', 'period'), root=root, persist=True)
+            saved = transport.read_table('fixture', root=root)
+        self.assertEqual(pd.to_numeric(saved['value']).tolist(), [1, 2])
 
 
 HEADER='Consolidated Financial Results for the Year Ended March 31, 2026 (U.S. GAAP)\nMay 13, 2026\nOMRON Corporation (6645)'
