@@ -1,0 +1,41 @@
+{
+  "mode": "live",
+  "source_sha256": {
+    "borrower_strain_fundamentals_history.csv": "8ac9ee974cb969edb73acad2ee24154376498ef34867c707e5a33257a63ff959",
+    "debt_financing_observations.csv": "ee58f21c9efe130d0f512905abfe846df936a0666d92d48e2c3b098fd0ab0ac6",
+    "capital_commitments_history.csv": "87028ceee1f85dea277da6cdfb0881152c8b11eace8d4804d502d4d2892188be",
+    "borrower_strain_history.csv": "89dcc972e1302627d7247f9f2b4a83a0cb158567506f6aac7932b0d3292df4ef",
+    "borrower_strain_backfill_review.csv": "89dcc972e1302627d7247f9f2b4a83a0cb158567506f6aac7932b0d3292df4ef"
+  },
+  "rows": 910,
+  "amended_rows": 467,
+  "historical_score_dates": 17,
+  "SEC_success": [
+    "AMD",
+    "AMZN",
+    "ANET",
+    "GOOG",
+    "IREN",
+    "META",
+    "MSFT",
+    "NVDA",
+    "ORCL",
+    "SMCI"
+  ],
+  "SEC_errors": {},
+  "balance_coverage": {
+    "Total Debt": {
+      "before": 729,
+      "after": 603
+    },
+    "Cash": {
+      "before": 896,
+      "after": 896
+    },
+    "Net Debt": {
+      "before": 728,
+      "after": 603
+    }
+  },
+  "historical_scores_available": 17
+}

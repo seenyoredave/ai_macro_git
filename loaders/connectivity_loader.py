@@ -633,15 +633,56 @@ def _haversine_miles(lat1, lon1, lat2, lon2) -> float:
     return 3958.8 * 2 * asin(sqrt(a))
 
 
+def _coordinate_array(frame: pd.DataFrame, column: str) -> np.ndarray:
+    if column not in frame:
+        return np.full(len(frame), np.nan)
+    return pd.to_numeric(frame[column], errors="coerce").to_numpy(dtype=float, na_value=np.nan)
+
+
+def _nearest_markets(origins: pd.DataFrame, frame: pd.DataFrame, name_column: str):
+    """Nearest public facilities in bounded vectorized batches, in input order."""
+    names = [""] * len(origins)
+    miles = np.full(len(origins), np.nan)
+    if not isinstance(frame, pd.DataFrame) or frame.empty or not {"Latitude", "Longitude", name_column}.issubset(frame.columns):
+        return names, miles
+    lat, lon = (_coordinate_array(origins, c) for c in ("Latitude", "Longitude"))
+    target_lat, target_lon = (_coordinate_array(frame, c) for c in ("Latitude", "Longitude"))
+    valid = np.isfinite(target_lat) & np.isfinite(target_lon)
+    if not valid.any():
+        return names, miles
+    target_names = frame[name_column].to_numpy()[valid]
+    target_lat, target_lon = target_lat[valid], target_lon[valid]
+    tlat, tlon = np.radians(target_lat), np.radians(target_lon)
+    tcos = np.cos(tlat)
+    positions = np.flatnonzero(np.isfinite(lat) & np.isfinite(lon))
+    # Bound pairwise temporary arrays even if the provider inventory expands.
+    batch_size = max(1, min(128, 262144 // len(tlat)))
+    for start in range(0, len(positions), batch_size):
+        pos = positions[start:start + batch_size]
+        olat, olon = np.radians(lat[pos])[:, None], np.radians(lon[pos])[:, None]
+        a = np.sin((tlat - olat) / 2) ** 2 + np.cos(olat) * tcos * np.sin((tlon - olon) / 2) ** 2
+        a = np.clip(a, 0.0, 1.0)
+        best = np.argmin(a, axis=1)
+        for i, origin in enumerate(pos):
+            # Re-evaluate near ties using the original scalar formula and
+            # input order, so rounding cannot change a facility identity.
+            candidates = np.flatnonzero(np.isclose(a[i], a[i, best[i]], rtol=1e-12, atol=1e-15))
+            if len(candidates) > 1:
+                distances = [_haversine_miles(lat[origin], lon[origin], target_lat[j], target_lon[j]) for j in candidates]
+                selected = int(np.argmin(distances))
+                index = candidates[selected]
+                distance = distances[selected]
+            else:
+                index = best[i]
+                distance = _haversine_miles(lat[origin], lon[origin], target_lat[index], target_lon[index])
+            names[origin] = str(target_names[index])
+            miles[origin] = distance
+    return names, miles
+
+
 def _nearest_market(lat, lon, frame: pd.DataFrame, name_column: str) -> tuple[str, float]:
-    if not isinstance(frame, pd.DataFrame) or frame.empty or not {"Latitude","Longitude",name_column}.issubset(frame.columns):
-        return "", np.nan
-    distances = frame.apply(lambda row: _haversine_miles(lat, lon, row.get("Latitude"), row.get("Longitude")), axis=1)
-    valid = pd.to_numeric(distances, errors="coerce").dropna()
-    if valid.empty:
-        return "", np.nan
-    index = valid.idxmin()
-    return str(frame.loc[index, name_column]), float(valid.loc[index])
+    names, miles = _nearest_markets(pd.DataFrame({"Latitude": [lat], "Longitude": [lon]}), frame, name_column)
+    return names[0], float(miles[0])
 
 
 def _campus_connectivity_snapshot(campuses: pd.DataFrame, state_summary: pd.DataFrame, landing_markets: pd.DataFrame, facilities: pd.DataFrame | None = None) -> pd.DataFrame:
@@ -665,17 +706,8 @@ def _campus_connectivity_snapshot(campuses: pd.DataFrame, state_summary: pd.Data
     join = state_summary[[column for column in join_columns if column in state_summary.columns]].copy()
     frame = frame.merge(join, on="State", how="left")
     frame = frame.rename(columns={"Reported Memberships":"Reported State IXP Memberships","IXPs":"State IXPs"})
-    nearest_landing=[]
-    nearest_landing_miles=[]
-    nearest_facility=[]
-    nearest_facility_miles=[]
-    for _, row in frame.iterrows():
-        landing_name, landing_distance = _nearest_market(row.get("Latitude"), row.get("Longitude"), landing_markets, "Landing Market")
-        facility_name, facility_distance = _nearest_market(row.get("Latitude"), row.get("Longitude"), facilities if isinstance(facilities, pd.DataFrame) else pd.DataFrame(), "Facility")
-        nearest_landing.append(landing_name)
-        nearest_landing_miles.append(landing_distance)
-        nearest_facility.append(facility_name)
-        nearest_facility_miles.append(facility_distance)
+    nearest_landing, nearest_landing_miles = _nearest_markets(frame, landing_markets, "Landing Market")
+    nearest_facility, nearest_facility_miles = _nearest_markets(frame, facilities, "Facility")
     frame["Nearest Selected Landing Market"] = nearest_landing
     frame["Miles to Selected Landing Market"] = nearest_landing_miles
     frame["Nearest PeeringDB Facility"] = nearest_facility

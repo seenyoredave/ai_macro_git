@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Iterable, Mapping, Sequence
 
 import numpy as np
+import re
 import pandas as pd
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -195,6 +196,7 @@ class FactValue:
     method: str
     quarters: int = 0
     tags: tuple[str, ...] = ()
+    accession: str = ""
 
 def historical_observation_dates(
     *,
@@ -355,6 +357,8 @@ def _fact_frame(
         & frame["filed"].notna()
         & (frame["filed"] <= cutoff_ts)
         & frame["end"].notna()
+        & frame["end"].le(frame["filed"])
+        & frame["_unit"].eq("USD")
         & frame["val"].notna()
         & np.isfinite(frame["val"])
     )
@@ -473,60 +477,53 @@ def ttm_fact(
 
     return FactValue(np.nan, pd.NaT, pd.NaT, "Unavailable")
 
-def _instant_series(
-    companyfacts: Mapping,
-    tag: str,
-    cutoff: str | date | pd.Timestamp,
-) -> pd.DataFrame:
-    frame = _fact_frame(companyfacts, (tag,), cutoff, duration=False)
-    if frame.empty:
-        return frame
-    return frame[["end", "filed", "val", "_tag"]].copy()
+def instant_group_observations(companyfacts: Mapping, groups: Sequence[Sequence[str]]) -> list[FactValue]:
+    """Prepare complete USD instant facts once; no cross-accession summation."""
+    by_filing = {}
+    for tag in dict.fromkeys(tag for group in groups for tag in group):
+        for record in _unit_records(companyfacts, tag):
+            accession = str(record.get("accn", ""))
+            if (record["_unit"] != "USD" or record.get("start")
+                    or record.get("form") not in {"10-K", "10-Q", "20-F", "40-F", "10-K/A", "10-Q/A", "20-F/A", "40-F/A"}
+                    or not re.fullmatch(r"\d{10}-\d{2}-\d{6}", accession)):
+                continue
+            try:
+                end = date.fromisoformat(record["end"])
+                filed = date.fromisoformat(record["filed"])
+                value = float(record["val"])
+            except (KeyError, TypeError, ValueError, OverflowError):
+                continue
+            if end > filed or not np.isfinite(value) or value < 0:
+                continue
+            by_filing.setdefault((end, filed, accession), {}).setdefault(tag, set()).add(value)
+    # Rank measurement period first, then accounting definition, then filing.
+    # Keep earlier filings: historical cutoffs cannot use a later revision.
+    candidates = []
+    for (end, filed, accession), values in by_filing.items():
+        for rank, group in enumerate(groups):
+            if all(tag in values and len(values[tag]) == 1 for tag in group):
+                candidates.append((end, -rank, filed, accession, FactValue(
+                    sum(next(iter(values[tag])) for tag in group), pd.Timestamp(end), pd.Timestamp(filed),
+                    "Latest SEC balance-sheet fact", tags=tuple(group), accession=accession)))
+    return [item[-1] for item in sorted(candidates, key=lambda item: item[:-1], reverse=True)]
 
-def instant_group_fact(
-    companyfacts: Mapping,
-    groups: Sequence[Sequence[str]],
-    cutoff: str | date | pd.Timestamp,
-) -> FactValue:
-    for group in groups:
-        series_by_tag = {
-            tag: _instant_series(companyfacts, tag, cutoff)
-            for tag in group
-        }
-        # A group is one accounting definition.  Multi-tag definitions are
-        # valid only when every required leg is present; accepting a lone
-        # current or non-current leg can manufacture a false debt change.
-        if any(frame.empty for frame in series_by_tag.values()):
-            continue
-        available = series_by_tag
 
-        all_ends = sorted(
-            set().union(*(set(frame["end"].dropna()) for frame in available.values())),
-            reverse=True,
-        )
-        for period_end in all_ends:
-            values = []
-            filed_dates = []
-            used_tags = []
-            for tag in group:
-                frame = available[tag]
-                row = frame.loc[frame["end"] == period_end]
-                if row.empty:
-                    values = []
-                    break
-                chosen = row.sort_values("filed", kind="stable").iloc[-1]
-                values.append(float(chosen["val"]))
-                filed_dates.append(chosen["filed"])
-                used_tags.append(tag)
-            if len(values) == len(group):
-                return FactValue(
-                    float(sum(values)),
-                    pd.Timestamp(period_end),
-                    max(filed_dates),
-                    "Latest SEC balance-sheet fact",
-                    tags=tuple(used_tags),
-                )
+def select_instant_group_fact(observations: Sequence[FactValue], cutoff, *, period_end=None) -> FactValue:
+    cutoff_ts = pd.Timestamp(cutoff).normalize()
+    target = pd.Timestamp(period_end).normalize() if period_end is not None else None
+    for fact in observations:
+        if fact.filed <= cutoff_ts and (target is None or fact.period_end == target):
+            return fact
     return FactValue(np.nan, pd.NaT, pd.NaT, "Unavailable")
+
+
+def instant_group_fact(companyfacts: Mapping, groups: Sequence[Sequence[str]], cutoff, *, period_end=None) -> FactValue:
+    """Newest eligible complete balance-sheet definition, not newest preferred tag.
+
+    A discontinued preferred tag cannot suppress a newer valid fallback.
+    An explicit period is used for repairing a historical balance sheet.
+    """
+    return select_instant_group_fact(instant_group_observations(companyfacts, groups), cutoff, period_end=period_end)
 
 def build_company_snapshot(
     ticker: str,
@@ -558,13 +555,16 @@ def build_company_snapshot(
     )
     net_debt = (
         float(debt.value) - float(cash.value)
-        if pd.notna(debt.value) and pd.notna(cash.value)
+        if (pd.notna(debt.value) and pd.notna(cash.value)
+            and pd.notna(debt.period_end) and debt.period_end == cash.period_end)
         else np.nan
     )
 
     facts = [revenue, ocf, capex, operating_income, depreciation, debt, cash]
     period_ends = [fact.period_end for fact in facts if pd.notna(fact.period_end)]
     filed_dates = [fact.filed for fact in facts if pd.notna(fact.filed)]
+    if period_ends and debt.period_end != max(period_ends):
+        net_debt = np.nan
     flow_methods = sorted(
         {fact.method for fact in [revenue, ocf, capex, operating_income, depreciation]}
     )
@@ -628,6 +628,17 @@ def snapshot_to_sector_data(snapshot: pd.DataFrame) -> dict[str, pd.DataFrame]:
     for column in expected:
         if column not in frame.columns:
             frame[column] = np.nan
+    # Legacy rows must not feed a historical leverage score without a dated,
+    # matching debt/cash measurement and a filing available at that cutoff.
+    dates = pd.to_datetime(frame.get("Date", pd.Series(pd.NaT, index=frame.index)), errors="coerce")
+    filed = pd.to_datetime(frame.get("Financial Filing Date", pd.Series(pd.NaT, index=frame.index)), errors="coerce")
+    debt_end = pd.to_datetime(frame.get("Debt Period End", pd.Series(pd.NaT, index=frame.index)), errors="coerce")
+    cash_end = pd.to_datetime(frame.get("Cash Period End", pd.Series(pd.NaT, index=frame.index)), errors="coerce")
+    financial_end = pd.to_datetime(frame.get("Financial Period End", pd.Series(pd.NaT, index=frame.index)), errors="coerce")
+    valid = debt_end.notna() & debt_end.eq(cash_end) & debt_end.eq(financial_end) & debt_end.le(filed) & filed.le(dates)
+    debt = pd.to_numeric(frame["Total Debt"], errors="coerce")
+    cash = pd.to_numeric(frame["Cash"], errors="coerce")
+    frame["Net Debt"] = (debt - cash).where(valid & np.isfinite(debt) & np.isfinite(cash))
     return {"Historical Borrower Strain Cohort": frame[expected].copy()}
 
 def borrower_strain_result_to_history_row(
@@ -637,7 +648,7 @@ def borrower_strain_result_to_history_row(
     fundamentals_snapshot: pd.DataFrame,
     ledger_snapshot: pd.DataFrame,
     *,
-    version: str = "4.0",
+    version: str = "3.0",
 ) -> dict:
     components = (result or {}).get("components", {}) or {}
     component_score = lambda name: (components.get(name, {}) or {}).get("score", np.nan)

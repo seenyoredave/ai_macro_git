@@ -31,7 +31,7 @@ SUITES = (
     'release_3097_smoke_test',
     'snapshot_writer_smoke_test', 'refresh_graph_smoke_test',
     'bdc_acquisition_smoke_test', 'issuer_debt_acquisition_smoke_test',
-    'borrower_finance_refresh_smoke_test', 'commercialization_acquisition_smoke_test',
+    'borrower_finance_refresh_smoke_test', 'borrower_balance_integrity_smoke_test', 'commercialization_acquisition_smoke_test',
     'census_acquisition_smoke_test', 'btos_acquisition_smoke_test',
     'adoption_depth_smoke_test', 'data_center_metric_rollup_test',
     'eia_generation_smoke_test', 'energy_inventory_integrity_smoke_test',
@@ -42,6 +42,7 @@ SUITES = (
     'structured_source_smoke_test', 'market_ercot_alfred_smoke_test', 'finance_manual_refresh_smoke_test',
     'current_context_deterministic_nlg_smoke_test', 'comparison_change_smoke_test',
     'editorial_budget_smoke_test', 'editorial_pipeline_smoke_test',
+    'connectivity_finance_performance_smoke_test',
     'startup_loader_contract_test',
 )
 

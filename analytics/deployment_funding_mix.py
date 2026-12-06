@@ -91,9 +91,9 @@ def _normalize_fundamentals(history: pd.DataFrame) -> pd.DataFrame:
         )
         frame[column] = pd.to_datetime(values, errors="coerce", format="mixed")
     # Legacy retained snapshots predate component-level period columns.  Flow
-    # and cash ratios may use the row's reconciled filing period as a bounded
-    # fallback; debt does not, because its definition is the contract at issue.
-    for column in ("OCF Period End", "CapEx Period End", "Cash Period End"):
+    # ratios may use the row's reconciled filing period as a bounded fallback.
+    # Balance-sheet facts require their own measurement dates.
+    for column in ("OCF Period End", "CapEx Period End"):
         frame[column] = frame[column].fillna(frame["Financial Period End"])
     for column in ("Debt Definition", "Cash Definition"):
         frame[column] = frame.get(column, pd.Series(index=frame.index, dtype="string")).astype("string")
@@ -106,34 +106,40 @@ def _normalize_fundamentals(history: pd.DataFrame) -> pd.DataFrame:
         "CapEx Quarters",
     ):
         frame[column] = pd.to_numeric(frame.get(column), errors="coerce")
-    return frame.dropna(subset=["Date", "Ticker"])
+    # A row-level date cannot prove an undated cash or debt measurement.
+    # Do not make a future or unproven balance usable through period fallback.
+    for value, period in (("Cash", "Cash Period End"), ("Total Debt", "Debt Period End")):
+        eligible = frame[period].notna() & frame[period].le(frame["Date"])
+        frame[value] = frame[value].where(eligible)
+    # Reject rows carrying information that could not have existed at observation.
+    eligible_row = (frame["Financial Period End"].isna() | frame["Financial Period End"].le(frame["Date"])) & (frame["Financial Filing Date"].isna() | frame["Financial Filing Date"].le(frame["Date"]))
+    return frame.loc[eligible_row].dropna(subset=["Date", "Ticker"])
 
 def _latest_fundamentals_snapshot(
     history: pd.DataFrame,
     observation_date=None,
 ) -> pd.DataFrame:
-    frame = _normalize_fundamentals(history)
+    return _latest_prepared_snapshot(_prepare_snapshot_history(_normalize_fundamentals(history)), observation_date)
+
+
+def _prepare_snapshot_history(frame: pd.DataFrame) -> pd.DataFrame:
     if frame.empty:
         return frame
+    # Sort once, with the original stable tie-breaking order.
+    return frame.sort_values(
+        ["Ticker", "Financial Period End", "Financial Filing Date", "Date"],
+        kind="stable", na_position="first",
+    )
 
+
+def _latest_prepared_snapshot(frame: pd.DataFrame, observation_date=None) -> pd.DataFrame:
+    if frame.empty:
+        return frame
     cutoff = pd.to_datetime(observation_date, errors="coerce")
     if pd.notna(cutoff):
-        frame = frame[frame["Date"] <= cutoff].copy()
-    if frame.empty:
-        return frame
+        frame = frame.loc[frame["Date"] <= cutoff]
+    return frame.groupby("Ticker", as_index=False, dropna=False).tail(1).reset_index(drop=True)
 
-    # One internally coherent SEC observation per company. Period end is the
-    # measurement vintage; filing/archive dates only break ties.
-    return (
-        frame.sort_values(
-            ["Ticker", "Financial Period End", "Financial Filing Date", "Date"],
-            kind="stable",
-            na_position="first",
-        )
-        .groupby("Ticker", as_index=False, dropna=False)
-        .tail(1)
-        .reset_index(drop=True)
-    )
 
 def _ttm_ratio_of_sums(
     snapshot: pd.DataFrame,
@@ -176,9 +182,14 @@ def _matched_debt_pulse(
         return np.nan, np.nan, np.nan, np.nan, 0
 
     history = _normalize_fundamentals(fundamentals_history)
+    groups = _prepare_debt_groups(history, debt_observations)
+    return _matched_prepared_debt_pulse(snapshot, groups, {}, tolerance_days=tolerance_days, min_companies=min_companies)
+
+
+def _prepare_debt_groups(history, debt_observations):
     observations = _normalize_debt_observations(debt_observations)
     if history.empty and observations.empty:
-        return np.nan, np.nan, np.nan, np.nan, 0
+        return {}
     if observations.empty:
         history = (
             history.dropna(subset=["Debt Period End", "Total Debt"])
@@ -200,6 +211,12 @@ def _matched_debt_pulse(
             ["Ticker", "Period End", "Filing Date", "Debt", "Definition"]
         ].copy()
 
+    return {ticker: rows for ticker, rows in observations.groupby("Ticker", sort=False)}
+
+
+def _matched_prepared_debt_pulse(snapshot, groups, memo, *, tolerance_days=62, min_companies=2):
+    if snapshot is None or snapshot.empty:
+        return np.nan, np.nan, np.nan, np.nan, 0
     matched = []
     for _, current in snapshot.iterrows():
         observation_date = pd.to_datetime(current.get("Date"), errors="coerce")
@@ -215,56 +232,16 @@ def _matched_debt_pulse(
         ):
             continue
 
-        company_observations = observations[
-            (observations["Ticker"] == current["Ticker"])
-            & (observations["Period End"] <= observation_date)
-            & (
-                observations["Filing Date"].isna()
-                | (observations["Filing Date"] <= observation_date)
+        ticker = current["Ticker"]
+        key = (ticker, observation_date, capex_period_end, float(capex), tolerance_days)
+        if key not in memo:
+            observations = groups.get(ticker)
+            memo[key] = (
+                _match_prepared_debt(observations, observation_date, capex_period_end, capex, tolerance_days)
+                if observations is not None else None
             )
-        ].copy()
-        if company_observations.empty:
-            continue
-        # Select the debt observation that is aligned to the CapEx period, not
-        # merely the newest debt row in the ledger. A filing-reviewed debt row
-        # can advance before the TTM fundamentals snapshot does; choosing the
-        # newest row first would incorrectly drop an otherwise valid borrower.
-        company_observations["CapEx Distance"] = (
-            company_observations["Period End"] - capex_period_end
-        ).abs()
-        aligned = company_observations.loc[
-            company_observations["CapEx Distance"].le(pd.Timedelta(days=tolerance_days))
-        ].copy()
-        if aligned.empty:
-            continue
-        current_debt = aligned.sort_values(
-            ["CapEx Distance", "Period End", "Filing Date"],
-            ascending=[True, False, False],
-            kind="stable",
-        ).iloc[0]
-        period_end = current_debt["Period End"]
-        debt = current_debt["Debt"]
-        debt_definition = str(current_debt["Definition"]).strip()
-        if pd.isna(period_end) or pd.isna(debt) or not debt_definition:
-            continue
-        target = period_end - pd.DateOffset(years=1)
-        candidates = company_observations[
-            (company_observations["Period End"] < period_end)
-            & (company_observations["Definition"] == debt_definition)
-        ].copy()
-        if candidates.empty:
-            continue
-        candidates["Distance"] = (candidates["Period End"] - target).abs()
-        prior = candidates.sort_values("Distance", kind="stable").iloc[0]
-        if prior["Distance"] > pd.Timedelta(days=tolerance_days):
-            continue
-        matched.append(
-            {
-                "CapEx": float(capex),
-                "Current Debt": float(debt),
-                "Prior Debt": float(prior["Debt"]),
-            }
-        )
+        if memo[key] is not None:
+            matched.append(memo[key])
 
     matched = pd.DataFrame(matched)
     if len(matched) < min_companies:
@@ -279,6 +256,52 @@ def _matched_debt_pulse(
         capex_total,
         len(matched),
     )
+
+def _match_prepared_debt(observations, observation_date, capex_period_end, capex, tolerance_days):
+    company_observations = observations[
+        (observations["Period End"] <= observation_date)
+        & (
+            observations["Filing Date"].isna()
+            | (observations["Filing Date"] <= observation_date)
+        )
+    ].copy()
+    if company_observations.empty:
+        return None
+    # Select the debt observation that is aligned to the CapEx period, not
+    # merely the newest debt row in the ledger. A filing-reviewed debt row
+    # can advance before the TTM fundamentals snapshot does; choosing the
+    # newest row first would incorrectly drop an otherwise valid borrower.
+    company_observations["CapEx Distance"] = (
+        company_observations["Period End"] - capex_period_end
+    ).abs()
+    aligned = company_observations.loc[
+        company_observations["CapEx Distance"].le(pd.Timedelta(days=tolerance_days))
+    ].copy()
+    if aligned.empty:
+        return None
+    current_debt = aligned.sort_values(
+        ["CapEx Distance", "Period End", "Filing Date"],
+        ascending=[True, False, False],
+        kind="stable",
+    ).iloc[0]
+    period_end = current_debt["Period End"]
+    debt = current_debt["Debt"]
+    debt_definition = str(current_debt["Definition"]).strip()
+    if pd.isna(period_end) or pd.isna(debt) or not debt_definition:
+        return None
+    target = period_end - pd.DateOffset(years=1)
+    candidates = company_observations[
+        (company_observations["Period End"] < period_end)
+        & (company_observations["Definition"] == debt_definition)
+    ].copy()
+    if candidates.empty:
+        return None
+    candidates["Distance"] = (candidates["Period End"] - target).abs()
+    prior = candidates.sort_values("Distance", kind="stable").iloc[0]
+    if prior["Distance"] > pd.Timedelta(days=tolerance_days):
+        return None
+    return {"CapEx": float(capex), "Current Debt": float(debt), "Prior Debt": float(prior["Debt"])}
+
 
 def _normalize_debt_observations(frame: pd.DataFrame | None) -> pd.DataFrame:
     columns = ["Ticker", "Period End", "Filing Date", "Debt", "Definition"]
@@ -326,14 +349,19 @@ def _forward_commitment_history(
     *,
     min_companies=2,
 ) -> pd.DataFrame:
-    fundamentals = _normalize_fundamentals(fundamentals_history)
-    if fundamentals.empty or not {"Date", "Ticker", "CapEx"}.issubset(fundamentals.columns):
-        return pd.DataFrame(columns=["Date", "Forward Commitment Load"])
+    return _forward_prepared_commitment_history(
+        _normalize_fundamentals(fundamentals_history),
+        _normalize_commitments(commitments_history), min_companies=min_companies,
+    )
 
-    commitments = _normalize_commitments(commitments_history)
-    if commitments.empty:
-        return pd.DataFrame(columns=["Date", "Forward Commitment Load"])
 
+def _forward_prepared_commitment_history(fundamentals, commitments, *, min_companies=2):
+    if fundamentals.empty or commitments.empty:
+        return pd.DataFrame(columns=["Date", "Forward Commitment Load"])
+    groups = {
+        ticker: rows.sort_values(["Available Date", "As Of Date"], kind="stable")
+        for ticker, rows in commitments.groupby("Ticker", sort=False)
+    }
     rows = []
     for observation_date in sorted(fundamentals["Date"].dropna().unique()):
         observed = fundamentals[fundamentals["Date"] == observation_date][
@@ -348,10 +376,10 @@ def _forward_commitment_history(
 
         matched = []
         for _, company in observed.iterrows():
-            available = commitments[
-                (commitments["Ticker"] == company["Ticker"])
-                & (commitments["Available Date"] <= observation_date)
-            ].sort_values(["Available Date", "As Of Date"], kind="stable")
+            company_commitments = groups.get(company["Ticker"])
+            if company_commitments is None:
+                continue
+            available = company_commitments.loc[company_commitments["Available Date"] <= observation_date]
             if available.empty:
                 continue
             latest = available.iloc[-1]
@@ -422,6 +450,13 @@ def _build_history(
     current_commitments: pd.DataFrame | None = None,
 ) -> pd.DataFrame:
     fundamentals = _normalize_fundamentals(fundamentals_history)
+    return _build_prepared_history(
+        fundamentals, _prepare_snapshot_history(fundamentals), commitments_history,
+        _prepare_debt_groups(fundamentals, debt_observations), {}, current_commitments,
+    )
+
+
+def _build_prepared_history(fundamentals, ordered, commitments_history, debt_groups, debt_memo, current_commitments):
     if fundamentals.empty:
         return pd.DataFrame(columns=_HISTORY_COLUMNS)
 
@@ -434,9 +469,8 @@ def _build_history(
         if commitment_frames
         else pd.DataFrame()
     )
-    commitment_history = _forward_commitment_history(
-        fundamentals_history,
-        combined_commitments,
+    commitment_history = _forward_prepared_commitment_history(
+        fundamentals, _normalize_commitments(combined_commitments),
     )
     commitment_lookup = (
         commitment_history.set_index("Date")["Forward Commitment Load"]
@@ -446,16 +480,10 @@ def _build_history(
 
     rows = []
     for observation_date in sorted(fundamentals["Date"].dropna().unique()):
-        snapshot = _latest_fundamentals_snapshot(
-            fundamentals_history, observation_date
-        )
+        snapshot = _latest_prepared_snapshot(ordered, observation_date)
         internal, _ = _ttm_ratio_of_sums(snapshot, "Operating Cash Flow")
         cash, _ = _ttm_ratio_of_sums(snapshot, "Cash")
-        debt, _, _, _, _ = _matched_debt_pulse(
-            fundamentals_history,
-            snapshot,
-            debt_observations=debt_observations,
-        )
+        debt, _, _, _, _ = _matched_prepared_debt_pulse(snapshot, debt_groups, debt_memo)
         rows.append(
             {
                 "Date": pd.Timestamp(observation_date),
@@ -516,15 +544,17 @@ def calculate_deployment_funding_mix(
         else debt_observations.copy()
     )
 
-    snapshot = _latest_fundamentals_snapshot(fundamentals_history)
+    fundamentals = _normalize_fundamentals(fundamentals_history)
+    ordered = _prepare_snapshot_history(fundamentals)
+    debt_groups = _prepare_debt_groups(fundamentals, debt_observations)
+    debt_memo = {}  # Call-local: never reuse a match across different inputs.
+    snapshot = _latest_prepared_snapshot(ordered)
     internal_coverage, internal_count = _ttm_ratio_of_sums(
         snapshot, "Operating Cash Flow"
     )
     cash_reserve_coverage, reserve_count = _ttm_ratio_of_sums(snapshot, "Cash")
-    debt_financing_pulse, total_debt, prior_debt, debt_capex_total, debt_count = _matched_debt_pulse(
-        fundamentals_history,
-        snapshot,
-        debt_observations=debt_observations,
+    debt_financing_pulse, total_debt, prior_debt, debt_capex_total, debt_count = _matched_prepared_debt_pulse(
+        snapshot, debt_groups, debt_memo,
     )
     capex_total = _safe_sum(
         snapshot.loc[
@@ -537,11 +567,8 @@ def calculate_deployment_funding_mix(
         _current_forward_commitment_load(snapshot, ledger)
     )
 
-    history = _build_history(
-        fundamentals_history,
-        commitments_history,
-        debt_observations=debt_observations,
-        current_commitments=ledger,
+    history = _build_prepared_history(
+        fundamentals, ordered, commitments_history, debt_groups, debt_memo, ledger,
     )
     current = {
         "internal_funding_coverage": internal_coverage,

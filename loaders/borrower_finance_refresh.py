@@ -252,7 +252,7 @@ def _snapshot_mask(
 ) -> pd.Series:
     mask = frame["Ticker"].astype(str).str.upper().eq(str(ticker).upper())
     if observation_date is None or "Date" not in frame.columns:
-        return mask
+        raise ValueError("Debt reconciliation requires an explicit observation date")
     target = pd.to_datetime(observation_date, errors="coerce")
     if pd.isna(target):
         return mask & False
@@ -272,13 +272,22 @@ def _reconcile_snapshot_debt(
     if not mask.any():
         return
     debt_value = pd.to_numeric(debt_row.get("Debt"), errors="coerce")
-    if pd.isna(debt_value):
+    period = pd.to_datetime(debt_row.get("Period End"), errors="coerce")
+    filed = pd.to_datetime(debt_row.get("Filing Date"), errors="coerce")
+    cutoff = pd.Timestamp(observation_date).normalize()
+    if (pd.isna(debt_value) or not np.isfinite(debt_value) or debt_value < 0
+            or pd.isna(period) or pd.isna(filed) or not period <= filed <= cutoff):
+        _clear_snapshot_debt(frame, ticker=ticker, observation_date=observation_date)
         return
     frame.loc[mask, "Total Debt"] = float(debt_value)
     frame.loc[mask, "Debt Period End"] = debt_row.get("Period End")
     frame.loc[mask, "Debt Definition"] = debt_row.get("Definition")
     cash = pd.to_numeric(frame.loc[mask, "Cash"], errors="coerce")
-    frame.loc[mask, "Net Debt"] = float(debt_value) - cash
+    cash_period = pd.to_datetime(frame.loc[mask, "Cash Period End"], errors="coerce")
+    financial_period = pd.to_datetime(frame.loc[mask, "Financial Period End"], errors="coerce")
+    frame.loc[mask, "Net Debt"] = (float(debt_value) - cash).where(cash_period.eq(period) & financial_period.eq(period))
+    financial_filing = pd.to_datetime(frame.loc[mask, "Financial Filing Date"], errors="coerce")
+    frame.loc[mask, "Financial Filing Date"] = financial_filing.where(financial_filing.ge(filed), filed).dt.date.astype(str)
 
 
 def _clear_snapshot_debt(
