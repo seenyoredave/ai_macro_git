@@ -50,9 +50,34 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(a.network_requests+b.network_requests,1)
 
     def test_shared_failed_fred(self):
-        with acquisition_scope(),patch.object(official,'_fred_api_key',return_value='fixture'),patch.object(official,'_fetch_api_series',side_effect=ValueError('bad data')) as f:
-            a=official.fetch_fred_series_batch(['NFCI']); b=official.fetch_fred_series_batch(['NFCI'])
-        self.assertEqual(f.call_count,1);self.assertEqual(a.network_requests+b.network_requests,1);self.assertIn('NFCI',b.errors)
+        with (
+            acquisition_scope(),
+            patch.object(official, '_fred_api_key', return_value='fixture'),
+            patch.object(official, '_fetch_api_series', side_effect=ValueError('bad data')) as api,
+            patch.object(official.requests, 'get', side_effect=ValueError('bad CSV')) as csv,
+        ):
+            first = official.fetch_fred_series_batch(['NFCI'])
+            second = official.fetch_fred_series_batch(['NFCI'])
+        api.assert_called_once()
+        csv.assert_called_once()
+        self.assertEqual((first.network_requests, second.network_requests), (2, 0))
+        self.assertEqual(second.errors['NFCI'], 'FRED API: ValueError; FRED CSV: ValueError')
+
+    def test_market_universe_refreshes_cape_only_on_authorized_market_refresh(self):
+        reading = {'source_mode': 'live_refresh', 'as_of_date': '2026-12-01'}
+        with (
+            patch.object(market, 'describe_yf_archive_status', return_value={}),
+            patch.object(market, 'describe_edgar_archive_status', return_value={}),
+            patch.object(market, 'load_yfinance', return_value=pd.DataFrame()),
+            patch.object(market, 'load_edgar_with_report', return_value=({}, {})),
+            patch.object(market, 'refresh_market_valuation_context', return_value=reading) as refresh,
+        ):
+            for force, allow in [(False, False), (True, False), (False, True)]:
+                market.load_market_universe({}, force_yfinance_refresh=force, allow_yfinance_live=allow)
+            refresh.assert_not_called()
+            result = market.load_market_universe({}, force_yfinance_refresh=True, allow_yfinance_live=True)
+        refresh.assert_called_once_with()
+        self.assertEqual(result['_load_report']['cape'], reading)
 
     def test_bls_registered_union(self):
         ids=('CES2023713001','CES2023713003')

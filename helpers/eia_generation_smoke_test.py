@@ -1,5 +1,6 @@
 """Production generation contract; optional replay of actual EIA response ZIP."""
 from datetime import date
+from io import BytesIO
 from pathlib import Path
 import json
 import os
@@ -138,21 +139,35 @@ class GenerationTests(unittest.TestCase):
 
     def test_generator_workbook_remains_one_shared_source(self):
         fields = {'Entity ID': 1, 'Entity Name': 'Example', 'Plant ID': 10, 'Plant Name': 'Plant',
-                  'Plant State': 'WA', 'Generator ID': 'G1', 'Technology': 'Batteries',
+                  'Plant State': 'WA', 'Generator ID': 'NA', 'Technology': 'Batteries',
                   'Nameplate Capacity (MW)': 2.0, 'Net Summer Capacity (MW)': 2.0,
                   'Net Winter Capacity (MW)': 2.0, 'Nameplate Energy Capacity (MWh)': 8.0,
                   'Latitude': 47.0, 'Longitude': -122.0, 'Status': '(OP) Operating',
                   'Planned Retirement Month': 12, 'Planned Retirement Year': 2030}
         operating = pd.DataFrame([fields])
-        planned = pd.DataFrame([{**fields, 'Generator ID': 'G2', 'Planned Operation Month': 3,
+        planned = pd.DataFrame([{**fields, 'Generator ID': '01', 'Planned Operation Month': 3,
                                 'Planned Operation Year': 2027, 'Status': '(V) Under construction'}])
-        with patch.object(e.pd, 'read_excel', return_value={'Operating': operating, 'Planned': planned}) as read:
-            result = e._parse_generators(b'workbook')
-        read.assert_called_once()
-        self.assertEqual(read.call_args.kwargs['sheet_name'], ['Operating', 'Planned'])
+        workbook = BytesIO()
+        with pd.ExcelWriter(workbook, engine='openpyxl') as writer:
+            operating.to_excel(writer, sheet_name='Operating', startrow=2, index=False)
+            planned.to_excel(writer, sheet_name='Planned', startrow=2, index=False)
+        url = 'https://example.test/generators.xlsx'
+        with (
+            patch.object(e, 'REFRESH_SCOPES', {'all': {'generators'}}),
+            patch.object(e, '_load_local', return_value={}),
+            patch.object(e, 'repository_writes_enabled', return_value=False),
+            patch.object(e, '_latest_generator_url', return_value=url),
+            patch.object(e, '_get', return_value=workbook.getvalue()) as download,
+        ):
+            result, errors, refreshed, _ = e._refresh()
+        download.assert_called_once_with(url)
+        self.assertFalse(errors)
+        self.assertIn('operating_generators', refreshed)
         self.assertEqual(result['capacity_snapshot']['Storage Energy MWh'].iloc[0], 8.0)
         self.assertEqual(set(result['generator_pipeline']['Pipeline Type']), {'Addition', 'Retirement'})
         self.assertEqual(len(result['operating_generators']), 1)
+        self.assertEqual(result['operating_generators']['Generator ID'].tolist(), ['NA'])
+        self.assertEqual(set(result['generator_pipeline']['Generator ID']), {'NA', '01'})
 
     @unittest.skipUnless(CAPTURE, 'supply actual EIA capture ZIP to replay')
     def test_actual_capture_exact_reconciliation(self):

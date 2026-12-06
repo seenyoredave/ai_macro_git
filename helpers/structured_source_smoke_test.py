@@ -31,6 +31,7 @@ from loaders import (
     free_api_transport as transport,
     grid_operations_api as grid,
     market_currency as fx,
+    market_valuation_loader as valuation,
     official_series_refresh as official,
     water_observations_api as water,
 )
@@ -38,6 +39,44 @@ from loaders.acquisition_scope import acquisition_scope
 
 DAY = date(2026, 12, 5)
 PERIOD = date(2026, 3, 31)
+
+
+class ShillerCapeTests(unittest.TestCase):
+    def test_refresh_saves_published_month_and_preserves_reader_and_fallback_behavior(self):
+        dates = pd.period_range('1900-01', '2027-01', freq='M')
+        rows = [[p.year + p.month / 100, 99.0, 19.5] for p in dates]
+        rows[-4][2] = 40.0  # October is 2026.1 when Excel stores the date as a number.
+        rows[-2][2] = 38.33
+        rows[-1][2] = 90.0  # Future workbook data is ignored.
+        headers = [['Publisher data', None, None]] * 6 + [[None, 'Date', 'CAPE'], ['Date', 'TR CAPE', 'CAPE']]
+        sheet = pd.DataFrame(headers + rows)
+        workbook = BytesIO()
+        with pd.ExcelWriter(workbook, engine='openpyxl') as writer:
+            sheet.to_excel(writer, sheet_name='Data', header=False, index=False)
+        page = b'<a href="https://img1.wsimg.com/data/ie_data.xls?ver=42">Download</a>'
+        with tempfile.TemporaryDirectory() as folder:
+            target = Path(folder) / 'market_valuation_context.csv'
+            pd.DataFrame([{'Value': 42.39, 'As Of Date': '2026-08-07', 'Source': 'Multpl'}]).to_csv(target, index=False)
+            with patch.dict(os.environ, {'AI_MACRO_MODE': 'public'}), patch.object(valuation, 'request_bytes') as request:
+                self.assertEqual(valuation.refresh_market_valuation_context(path=target, as_of=DAY)['source_mode'], 'retained')
+                request.assert_not_called()
+
+            with (
+                patch.dict(os.environ, {'AI_MACRO_MODE': 'automation'}),
+                patch.object(valuation, 'request_bytes', side_effect=[page, workbook.getvalue(), valuation.SourceError('Shiller CAPE: HTTP 503')]) as request,
+            ):
+                self.assertEqual(valuation.refresh_market_valuation_context(path=target, as_of=DAY)['source_mode'], 'live_refresh')
+                self.assertEqual(valuation.load_market_valuation_context(target)['as_of_date'], '2026-12-01')
+                self.assertAlmostEqual(valuation.load_market_valuation_context(target)['cape'], 38.33)
+                self.assertEqual(valuation.load_market_valuation_context(target)['historical_peak_date'], '2026-10-01')
+                self.assertEqual(request.call_args.args[1], 'https://img1.wsimg.com/data/ie_data.xls?ver=42')
+                self.assertEqual(valuation.refresh_market_valuation_context(path=target, as_of=DAY)['source_mode'], 'retained_current')
+                self.assertEqual(request.call_count, 2)
+                saved = target.read_bytes()
+                report = valuation.refresh_market_valuation_context(path=target, as_of=date(2027, 1, 5))
+                self.assertEqual(report['source_mode'], 'retained_fallback')
+                self.assertEqual(report['error'], 'Shiller CAPE: HTTP 503')
+                self.assertEqual(target.read_bytes(), saved)
 
 
 def edinet_zip():

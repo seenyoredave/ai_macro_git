@@ -1,5 +1,6 @@
 """Offline source-contract regressions; no live provider access."""
 from datetime import date
+import json
 from pathlib import Path
 import sys
 import unittest
@@ -11,7 +12,7 @@ from helpers.streamlit_runtime_stub import install_streamlit_stub
 install_streamlit_stub()
 import pandas as pd
 from loaders import edgar_facts as facts, edgar_loader as loader
-from loaders import official_series_refresh as official
+from loaders import market_currency as fx
 from loaders import current_context_discovery as context
 from water.usdm_county import normalize_county_statistics, reconcile_county_snapshots
 
@@ -24,17 +25,16 @@ def unit(rows, currency="USD"):
     return {"units": {currency: rows}}
 
 
-def cad_company():
-    return {"cik": 1394832, "facts": {"ifrs-full": {
+def cad_company(*, currency="CAD", cik=1394832):
+    return {"cik": cik, "facts": {"ifrs-full": {
         "Revenue": unit([annual("2024-04-01", "2025-03-31", 200, "2025-06-01"),
-                         annual("2025-04-01", "2026-03-31", 300, "2026-06-01")], "CAD"),
+                         annual("2025-04-01", "2026-03-31", 300, "2026-06-01")], currency),
         "PurchaseOfPropertyPlantAndEquipment": unit([annual("2024-04-01", "2025-03-31", 20, "2025-06-01"),
-                         annual("2025-04-01", "2026-03-31", 36, "2026-06-01")], "CAD")}}}
+                         annual("2025-04-01", "2026-03-31", 36, "2026-06-01")], currency)}}}
 
 
 def exchange_rates():
-    d = pd.bdate_range("2024-04-01", "2026-03-31")
-    return pd.DataFrame({"Date": d, "Value": [1.25 if x < pd.Timestamp("2025-04-01") else 1.5 for x in d]})
+    return pd.DataFrame({"Date": pd.to_datetime(["2025-05-30", "2026-06-01"]), "Value": [1.25, 1.5]})
 
 
 class SourceIntegrityTests(unittest.TestCase):
@@ -59,31 +59,49 @@ class SourceIntegrityTests(unittest.TestCase):
         result = facts.extract_company_metrics({"facts": {"us-gaap": {"Revenues": unit(total), "RevenueFromContractWithCustomerExcludingAssessedTax": unit(subtotal)}}})
         self.assertTrue(pd.isna(result["Revenue Growth"]))
 
-    def test_cad_translates_each_fiscal_period_before_comparison(self):
-        company = cad_company()
-        self.assertIsNotNone(facts.ats_cad_fx_start(company))
-        result = facts.extract_company_metrics(company, cad_rates=exchange_rates())
+    def test_cad_amounts_use_filing_date_fx_and_growth_uses_native_currency(self):
+        result = facts.extract_company_metrics(cad_company(), cad_rates=exchange_rates())
         self.assertAlmostEqual(result["Revenue"], 200)
-        self.assertAlmostEqual(result["Revenue Growth"], 200/160-1)
+        self.assertAlmostEqual(result["Revenue Growth"], 300 / 200 - 1)
         self.assertAlmostEqual(result["CapEx"], 24)
-        self.assertAlmostEqual(result["CapEx Growth"], .5)
-        self.assertIn("DEXCAUS", result["EDGAR Status"])
+        self.assertAlmostEqual(result["CapEx Growth"], 36 / 20 - 1)
+        revenue = json.loads(result["EDGAR Field Provenance"])["Revenue"]
+        self.assertEqual(revenue["fx_date"], "2026-06-01")
+        self.assertEqual(revenue["date_basis"], "SEC_filing_publication_date")
+        self.assertIn("DEXCAUS", revenue["fx_source"])
 
-    def test_incomplete_and_invalid_exchange_rates_are_rejected(self):
+    def test_invalid_or_conflicting_exchange_rates_leave_amounts_unavailable(self):
         rates = exchange_rates()
-        for bad in (rates.iloc[:5], rates.assign(Value=0), pd.concat([rates, rates.iloc[:1]])):
-            with self.subTest(len=len(bad)), self.assertRaises(ValueError):
-                facts.extract_company_metrics(cad_company(), cad_rates=bad)
+        conflicting = pd.concat([rates, rates.assign(Value=rates.Value + 1)])
+        for bad in (rates.iloc[:0], rates.assign(Value=0), conflicting):
+            with self.subTest(rates=bad.to_dict('records')):
+                result = facts.extract_company_metrics(cad_company(), cad_rates=bad)
+                self.assertTrue(pd.isna(result["Revenue"]))
+                self.assertTrue(pd.isna(result["CapEx"]))
 
-    def test_no_unverified_currency_assumptions(self):
-        company = cad_company(); company["cik"] = 123456
-        self.assertIsNone(facts.ats_cad_fx_start(company))
-        self.assertTrue(pd.isna(facts.extract_company_metrics(company, cad_rates=exchange_rates())["Revenue"]))
+    def test_sparse_fx_is_labeled_and_identical_duplicates_are_harmless(self):
+        rates = exchange_rates().iloc[:1]
+        result = facts.extract_company_metrics(cad_company(), cad_rates=pd.concat([rates, rates]))
+        revenue = json.loads(result["EDGAR Field Provenance"])["Revenue"]
+        self.assertAlmostEqual(result["Revenue"], 240)
+        self.assertEqual(revenue["status"], "approximation")
+        self.assertEqual(revenue["fx_date"], "2025-05-30")
+
+    def test_currency_comes_from_the_fact_unit(self):
+        other_cad = facts.extract_company_metrics(cad_company(cik=123456), cad_rates=exchange_rates())
+        self.assertAlmostEqual(other_cad["Revenue"], 200)
+        unknown_currency = facts.extract_company_metrics(cad_company(currency="XYZ"), cad_rates=exchange_rates())
+        self.assertTrue(pd.isna(unknown_currency["Revenue"]))
 
     def test_ats_loader_requests_only_one_fx_series(self):
-        with patch.object(loader, "automation_mode", return_value=False), patch.object(loader, "fetch_company_facts", return_value=cad_company()), patch.object(official, "fetch_fred_series_batch", return_value={"DEXCAUS": exchange_rates()}) as fetch:
-            data, report = loader._fetch_live_edgar_subset(["ATS"], {"ATS":"0001394832"}, {})
-        fetch.assert_called_once_with(["DEXCAUS"], start_date=facts.ats_cad_fx_start(cad_company()))
+        with (
+            patch.object(loader, "automation_mode", return_value=False),
+            patch.object(loader, "fetch_company_facts", return_value=cad_company()),
+            patch.object(fx, "_retained_fx_rates", return_value=pd.DataFrame()),
+            patch.object(fx, "fetch_fred_series_batch", return_value={"DEXCAUS": exchange_rates()}) as fetch,
+        ):
+            data, _ = loader._fetch_live_edgar_subset(["ATS"], {"ATS":"0001394832"}, {})
+        fetch.assert_called_once_with(["DEXCAUS"])
         self.assertAlmostEqual(data["ATS"]["Revenue"], 200)
 
     def test_approved_publisher_feed_shared_and_attributed(self):

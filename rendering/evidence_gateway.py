@@ -4,6 +4,7 @@ import html
 
 import streamlit as st
 
+from config.sector_config import all_tickers
 from rendering.components import render_section
 
 
@@ -12,7 +13,7 @@ EVIDENCE_TAB_LABEL = "EVIDENCE"
 EVIDENCE_LOOKUP = {
     "market": {
         "label": "Market",
-        "definition": "Equity performance, participation, concentration, and trading pressure across the configured 204-company AI market universe; not the entire stock market.",
+        "definition": f"Equity performance, participation, concentration, and trading pressure across the {len(all_tickers())} companies in the configured AI market universe.",
         "datasets": "Retained market-price history · sector history · SEC filing-derived company records",
     },
     "finance": {

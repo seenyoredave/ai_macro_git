@@ -331,7 +331,8 @@ def _market_ledger_stats(ledger, valuation_context=None):
     valuation = valuation_context or {}
     cape = pd.to_numeric(valuation.get("cape"), errors="coerce")
     if pd.notna(cape):
-        stats.append(("Shiller CAPE", fmt_number(cape, 1, suffix="×"), source_through("Multpl / Shiller", valuation.get("as_of_date"))))
+        source = str(valuation.get("source") or "Shiller")
+        stats.append(("Shiller CAPE", fmt_number(cape, 1, suffix="×"), source_through(source, valuation.get("as_of_date"))))
     return stats
 
 

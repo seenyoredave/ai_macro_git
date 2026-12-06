@@ -13,6 +13,7 @@ from pathlib import Path
 from config.deployment import automation_mode, repository_writes_enabled
 from automation.refresh_graph import force_full_refresh_requested
 from helpers.atomic_io import atomic_write_json
+from loaders.acquisition_scope import scoped_refresh
 from loaders.edgar_client import fetch_submissions, resolve_issuer_cik
 from loaders.edgar_observations import reconcile_edgar_payload, METADATA
 
@@ -152,6 +153,7 @@ def _safe_failure(exc):
     return detail
 
 
+@scoped_refresh
 def _fetch_live_edgar_subset(tickers_to_fetch, ticker_cik_map, archive_fallback_data, *, refresh_token=0):
     edgar_data = {}
     attempted = []

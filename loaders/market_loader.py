@@ -26,6 +26,7 @@ from config.market_clock import (
 )
 from loaders.company_fundamentals import extract_fundamental_fields, safe_float
 from loaders.market_currency import CURRENCY_FIELDS, normalize_financial_amounts, quarantine_legacy_amounts, restore_latest_financial_fields
+from loaders.market_valuation_loader import refresh_market_valuation_context
 from loaders.yahoo_statement_cache import StatementPlan
 from loaders.edgar_client import load_ticker_cik_map
 from automation.refresh_graph import force_full_refresh_requested
@@ -870,6 +871,7 @@ def _load_market_universe_cached(
         raw_edgar, edgar_runtime_report, edgar_elapsed = load_edgar_leg()
 
     yf_runtime_report = dict(getattr(raw_yf, "attrs", {}).get("load_report", {}))
+    cape_report = refresh_market_valuation_context() if allow_yfinance_live and force_yfinance_refresh else {}
 
     return {
         "yfinance": raw_yf,
@@ -878,6 +880,7 @@ def _load_market_universe_cached(
             "loader": "load_market_universe",
             "expected_tickers": expected_count,
             "total_elapsed_sec": time.perf_counter() - load_started,
+            "cape": cape_report,
             "yfinance": {
                 **yf_archive_status,
                 **yf_runtime_report,
