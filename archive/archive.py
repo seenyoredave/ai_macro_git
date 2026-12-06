@@ -30,7 +30,7 @@ YF_ARCHIVE_COLUMNS = [
     "Operating Cash Flow", "Free Cash Flow", "Net Income", "EBITDA",
     "Total Debt", "Cash", "Net Debt", "FCF Margin YoY Change",
     "Net Debt / EBITDA YoY Change", "CapEx / OCF YoY Change", "Beta",
-    "52W High", "52W Low", "1Y Return", "YTD Return",
+    "52W High", "52W Low", "1Y Return", "1Y Price Return", "YTD Return",
     "YTD Start Market Cap", "YTD Year", "Price Extension 200D",
     "Momentum Acceleration", "Volatility Expansion", "Volume Activity",
     "Basket Score", "Basket Tier", "Basket Weight",

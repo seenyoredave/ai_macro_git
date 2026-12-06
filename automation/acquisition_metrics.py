@@ -140,7 +140,10 @@ def source_diagnostics(bundle):
     grid = (getattr(context, 'energy_data', None) or {}).get('grid_operations') or {}
     water = (getattr(context, 'water_data', None) or {}).get('structured_water') or {}
     structured_failures = []
-    for payload in (grid, water):
+    vintage = (reports.get('fred') or {}).get('initial_vintage_comparison') or {}
+    # The ALFRED loader already supplies credential-safe per-series errors.
+    # Surface them through the same run-journal contract as other structured sources.
+    for payload in (grid, water, {'reports': {'fred_initial_vintages': vintage}}):
         for dataset, report in (payload.get('reports') or {}).items():
             errors = list(report.get('errors') or [])
             if report.get('error'):

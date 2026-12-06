@@ -75,6 +75,7 @@ def resolve_sector_dataframe(raw_data):
             "52W High": resolve_field("52W High", source_data),
             "52W Low": resolve_field("52W Low", source_data),
             "1Y Return": resolve_field("1Y Return", source_data),
+            "1Y Price Return": resolve_field("1Y Price Return", source_data),
             "YTD Return": resolve_field("YTD Return", source_data),
             "YTD Start Market Cap": resolve_field("YTD Start Market Cap", source_data),
             "YTD Year": resolve_field("YTD Year", source_data),

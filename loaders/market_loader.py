@@ -114,6 +114,7 @@ YF_REQUIRED_COLUMNS = [
     "52W High",
     "52W Low",
     "1Y Return",
+    "1Y Price Return",
     "YTD Return",
     "YTD Start Market Cap",
     "YTD Year",
@@ -403,7 +404,10 @@ def _fetch_company_attempt(ticker, company, statement_plan=None):
             **fundamentals,
             "52W High": safe_float(trailing["High"].max()),
             "52W Low": safe_float(trailing["Low"].min()),
+            # Keep the adjusted return used by existing factors; the price-only
+            # return uses the same observations without dividend adjustment.
             "1Y Return": one_year_return(history),
+            "1Y Price Return": one_year_return(raw),
             **year_to_date_snapshot(history, market_cap),
             **calc_trading_pressure_fields(history),
         }

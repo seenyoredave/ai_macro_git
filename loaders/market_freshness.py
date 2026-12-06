@@ -12,7 +12,7 @@ from loaders.market_currency import CURRENCY_FIELDS, MONETARY_FIELDS, monetary_b
 # dated row. A whole retained ticker row retains its own Market Data Date.
 _MARKET_DATE_FIELDS = frozenset({
     "Price", "P/E", "Market Cap", "Enterprise Value", "Forward EV/EBIT",
-    "Beta", "52W High", "52W Low", "1Y Return", "YTD Return",
+    "Beta", "52W High", "52W Low", "1Y Return", "1Y Price Return", "YTD Return",
     "YTD Start Market Cap", "YTD Year", "Price Extension 200D",
     "Momentum Acceleration", "Volatility Expansion", "Volume Activity",
 })

@@ -45,7 +45,7 @@ def build_market_universe(sector_data: dict[str, pd.DataFrame] | None) -> pd.Dat
     universe = universe.drop_duplicates("Ticker", keep="first")
     universe = universe.drop(columns=["_completeness"], errors="ignore")
 
-    for column in ("Market Cap", "1Y Return", "YTD Return", "YTD Start Market Cap", "YTD Year", "Price"):
+    for column in ("Market Cap", "1Y Return", "1Y Price Return", "YTD Return", "YTD Start Market Cap", "YTD Year", "Price"):
         if column in universe.columns:
             universe[column] = _numeric(universe[column])
     return universe.reset_index(drop=True)
@@ -286,15 +286,15 @@ def _historical_ledger(
 
 
 def _one_year_contributions(universe: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
-    """Build trailing one-year return contributions using implied start weights.
+    """Attribute adjusted returns using price-implied opening capitalization.
 
-    The implied opening market cap mirrors the existing YTD methodology: current
-    market cap divided by one plus the price return. This keeps the portfolio
-    contribution identity internally coherent without another shares-outstanding
-    request.
+    Opening cap is estimated from the price-only return and current market cap,
+    assuming an unchanged split-consistent share base. The contribution uses the
+    dividend-adjusted return, not the price return. Legacy rows lacking the new
+    price field are ineligible; never substitute the adjusted return for it.
     """
     columns = [
-        "Ticker", "Company", "Sector", "Start Weight", "Price Return", "Contribution",
+        "Ticker", "Company", "Sector", "Start Weight", "Price Return", "Adjusted Return", "Contribution",
     ]
     universe_dates = (
         pd.to_datetime(universe.get("Date"), errors="coerce", format="mixed").dropna()
@@ -309,7 +309,7 @@ def _one_year_contributions(universe: pd.DataFrame) -> tuple[pd.DataFrame, dict]
         "universe_count": int(len(universe)),
         "coverage": 0.0,
     }
-    required = {"Ticker", "Market Cap", "1Y Return"}
+    required = {"Ticker", "Market Cap", "1Y Return", "1Y Price Return"}
     if universe.empty or not required.issubset(universe.columns):
         return pd.DataFrame(columns=columns), metadata
 
@@ -318,7 +318,7 @@ def _one_year_contributions(universe: pd.DataFrame) -> tuple[pd.DataFrame, dict]
         frame["Company"] = frame["Ticker"]
     if "Sector" not in frame.columns:
         frame["Sector"] = ""
-    for column in ("Market Cap", "1Y Return"):
+    for column in ("Market Cap", "1Y Return", "1Y Price Return"):
         frame[column] = _numeric(frame[column])
 
     frame = frame.loc[
@@ -326,6 +326,9 @@ def _one_year_contributions(universe: pd.DataFrame) -> tuple[pd.DataFrame, dict]
         & frame["1Y Return"].notna()
         & np.isfinite(frame["1Y Return"])
         & frame["1Y Return"].gt(-1.0)
+        & frame["1Y Price Return"].notna()
+        & np.isfinite(frame["1Y Price Return"])
+        & frame["1Y Price Return"].gt(-1.0)
     ].copy()
     coverage = float(len(frame) / len(universe)) if len(universe) else 0.0
     metadata["company_count"] = int(len(frame))
@@ -333,15 +336,20 @@ def _one_year_contributions(universe: pd.DataFrame) -> tuple[pd.DataFrame, dict]
     if frame.empty or coverage < RETURN_MIN_COVERAGE:
         return pd.DataFrame(columns=columns), metadata
 
-    frame["Start Market Cap"] = frame["Market Cap"] / (1.0 + frame["1Y Return"])
-    frame = frame.loc[frame["Start Market Cap"].gt(0)].copy()
+    frame["Start Market Cap"] = frame["Market Cap"] / (1.0 + frame["1Y Price Return"])
+    frame = frame.loc[frame["Start Market Cap"].gt(0) & np.isfinite(frame["Start Market Cap"])].copy()
+    metadata["company_count"] = int(len(frame))
+    metadata["coverage"] = float(len(frame) / len(universe))
+    if frame.empty or metadata["coverage"] < RETURN_MIN_COVERAGE:
+        return pd.DataFrame(columns=columns), metadata
     start_total = float(frame["Start Market Cap"].sum())
     if not np.isfinite(start_total) or start_total <= 0:
         return pd.DataFrame(columns=columns), metadata
 
     frame["Start Weight"] = frame["Start Market Cap"] / start_total
-    frame["Price Return"] = frame["1Y Return"]
-    frame["Contribution"] = frame["Start Weight"] * frame["Price Return"]
+    frame["Price Return"] = frame["1Y Price Return"]
+    frame["Adjusted Return"] = frame["1Y Return"]
+    frame["Contribution"] = frame["Start Weight"] * frame["Adjusted Return"]
     frame["Company"] = frame["Company"].fillna(frame["Ticker"]).astype(str)
     frame = frame[columns].sort_values("Contribution", ascending=False, kind="stable")
 

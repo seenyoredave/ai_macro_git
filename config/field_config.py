@@ -29,6 +29,7 @@ FIELD_GROUPS = {
     "Net Debt / EBITDA YoY Change": "financial_condition",
     "CapEx / OCF YoY Change": "financial_condition",
     "1Y Return": "market_prices",
+    "1Y Price Return": "market_prices",
     "YTD Return": "market_prices",
     "YTD Start Market Cap": "market_prices",
     "YTD Year": "market_prices",

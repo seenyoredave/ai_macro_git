@@ -385,7 +385,7 @@ def _render_market_structure(ledger):
                 )
         with right:
             with st.container(border=True, key="market-panel-return-contribution"):
-                render_panel_heading("One-year return contribution", _one_year_return_label(return_meta))
+                render_panel_heading("One-year adjusted return contribution", _one_year_return_label(return_meta))
                 render_plotly_chart(
                     return_contribution_chart((ledger or {}).get("contributions", pd.DataFrame())),
                     width="stretch",

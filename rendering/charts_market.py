@@ -286,17 +286,17 @@ def market_ownership_treemap(
 
 def return_contribution_chart(contributions: pd.DataFrame, *, max_companies=10, height=500):
     fig = go.Figure()
-    required = {"Ticker", "Contribution", "Start Weight", "Price Return"}
+    required = {"Ticker", "Contribution", "Start Weight", "Price Return", "Adjusted Return"}
     if contributions is None or contributions.empty or not required.issubset(contributions.columns):
         fig.add_annotation(
-            text="1-year return data unavailable.",
+            text="Insufficient price and adjusted return coverage.",
             x=0.5, y=0.5, xref="paper", yref="paper", showarrow=False,
             font={"size": 12, "color": COLORS["slate"]},
         )
         return _market_layout(fig, height=height)
 
     frame = contributions.copy()
-    for column in ("Contribution", "Start Weight", "Price Return"):
+    for column in ("Contribution", "Start Weight", "Price Return", "Adjusted Return"):
         frame[column] = pd.to_numeric(frame[column], errors="coerce")
     frame = frame.dropna(subset=["Contribution"])
     if frame.empty:
@@ -318,7 +318,8 @@ def return_contribution_chart(contributions: pd.DataFrame, *, max_companies=10, 
             "Company": f"Remaining {len(remainder)} companies",
             "Sector": "Multiple sectors",
             "Start Weight": other_weight,
-            "Price Return": other_contribution / other_weight if other_weight > 0 else np.nan,
+            "Price Return": float((remainder["Start Weight"] * remainder["Price Return"]).sum()) / other_weight if other_weight > 0 else np.nan,
+            "Adjusted Return": other_contribution / other_weight if other_weight > 0 else np.nan,
             "Contribution": other_contribution,
             "Is Other": True,
         })
@@ -358,16 +359,18 @@ def return_contribution_chart(contributions: pd.DataFrame, *, max_companies=10, 
                 sector.map(sector_display_name),
                 selected["Start Weight"].map(lambda value: _hover_number(value * 100.0, suffix="%")),
                 selected["Price Return"].map(lambda value: _hover_number(value * 100.0, signed=True, suffix="%")),
+                selected["Adjusted Return"].map(lambda value: _hover_number(value * 100.0, signed=True, suffix="%")),
             ),
             hovertemplate=(
                 "<b>%{y}</b><br>%{customdata[0]}<br>%{customdata[1]}<br>"
-                "Start weight: %{customdata[2]}<br>Price return: %{customdata[3]}<br>"
+                "Estimated opening weight: %{customdata[2]}<br>Price return: %{customdata[3]}<br>"
+                "Dividend-adjusted return: %{customdata[4]}<br>"
                 "Return contribution: %{x:+.2f} pp<extra></extra>"
             ),
         )
     )
     fig.add_vline(x=0, line_color=MARKET_COLORS["reference"], line_width=1.1)
-    fig.update_xaxes(title="Contribution to 1-year return", ticksuffix=" pp")
+    fig.update_xaxes(title="Contribution to 1-year adjusted return", ticksuffix=" pp")
     fig.update_yaxes(
         categoryorder="array",
         categoryarray=selected["Ticker"].tolist(),
