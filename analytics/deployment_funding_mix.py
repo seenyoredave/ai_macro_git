@@ -38,27 +38,6 @@ def _read_nonempty_csv(path: Path) -> pd.DataFrame:
         return pd.DataFrame()
     return frame if not frame.empty else pd.DataFrame()
 
-def _cohort_frame(sector_data) -> pd.DataFrame:
-    frames = [
-        frame.copy()
-        for frame in (sector_data or {}).values()
-        if frame is not None and not frame.empty
-    ]
-    if not frames:
-        return pd.DataFrame()
-
-    combined = pd.concat(frames, ignore_index=True, sort=False)
-    if "Ticker" not in combined.columns:
-        return pd.DataFrame()
-
-    combined["Ticker"] = combined["Ticker"].astype(str).str.upper().str.strip()
-    combined = combined.drop_duplicates(subset=["Ticker"], keep="first")
-    combined = combined[combined["Ticker"].isin(BORROWER_STRAIN_TICKERS)].copy()
-
-    for column in ("Operating Cash Flow", "CapEx", "Cash", "Total Debt"):
-        combined[column] = pd.to_numeric(combined.get(column), errors="coerce")
-    return combined
-
 def _safe_sum(series) -> float:
     values = pd.to_numeric(series, errors="coerce").replace([np.inf, -np.inf], np.nan)
     return float(values.sum(min_count=1)) if values.notna().any() else np.nan

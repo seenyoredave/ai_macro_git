@@ -66,7 +66,7 @@ DOMAIN_REFERENCES: dict[str, tuple[dict[str, str], ...]] = {
         {"source_label": "Internet Society Pulse / PeeringDB", "source_url": "https://pulse.internetsociety.org/en/ixp-tracker/country/US/"},
         {"source_label": "PeeringDB facility registry", "source_url": "https://www.peeringdb.com/advanced_search?country__in=US&reftag=fac"},
         {"source_label": "TeleGeography Submarine Cable Map", "source_url": "https://www.submarinecablemap.com/country/united-states"},
-        {"source_label": "NTIA Middle Mile Program", "source_url": "https://broadbandusa.ntia.gov/news/latest-news/constructing-digital-landscape-highlights-ntias-middle-mile-program"},
+        {"source_label": "NTIA Middle Mile Program", "source_url": "https://www.ntia.gov/program/enabling-middle-mile-broadband-infrastructure-program"},
     ),
     "power": (
         {"source_label": "U.S. EIA", "source_url": "https://www.eia.gov/electricity/data.php"},
@@ -75,7 +75,7 @@ DOMAIN_REFERENCES: dict[str, tuple[dict[str, str], ...]] = {
     ),
     "grid_storage": (
         {"source_label": "Berkeley Lab Queued Up", "source_url": "https://emp.lbl.gov/queues"},
-        {"source_label": "NERC Summer Reliability Assessment", "source_url": "https://www.nerc.com/pa/RAPA/ra/Reliability%20Assessments%20DL/2026-Summer-Reliability-Assessment.pdf"},
+        {"source_label": "NERC Summer Reliability Assessment", "source_url": "https://www.nerc.com/globalassets/our-work/assessments/nerc_sra_2026.pdf"},
         {"source_label": "U.S. EIA", "source_url": "https://www.eia.gov/electricity/data.php"},
         {"source_label": "Census Construction Spending", "source_url": "https://www.census.gov/constructionspending"},
     ),
@@ -87,7 +87,7 @@ DOMAIN_REFERENCES: dict[str, tuple[dict[str, str], ...]] = {
         {"source_label": "Data-center campus records", "source_url": ""},
     ),
     "adoption": (
-        {"source_label": "Real-Time Population Survey via FRED", "source_url": "https://fred.stlouisfed.org/release?rid=524"},
+        {"source_label": "Real-Time Population Survey via FRED", "source_url": "https://fred.stlouisfed.org/release?rid=6"},
         {"source_label": "U.S. Census BTOS", "source_url": "https://www.census.gov/hfp/btos/"},
         {"source_label": "OpenAI business scale disclosure", "source_url": "https://openai.com/index/a-business-that-scales-with-the-value-of-intelligence/"},
         {"source_label": "Alphabet Q2 2026 AI and Cloud disclosure", "source_url": "https://abc.xyz/investor/events/event-details/2026/2026-Q2-Earnings-Call-2026-GgTAq7Is0z/default.aspx"},

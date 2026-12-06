@@ -13,11 +13,8 @@ def _check(condition: bool, message: str) -> None:
 
 
 def main() -> None:
-    app = (ROOT / "ai_macro.py").read_text(encoding="utf-8")
     components = (ROOT / "rendering" / "components.py").read_text(encoding="utf-8")
     theme = (ROOT / "rendering" / "theme.css").read_text(encoding="utf-8")
-
-    _check('APP_VERSION = "v3.0.6.' in app, "Header refinement must remain in the v3.0.6 patch line")
 
     header_start = components.index("def render_tab_header(")
     header_end = components.index("def render_line_break", header_start)

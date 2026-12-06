@@ -201,45 +201,6 @@ def _read(path, dates=()):
     return frame
 
 
-def _parse_retail(content):
-    raw = pd.read_excel(BytesIO(content), sheet_name="Monthly-States", header=2, engine="openpyxl")
-    raw["Year"] = _number(raw["Year"])
-    raw["Month"] = _number(raw["Month"])
-    raw = raw.loc[raw["Year"].between(2015, 2100) & raw["Month"].between(1, 12)].copy()
-    raw["Date"] = pd.to_datetime(dict(year=raw["Year"].astype(int), month=raw["Month"].astype(int), day=1))
-    raw["State"] = _text(raw["State"])
-    raw["Data Status"] = _text(raw["Data Status"])
-    specs = {
-        "Residential": ("Thousand Dollars", "Megawatthours", "Count", "Cents/kWh"),
-        "Commercial": ("Thousand Dollars.1", "Megawatthours.1", "Count.1", "Cents/kWh.1"),
-        "Industrial": ("Thousand Dollars.2", "Megawatthours.2", "Count.2", "Cents/kWh.2"),
-        "Transportation": ("Thousand Dollars.3", "Megawatthours.3", "Count.3", "Cents/kWh.3"),
-        "Total": ("Thousand Dollars.4", "Megawatthours.4", "Count.4", "Cents/kWh.4"),
-    }
-    rows = []
-    for sector, (revenue, sales, customers, price) in specs.items():
-        rows.append(pd.DataFrame({
-            "Date": raw["Date"],
-            "Geography": raw["State"],
-            "Sector": sector,
-            "Sales MWh": _number(raw[sales]),
-            "Revenue Thousand Dollars": _number(raw[revenue]),
-            "Customers": _number(raw[customers]),
-            "Price Cents per kWh": _number(raw[price]),
-            "Data Status": raw["Data Status"],
-        }))
-    states = pd.concat(rows, ignore_index=True)
-    national = states.groupby(["Date", "Sector"], as_index=False).agg({
-        "Sales MWh": "sum",
-        "Revenue Thousand Dollars": "sum",
-        "Customers": "sum",
-    })
-    national["Price Cents per kWh"] = national["Revenue Thousand Dollars"] * 100.0 / national["Sales MWh"]
-    national["Geography"] = "United States"
-    national["Data Status"] = np.where(national["Date"].dt.year >= 2025, "Preliminary", "Final")
-    return pd.concat([states, national[states.columns]], ignore_index=True)
-
-
 def _valid_generation_history(frame):
     """Exclude mislabeled legacy annual totals; never manufacture replacements.
 

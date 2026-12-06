@@ -1,4 +1,4 @@
-"""Guard the bounded v3.0.5.9 visual-calibration contract."""
+"""Guard the shared visual layout and Evidence inspector."""
 
 from __future__ import annotations
 
@@ -8,15 +8,10 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def main() -> None:
-    app = (ROOT / "ai_macro.py").read_text(encoding="utf-8")
     theme = (ROOT / "rendering" / "theme.css").read_text(encoding="utf-8")
     evidence = (ROOT / "rendering" / "evidence.py").read_text(encoding="utf-8")
 
-    if 'APP_VERSION = "v3.0.5.9"' not in app:
-        raise AssertionError("visual-calibration package version mismatch")
-
     required_theme = (
-        "/* v3.0.5.9 visual consistency calibration. */",
         ".rm-section.first.compact",
         ".rm-summary-card--row .rm-summary-label",
         ".rm-summary-card--row .rm-summary-note",

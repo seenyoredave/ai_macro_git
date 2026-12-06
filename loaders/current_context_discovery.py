@@ -1277,23 +1277,6 @@ def _ground_domain_candidates(
             row["reason"] = "source-grounding request budget reached after higher-ranked candidates"
     return grounded
 
-def _select_ranked_domain_events(ranked: list[dict], max_items: int) -> list[dict]:
-    """Select at most two events and prevent a Tier-2 discovery source from monopolizing the surface."""
-    limit = max(1, min(int(max_items), 2))
-    selected: list[dict] = []
-    tier2_count = 0
-    for event in ranked:
-        is_tier2 = str(event.get("discovery_provider") or "") == "tier2_outbound"
-        if is_tier2 and tier2_count >= 1:
-            continue
-        selected.append(event)
-        if is_tier2:
-            tier2_count += 1
-        if len(selected) >= limit:
-            break
-    return selected
-
-
 def _rank_progressive_events(events: list[dict]) -> list[dict]:
     """Rank quality tier before within-tier materiality/freshness score."""
     return sorted(
@@ -1379,15 +1362,6 @@ def _reader_visible_domains_from_frame(frame: pd.DataFrame, *, current: pd.Times
         domain_events[domain].append(item)
     owned = _assign_event_owners(domain_events)
     return {domain for domain in DOMAIN_KEYS if owned.get(domain)}
-
-
-def _retained_reader_domains(path: Path, *, current: pd.Timestamp) -> set[str]:
-    """Return domains that are actually renderable from the current retained registry."""
-    try:
-        frame = pd.read_csv(path) if path.exists() and path.stat().st_size > 0 else pd.DataFrame()
-    except Exception:
-        frame = pd.DataFrame()
-    return _reader_visible_domains_from_frame(frame, current=current)
 
 
 def _retained_reader_events(path: Path, *, current: pd.Timestamp) -> list[dict]:

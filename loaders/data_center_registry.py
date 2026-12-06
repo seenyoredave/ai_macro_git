@@ -1002,21 +1002,6 @@ def _facility_pair_match(left: dict, right: dict) -> bool:
     return bool(operator_ok and (name_similarity >= 0.55 or distance <= 0.35))
 
 
-def _point_pair_match(left: dict, right: dict) -> bool:
-    if _reviewed_separate_prepared(left, right):
-        return False
-    if _reviewed_merge_prepared(left, right):
-        return True
-    if not _same_jurisdiction_values(left, right):
-        return False
-    distance = _distance_prepared(left, right)
-    if not math.isfinite(distance) or distance > 0.20:
-        return False
-    if _operator_match(left["operator"], right["operator"]):
-        return True
-    return bool(left["meaningful_name"] and right["meaningful_name"] and _token_similarity(left["meaningful_name"], right["meaningful_name"]) >= 0.80)
-
-
 def _cluster_complete_link(records: list[dict], indexes: list[int], *, radius_km: float, matcher, reason: str) -> list[dict]:
     clusters: list[dict] = []
     spatial_index: dict[tuple[str, int, int], set[int]] = {}

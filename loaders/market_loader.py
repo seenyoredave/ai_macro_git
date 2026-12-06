@@ -272,17 +272,6 @@ def merge_live_yfinance_with_archive(fresh, fallback, tickers):
     )
 
 
-def _market_data_dates(frame):
-    if not isinstance(frame, pd.DataFrame) or frame.empty or "Market Data Date" not in frame.columns:
-        return []
-    parsed = pd.to_datetime(
-        frame["Market Data Date"], errors="coerce", format="mixed"
-    ).dt.date
-    if parsed.isna().any() or len(parsed) != len(frame):
-        return []
-    return sorted({value.isoformat() for value in parsed})
-
-
 def resolve_yfinance_market_date_mismatch(merged, fallback, tickers):
     """Preserve the current-best row for each ticker when market dates differ.
 

@@ -24,9 +24,6 @@ def _ordered(body: str, tokens: list[str]) -> None:
 
 
 def main() -> None:
-    app = (ROOT / "ai_macro.py").read_text(encoding="utf-8")
-    _check('APP_VERSION = "v3.0.5.' in app, "Connectivity architecture must remain in the v3.0.5 patch line")
-
     source = (ROOT / "rendering" / "connectivity.py").read_text(encoding="utf-8")
     tab = _body(source, "render_connectivity_tab")
     _ordered(

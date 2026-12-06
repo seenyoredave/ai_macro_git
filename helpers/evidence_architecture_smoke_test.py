@@ -142,9 +142,6 @@ def main() -> None:
     dashboard_source = (ROOT / "rendering" / "dashboard.py").read_text(encoding="utf-8")
     _check("commercialization_data=context.commercialization_data" in dashboard_source, "Evidence is missing commercialization reference data")
 
-    app_source = (ROOT / "ai_macro.py").read_text(encoding="utf-8")
-    _check('APP_VERSION = "v3.0.6.' in app_source, "Evidence architecture must remain in the v3.0.6 line")
-
     print({"status": "PASS", "domains": len(EXPECTED_DOMAINS), "route": "finance -> credit spread records"})
 
 

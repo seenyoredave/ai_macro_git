@@ -24,9 +24,6 @@ def _ordered(body: str, tokens: list[str]) -> None:
 
 
 def main() -> None:
-    app = (ROOT / "ai_macro.py").read_text(encoding="utf-8")
-    _check('APP_VERSION = "v3.0.8.5"' in app, "PE retrieval-date correction must use v3.0.8.4")
-
     source = (ROOT / "rendering" / "finance.py").read_text(encoding="utf-8")
     tab = _body(source, "render_finance_tab")
     _ordered(

@@ -114,26 +114,6 @@ def _sector_history_with_current(macro_df: pd.DataFrame) -> pd.DataFrame:
 
     return _prepare_sector_history([history, current])
 
-def _prior_method_sector_history() -> pd.DataFrame:
-    history = load_sector_history()
-    if history is None or history.empty:
-        return pd.DataFrame()
-
-    history = history.copy()
-
-    if "Prior Method Pressure" in history.columns:
-        history["Pressure"] = pd.to_numeric(
-            history["Prior Method Pressure"],
-            errors="coerce",
-        )
-    elif "Pressure Version" in history.columns:
-        prior_method_mask = history["Pressure Version"].isna() | (
-            history["Pressure Version"].astype(str) != PRESSURE_VERSION
-        )
-        history = history.loc[prior_method_mask].copy()
-
-    return _prepare_sector_history([history])
-
 def _movement_from_history(
     history: pd.DataFrame,
     *,

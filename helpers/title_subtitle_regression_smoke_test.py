@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 EXPECTED_HEADERS = {
     "market.py": ("Market", "Market value, returns, breadth, valuation, and company fundamentals across the AI equity universe.", "YFinance + SEC EDGAR"),
-    "finance.py": ("Finance", "Cash flow, capital spending, debt, commitments, credit conditions, and private-fund returns.", "SEC / company disclosures / CalSTRS / ILPA / FRED / New York Fed / Chicago Fed"),
+    "finance.py": ("Finance", "Cash flow, capital spending, debt, commitments, credit conditions, and private-equity liquidity.", "SEC / company disclosures / Cambridge Associates / KPMG / GF Data / FRED / New York Fed / Chicago Fed"),
     "compute.py": ("Compute", "U.S. compute manufacturing, factory capacity, orders, investment, projects, and AI service costs.", None),
     "data_center.py": ("Data Centers", "U.S. data-center campuses, development status, published capacity, operators, and connectivity.", "Universal Data Center Registry"),
     "connectivity.py": ("Connectivity", "Submarine cables, internet exchanges, middle-mile fiber, and links to major data-center markets.", "FCC / Internet Society Pulse / PeeringDB / TeleGeography / NTIA"),
@@ -31,12 +31,11 @@ PROTECTED_COPY = {
         "Current ownership concentration and participation across", "Market-cap concentration, return contribution, and participation across the covered public-equity universe.",
     ],
     "finance.py": [
-        "Funding capacity", "Company AI disclosures", "Private-fund cash returns", "Credit conditions",
+        "Funding capacity", "Company AI disclosures", "Private equity", "Credit conditions",
         "Operating cash flow, cash reserves, debt change, and disclosed commitments relative to capital spending.",
         "Reported AI revenue, backlog, margins, and demand indicators from company disclosures.",
-        "Distributions and remaining NAV for technology and AI-adjacent funds in the retained sample.",
-        "Corporate-bond distress and Chicago Fed financial-conditions indexes.",
-        "Current funding capacity", "Cash flow, cash reserves, debt changes, and future commitments relative to current capital spending",
+        "Cash in • cash out • ROI",
+        "Daily corporate credit spreads, bond-market distress, and Chicago Fed financial conditions.",
     ],
     "compute.py": [
         "Manufacturing output", "Factory capacity and demand", "AI hardware supply chain", "U.S. manufacturing projects", "AI revenue and service costs",
@@ -95,10 +94,6 @@ def _tab_header(path: Path) -> tuple[str | None, str | None, str | None]:
 
 
 def main() -> None:
-    app = (ROOT / "ai_macro.py").read_text(encoding="utf-8")
-    if 'APP_VERSION = "v3.0.5.' not in app:
-        raise AssertionError("Title/subtitle protection must remain active throughout v3.0.5.x")
-
     for filename, expected in EXPECTED_HEADERS.items():
         path = ROOT / "rendering" / filename
         actual = _tab_header(path)

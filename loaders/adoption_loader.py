@@ -97,10 +97,6 @@ def _percent(value, *, number_format='', allow_plain=False):
     return float(value)
 
 
-def _cycle_columns(frame: pd.DataFrame) -> list[str]:
-    return [str(column) for column in frame.columns if str(column).isdigit() and len(str(column)) == 6]
-
-
 def _cycle_dates(content: bytes) -> dict[str, pd.Timestamp]:
     dates = pd.read_excel(BytesIO(content), sheet_name="Collection and Reference Dates", engine="openpyxl")
     dates["Smpdt"] = pd.to_numeric(dates.get("Smpdt"), errors="coerce")

@@ -96,11 +96,6 @@ _SOURCE_REPORT_KEYS = {
 }
 
 
-def _safe_int(value: Any) -> int:
-    numeric = pd.to_numeric(value, errors="coerce")
-    return int(numeric) if pd.notna(numeric) else 0
-
-
 def _date_label(value: Any) -> str:
     parsed = pd.to_datetime(value, errors="coerce", format="mixed")
     if pd.isna(parsed):

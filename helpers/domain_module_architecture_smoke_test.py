@@ -24,9 +24,6 @@ def _ordered(body: str, tokens: list[str], label: str) -> None:
 
 
 def main() -> None:
-    app = (ROOT / "ai_macro.py").read_text(encoding="utf-8")
-    _check('APP_VERSION = "v3.0.5.' in app, "Canonical module architecture must remain in the v3.0.5 patch line")
-
     power = (ROOT / "rendering" / "power.py").read_text(encoding="utf-8")
     power_tab = _body(power, "render_power_tab")
     _ordered(

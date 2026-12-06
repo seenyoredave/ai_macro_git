@@ -273,10 +273,3 @@ def price_snapshot(retail: pd.DataFrame, gas_item: dict | None = None) -> dict:
         "gas_value": _numeric(gas.get("value")),
         "gas_date": gas.get("date"),
     }
-
-
-def _fmt(value: float, digits: int = 1, *, signed: bool = False) -> str:
-    if pd.isna(value) or not np.isfinite(value):
-        return "n/a"
-    spec = f"+,.{digits}f" if signed else f",.{digits}f"
-    return format(float(value), spec)

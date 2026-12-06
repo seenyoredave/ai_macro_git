@@ -38,7 +38,7 @@ SUITES = (
     'pe_institutional_capacity_smoke_test', 'pe_source_probe_smoke_test',
     'pe_us_conditions_smoke_test', 'pe_us_liquidity_smoke_test',
     'pe_us_returns_smoke_test', 'pe_lp_liquidity_smoke_test',
-    'pe_market_context_smoke_test', 'finance_manual_refresh_smoke_test',
+    'structured_source_smoke_test', 'finance_manual_refresh_smoke_test',
     'current_context_deterministic_nlg_smoke_test', 'comparison_change_smoke_test',
     'editorial_budget_smoke_test', 'editorial_pipeline_smoke_test',
     'startup_loader_contract_test',

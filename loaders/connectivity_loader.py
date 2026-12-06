@@ -644,24 +644,6 @@ def _nearest_market(lat, lon, frame: pd.DataFrame, name_column: str) -> tuple[st
     return str(frame.loc[index, name_column]), float(valid.loc[index])
 
 
-def _ixp_market_coordinates(ixp_markets: pd.DataFrame, landing_markets: pd.DataFrame) -> pd.DataFrame:
-    # The retained IXP source does not publish coordinates.  Reuse coordinates
-    # only where an interconnection location matches a selected landing market;
-    # otherwise campus screening remains state-level for IXP depth.
-    if not isinstance(ixp_markets, pd.DataFrame) or ixp_markets.empty:
-        return pd.DataFrame()
-    output = ixp_markets.copy()
-    output["Latitude"] = np.nan
-    output["Longitude"] = np.nan
-    if isinstance(landing_markets, pd.DataFrame) and not landing_markets.empty:
-        for idx, row in output.iterrows():
-            market = str(row.get("Interconnection Market") or "").casefold()
-            matches = landing_markets.loc[landing_markets["Landing Market"].astype(str).str.casefold().map(lambda value: any(token and token in value for token in re.split(r"\s*/\s*|,\s*", market)))]
-            if not matches.empty:
-                output.loc[idx, ["Latitude","Longitude"]] = matches.iloc[0][["Latitude","Longitude"]].values
-    return output
-
-
 def _campus_connectivity_snapshot(campuses: pd.DataFrame, state_summary: pd.DataFrame, landing_markets: pd.DataFrame, facilities: pd.DataFrame | None = None) -> pd.DataFrame:
     if isinstance(campuses, pd.DataFrame) and not campuses.empty:
         if "Campus ID" not in campuses.columns or campuses["Campus ID"].astype(str).duplicated().any():

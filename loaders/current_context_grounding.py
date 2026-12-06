@@ -1294,13 +1294,6 @@ def _sentence_score(sentence: str, *, domain: str, index: int) -> float:
     return score
 
 
-def _source_sentence_candidates(doc: SourceDocument, *, domain: str) -> list[tuple[float, str]]:
-    candidates = _split_sentences(doc.body_text)
-    scored = [(_sentence_score(sentence, domain=domain, index=index), sentence) for index, sentence in enumerate(candidates[:100])]
-    scored.sort(key=lambda item: item[0], reverse=True)
-    return scored
-
-
 def _domain_grounding_gate(
     domain: str,
     *,
@@ -1536,51 +1529,6 @@ def _development_anchor_candidates(
         reason = Counter(rejection_reasons).most_common(1)[0][0]
         return [], reason
     return [], "source lead did not establish a clear current material development"
-
-
-def _first_magnitude(text: str) -> str:
-    match = _QUANTIFIED_RE.search(str(text or ""))
-    return _spaces(match.group(0)) if match else ""
-
-
-def _first_year(text: str) -> str:
-    match = re.search(r"\b(20\d{2})\b", str(text or ""))
-    return match.group(1) if match else ""
-
-
-def _route_phrase(text: str) -> str:
-    value = _spaces(text)
-    for pattern in (
-        r"\b(?:connecting|linking)\s+([^.;,]{2,70}?)\s+(?:to|with)\s+([^.;,]{2,70}?)(?=\s+(?:for|serving|to serve|that|which)\b|[.;,]|$)",
-        r"\bbetween\s+([^.;,]{2,70}?)\s+and\s+([^.;,]{2,70}?)(?=\s+(?:for|serving|to serve|that|which)\b|[.;,]|$)",
-    ):
-        match = re.search(pattern, value, flags=re.I)
-        if match:
-            return _spaces(f"{match.group(1)}–{match.group(2)}")
-    return ""
-
-
-def _support_sentence(source_text: str, fact: str, *, terms: tuple[str, ...] = ()) -> str:
-    fact_tokens = _normalize_tokens(fact)
-    best: tuple[float, str] | None = None
-    for index, sentence in enumerate(_split_sentences(source_text)[:80]):
-        if _headline_similarity(fact, sentence) >= 0.90:
-            continue
-        lower = sentence.casefold()
-        score = 0.0
-        score += 4.0 if _has_number(sentence) else 0.0
-        score += sum(2.0 for term in terms if term.casefold() in lower)
-        score += 2.5 if any(marker in lower for marker in (
-            "because", "due to", "contributed", "driven by", "will supply", "will serve",
-            "begin", "cover", "expected", "capacity", "constraint", "shortage", "bottleneck",
-            "customers", "sites", "campuses", "route", "market",
-        )) else 0.0
-        overlap = len(fact_tokens.intersection(_normalize_tokens(sentence)))
-        score += min(3.0, overlap * 0.6)
-        score -= index * 0.05
-        if best is None or score > best[0]:
-            best = (score, sentence)
-    return _spaces(best[1]) if best and best[0] >= 3.0 else ""
 
 
 def _neutralize_journalistic_lead(text: str) -> str:
@@ -1967,44 +1915,6 @@ def _compress_fact(sentence: str, *, headline: str = "") -> str:
         return _sentence(max(candidates, key=lambda item: len(item.split())))
     return ""
 
-def _presentation_score(text: str) -> float:
-    """Prefer copy that frames the event before details or quotations."""
-    value = _spaces(text)
-    lower = value.casefold()
-    words = len(value.split())
-    score = 0.0
-    score += 7.0 if _has_event_action(value) else 0.0
-    score += 3.0 if _has_number(value) else 0.0
-    score += min(4.0, max(0, words - 18) * 0.12)
-    if 25 <= words <= PREFERRED_FACT_WORDS:
-        score += 3.0
-    if words < 18:
-        score -= 5.0
-    if re.match(r'^[\"“]', value):
-        score -= 10.0
-    if re.match(r"^(?:over the past|during (?:a|the) )", lower):
-        score -= 2.0
-    if re.search(r"\bcited\b.{0,80}\bas an example\b", lower):
-        score -= 5.0
-    if re.search(r"\b(?:this segment|the segment|the sector|the market)\b", lower) and words < 30:
-        score -= 6.0
-    return score
-
-
-def _format_source_sentence(sentence: str, *, headline: str, source_text: str) -> str:
-    compressed = _compress_fact(sentence, headline=headline)
-    if not compressed:
-        return ""
-    fact = _sentence(_resolve_first_reference_identity(compressed, headline, source_text))
-    if not fact or len(fact.split()) > MAX_FACT_WORDS:
-        return ""
-    if recent_development_copy_issues(fact):
-        return ""
-    if reader_development_event_frame_issues(fact):
-        return ""
-    return fact
-
-
 def _format_support_sentence(sentence: str, *, headline: str, source_text: str) -> str:
     """Normalize one grounded context/detail sentence without requiring a second event."""
     compressed = _compress_fact(sentence, headline=headline)
@@ -2030,22 +1940,6 @@ def _event_identity_tokens(text: str, domain: str) -> set[str]:
     for term in domain_relevance_terms(domain):
         generic.update(_normalize_tokens(str(term)))
     return {token for token in tokens if token not in generic}
-
-
-def _same_event_context(frame: str, support: str, *, domain: str, distance: int) -> bool:
-    """Require a support sentence to remain attached to the same event."""
-    left = _event_identity_tokens(frame, domain)
-    right = _event_identity_tokens(support, domain)
-    overlap = left.intersection(right)
-    if len(overlap) >= (1 if distance <= 1 else 2):
-        return True
-    if _headline_similarity(frame, support) >= (0.28 if distance <= 1 else 0.38):
-        return True
-    return False
-
-
-def _numeric_identity_tokens(text: str) -> set[str]:
-    return {token.replace(",", "") for token in re.findall(r"\b\d[\d,]*(?:\.\d+)?\b", str(text or ""))}
 
 
 def _clean_source_title(title: str) -> str:
@@ -2105,136 +1999,6 @@ def _source_identity_coherence_issue(
             if best_overlap == 0 and best_similarity < 0.12:
                 return "publisher title is not corroborated by the extracted article lead"
     return ""
-
-
-def _title_body_corroborated(title_fact: str, source_text: str, *, domain: str) -> bool:
-    title_tokens = _event_identity_tokens(title_fact, domain)
-    title_numbers = _numeric_identity_tokens(title_fact)
-    for sentence in _split_sentences(source_text)[:12]:
-        sentence_tokens = _event_identity_tokens(sentence, domain)
-        overlap = title_tokens.intersection(sentence_tokens)
-        if len(overlap) >= 2:
-            return True
-        if overlap and title_numbers.intersection(_numeric_identity_tokens(sentence)):
-            return True
-        if _headline_similarity(title_fact, sentence) >= 0.24:
-            return True
-    return False
-
-
-def _body_event_frame_candidates(
-    source_text: str,
-    *,
-    headline: str,
-    domain: str,
-    qualification_tier: str,
-    anchors: list[tuple[float, str]],
-) -> list[tuple[float, str, str]]:
-    """Return body sentences that independently state the article's event.
-
-    The body is preferred over the headline because publisher prose normally
-    has natural sentence case and fuller context.  Titles are a fallback when
-    no clean body event frame survives.
-    """
-    anchor_scores = {_spaces(raw): float(score) for score, raw in anchors}
-    options: list[tuple[float, str, str]] = []
-    for index, raw in enumerate(_split_sentences(source_text)[:MAX_DEVELOPMENT_LEAD_SENTENCES]):
-        fact = _format_source_sentence(raw, headline=headline, source_text=source_text)
-        if not fact:
-            continue
-        if not (_explicit_actor_action(fact) or _has_empirical_marker(fact) or _finance_transaction_in_motion(fact)):
-            continue
-        gate_ok, _ = _domain_grounding_gate(
-            domain,
-            headline=headline,
-            source_text=source_text,
-            fact_sentence=fact,
-            qualification_tier=qualification_tier,
-        )
-        if not gate_ok:
-            continue
-        score = _presentation_score(fact)
-        score += min(7.0, _headline_similarity(headline, fact) * 9.0)
-        identity_overlap = _event_identity_tokens(headline, domain).intersection(_event_identity_tokens(fact, domain))
-        score += min(9.0, len(identity_overlap) * 3.0)
-        headline_numbers = _numeric_identity_tokens(headline)
-        if headline_numbers and headline_numbers.intersection(_numeric_identity_tokens(fact)):
-            score += 5.0
-        score += max(0.0, 5.0 - index * 0.45)
-        score += min(4.0, anchor_scores.get(_spaces(raw), 0.0) * 0.16)
-        if _explicit_actor_action(fact):
-            score += 5.0
-        if _has_empirical_marker(fact):
-            score += 3.0
-        options.append((score, fact, raw))
-    options.sort(key=lambda item: item[0], reverse=True)
-    return options
-
-
-def _support_adds_information(frame: str, support: str, *, domain: str) -> bool:
-    """Require support to contribute scale/context rather than restating frame."""
-    if not support or _headline_similarity(frame, support) >= 0.74:
-        return False
-    if _has_number(support) and not _has_number(frame):
-        return True
-    new_tokens = _event_identity_tokens(support, domain) - _event_identity_tokens(frame, domain)
-    if len(new_tokens) >= 3 and any(marker in support.casefold() for marker in (
-        "revenue", "capacity", "queue", "investment", "funding", "guidance", "forecast",
-        "customers", "sites", "jobs", "layoffs", "demand", "route", "cost", "costs",
-    )):
-        return True
-    return False
-
-
-def _source_title_event_frame(
-    source_title: str, *, source_text: str, domain: str, qualification_tier: str
-) -> str:
-    """Use the publisher title only as a corroborated fallback event frame."""
-    value = _clean_source_title(source_title)
-    words = len(value.split())
-    if not value or words < 5 or words > 34:
-        return ""
-    if is_preview_or_calendar_item(value) or is_commentary_style_title(value):
-        return ""
-    if not (_has_event_action(value) or _headline_actor(value) or _has_empirical_marker(value) or _finance_transaction_in_motion(value)):
-        return ""
-    fact = _sentence(_resolve_first_reference_identity(value, value, source_text))
-    if recent_development_copy_issues(fact) or reader_development_event_frame_issues(fact):
-        return ""
-    if not _title_body_corroborated(fact, source_text, domain=domain):
-        return ""
-    return fact
-
-def _best_title_support(
-    title_fact: str, *, source_text: str, headline: str, domain: str
-) -> tuple[str, str]:
-    """Choose one nearby body detail that materially adds to a title fallback."""
-    options: list[tuple[float, str, str]] = []
-    for index, raw in enumerate(_split_sentences(source_text)[:10]):
-        support = _format_support_sentence(raw, headline=headline, source_text=source_text)
-        if not support or not _support_adds_information(title_fact, support, domain=domain):
-            continue
-        if not _same_event_context(title_fact, support, domain=domain, distance=1 if index < 4 else 2):
-            continue
-        combined = _spaces(f"{title_fact} {support}")
-        if len(combined.split()) > MAX_FACT_WORDS or recent_development_copy_issues(combined):
-            continue
-        score = _presentation_score(support)
-        score += 5.0 if _has_number(support) else 0.0
-        score += max(0.0, 3.0 - index * 0.35)
-        options.append((score, support, raw))
-    if not options:
-        return "", ""
-    options.sort(key=lambda item: item[0], reverse=True)
-    _, support, raw = options[0]
-    return support, raw
-
-def _sentence_index(sentences: list[str], raw: str) -> int:
-    target = _spaces(raw)
-    for index, sentence in enumerate(sentences):
-        if _spaces(sentence) == target:
-            return index
-    return -1
 
 
 def _assemble_reader_development(

@@ -91,16 +91,6 @@ def _retained_fx_rates():
     return original.combine_first(wide).sort_index()
 
 
-def _historical_rate(currency, day):
-    series, invert = FX_SERIES[currency]
-    values = pd.to_numeric(_legacy_rates()[series], errors="coerce").dropna()
-    values = values.loc[(values.index <= day) & values.gt(0) & np.isfinite(values)]
-    if values.empty:
-        return np.nan, None
-    value = float(values.iloc[-1])
-    return (1. / value if invert else value), values.index[-1].date().isoformat()
-
-
 def normalize_legacy_amounts(frame, *, extended_history=True):
     """Convert old unlabelled records on read; never mutate the archive.
 

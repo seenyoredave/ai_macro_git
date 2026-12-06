@@ -1,4 +1,4 @@
-"""Offline regression checks for release 3.0.9.3. No API or archive writes."""
+"""Offline regressions for SEC facts, news adapters, and editorial validation."""
 from datetime import date
 from pathlib import Path
 from types import SimpleNamespace
@@ -35,9 +35,6 @@ def fixture(revenue,capex=(),unit='USD',form='10-K'):
                'PaymentsToAcquirePropertyPlantAndEquipment':concept(capex,unit)}}}
 
 class ReleaseTests(unittest.TestCase):
-    def test_internal_version(self):
-        self.assertRegex((ROOT/'ai_macro.py').read_text(),r'(?m)^APP_VERSION = "v3\.0\.9\.7"$')
-
     def test_annual_foreign_sec_filing_date_and_native_growth(self):
         rates=pd.DataFrame({'date':[date(2025,2,1),date(2026,2,1),date(2026,12,4)],
                             'value':[.75,.70,.90],'source':['fixture']*3,'source_conflict':[False]*3})

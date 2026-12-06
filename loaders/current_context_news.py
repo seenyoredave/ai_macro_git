@@ -7,7 +7,6 @@ create a second live-news path.
 
 from __future__ import annotations
 
-from difflib import SequenceMatcher
 from email.utils import parsedate_to_datetime
 import html as html_lib
 import re
@@ -165,53 +164,6 @@ def _same_development(left: dict, right: dict) -> bool:
     ):
         return True
     return False
-
-
-def _same_visible_event(left: dict, right: dict) -> bool:
-    """Conservatively deduplicate already-grounded Reader events.
-
-    Discovery performs the semantic/event clustering before source grounding.
-    Once two candidates have survived that stage and independently grounded,
-    the Reader must not run a second broad token-overlap classifier that can
-    collapse distinct developments simply because their compact summaries use
-    similar domain vocabulary.  Post-grounding deduplication therefore handles
-    only exact identities and near-identical rewrites.
-    """
-    left_id = str(left.get("event_id") or "").strip()
-    right_id = str(right.get("event_id") or "").strip()
-    if left_id and right_id and left_id == right_id:
-        return True
-
-    left_url = str(left.get("source_url") or "").strip().casefold()
-    right_url = str(right.get("source_url") or "").strip().casefold()
-    if left_url and right_url and left_url == right_url:
-        return True
-
-    try:
-        left_date = pd.Timestamp(left.get("event_date")).normalize()
-        right_date = pd.Timestamp(right.get("event_date")).normalize()
-        if pd.isna(left_date) or pd.isna(right_date) or abs(int((left_date - right_date).days)) > 1:
-            return False
-    except Exception:
-        return False
-
-    left_text = " ".join(
-        str(left.get(key) or "")
-        for key in ("source_title", "discovery_title", "verified_fact")
-    ).strip().casefold()
-    right_text = " ".join(
-        str(right.get(key) or "")
-        for key in ("source_title", "discovery_title", "verified_fact")
-    ).strip().casefold()
-    if not left_text or not right_text:
-        return False
-
-    left_tokens = _event_tokens({"verified_fact": left_text, "event_type": left.get("event_type", "")})
-    right_tokens = _event_tokens({"verified_fact": right_text, "event_type": right.get("event_type", "")})
-    shared = left_tokens.intersection(right_tokens)
-    overlap = len(shared) / max(1, min(len(left_tokens), len(right_tokens)))
-    sequence = SequenceMatcher(None, left_text, right_text).ratio()
-    return len(shared) >= 6 and overlap >= 0.80 and sequence >= 0.88
 
 
 def _assign_event_owners(candidates_by_domain: dict[str, list[dict]]) -> dict[str, list[dict]]:

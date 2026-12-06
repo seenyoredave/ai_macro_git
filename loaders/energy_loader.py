@@ -149,46 +149,6 @@ def _load_power_history() -> pd.DataFrame:
             )
     return _empty_history() if not rows else _normalize_long_history(pd.concat(rows, ignore_index=True))
 
-def _normalize_fred_csv(frame: pd.DataFrame | None) -> pd.DataFrame:
-    if frame is None or frame.empty:
-        return _empty_history()
-    date_column = next(
-        (
-            column
-            for column in ("observation_date", "DATE", "Date", "date")
-            if column in frame.columns
-        ),
-        None,
-    )
-    if date_column is None:
-        return _empty_history()
-
-    dates = pd.to_datetime(frame[date_column], errors="coerce", format="mixed")
-    rows = []
-    normalized_columns = {str(column).strip().upper(): column for column in frame.columns}
-    for series_name, spec in {**ENERGY_PUBLIC_SERIES, **ENERGY_POWER_SERIES}.items():
-        original_column = normalized_columns.get(spec["series_id"].upper())
-        if original_column is None:
-            continue
-        values = pd.to_numeric(frame[original_column], errors="coerce").replace(
-            [np.inf, -np.inf], np.nan
-        )
-        valid = dates.notna() & values.notna()
-        if not valid.any():
-            continue
-        rows.append(
-            pd.DataFrame(
-                {
-                    "Date": dates.loc[valid],
-                    "Series": series_name,
-                    "Value": values.loc[valid].astype(float),
-                }
-            )
-        )
-    if not rows:
-        return _empty_history()
-    return _normalize_long_history(pd.concat(rows, ignore_index=True))
-
 def _fetch_public_energy_history() -> pd.DataFrame:
     contracts = {**ENERGY_PUBLIC_SERIES, **ENERGY_POWER_SERIES}
     fetched = fetch_fred_series_batch(spec["series_id"] for spec in contracts.values())
