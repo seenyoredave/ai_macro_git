@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from decimal import Decimal, InvalidOperation
 import re
-from typing import Any, Iterable
+from typing import Any, Callable, Iterable
 
 from analytics.read_briefing import briefing_event_ids, briefing_fact_ids
 from analytics.editorial_quality import diagnose_passage
@@ -136,6 +136,7 @@ def _validate_passage(
     supplied_fact_ids: set[str],
     supplied_event_ids: set[str],
     domain: str | None = None,
+    numeric_checker: Callable | None = None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     hard: list[dict[str, Any]] = []
     diagnostics = [issue.to_dict() for issue in diagnose_passage(passage, scope=label)]
@@ -173,20 +174,23 @@ def _validate_passage(
         if event:
             allowed_numbers.update(_allowed_numbers_from_event(event))
 
-    scoped_support = percentage_number_support(
-        passage.text, fact_index, [f for f in fact_ids if f in supplied_fact_ids]
-    )
-    unsupported = []
-    for match in _NUMBER_RE.finditer(passage.text):
-        rendered = match.group(0).strip().lstrip("+")
-        normalized = _normalized_number(rendered)
-        if normalized is None:
-            continue
-        supported = scoped_support.get(match.span())
-        if supported is None:
-            supported = _number_supported(passage.text, rendered, normalized, allowed_numbers)
-        if not supported and rendered not in unsupported:
-            unsupported.append(rendered)
+    if numeric_checker is not None:
+        unsupported = numeric_checker(passage, fact_index, event_index, supplied_fact_ids, supplied_event_ids)
+    else:
+        scoped_support = percentage_number_support(
+            passage.text, fact_index, [f for f in fact_ids if f in supplied_fact_ids]
+        )
+        unsupported = []
+        for match in _NUMBER_RE.finditer(passage.text):
+            rendered = match.group(0).strip().lstrip("+")
+            normalized = _normalized_number(rendered)
+            if normalized is None:
+                continue
+            supported = scoped_support.get(match.span())
+            if supported is None:
+                supported = _number_supported(passage.text, rendered, normalized, allowed_numbers)
+            if not supported and rendered not in unsupported:
+                unsupported.append(rendered)
     if unsupported:
         hard.append(_failure(
             label,
@@ -217,6 +221,8 @@ def validate_editorial_synthesis(
     briefing: dict[str, Any],
     candidate_domains: Iterable[str],
     bootstrap: bool = False,
+    allow_cross_domain: bool = False,
+    numeric_checker: Callable | None = None,
 ) -> dict[str, Any]:
     """Return a low-bar factual/sanity publication decision for one candidate."""
     candidates = [str(domain) for domain in candidate_domains]
@@ -263,7 +269,8 @@ def validate_editorial_synthesis(
                 event_index=events,
                 supplied_fact_ids=supplied_facts,
                 supplied_event_ids=supplied_events,
-                domain=read.domain,
+                domain=None if allow_cross_domain else read.domain,
+                numeric_checker=numeric_checker,
             )
             hard.extend(passage_hard)
             diagnostics.extend(passage_diagnostics)
@@ -279,6 +286,7 @@ def validate_editorial_synthesis(
             event_index=events,
             supplied_fact_ids=supplied_facts,
             supplied_event_ids=supplied_events,
+            numeric_checker=numeric_checker,
         )
         hard.extend(passage_hard)
         diagnostics.extend(passage_diagnostics)

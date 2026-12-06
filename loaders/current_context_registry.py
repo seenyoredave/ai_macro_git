@@ -203,7 +203,7 @@ def _row_is_temporally_valid(row: dict, current: pd.Timestamp) -> bool:
     return 0 <= age < expiration
 
 
-def _automated_row_still_qualifies(row: dict) -> bool:
+def _automated_row_still_qualifies(row: dict, *, grounding_version: str | None = None) -> bool:
     """Require modern source-grounding provenance and reapply its recorded tier.
 
     Current Context is intentionally independent of manually retained analytical
@@ -216,7 +216,7 @@ def _automated_row_still_qualifies(row: dict) -> bool:
     # Event reconstruction is a durable Reader-quality contract.  Rows grounded
     # by an older reconstruction engine are retained in the audit history but
     # are re-grounded before they may re-enter the live Reader surface.
-    if str(row.get("grounding_version") or "").strip() != GROUNDING_VERSION:
+    if str(row.get("grounding_version") or "").strip() != (grounding_version or GROUNDING_VERSION):
         return False
     if not str(row.get("source_evidence_hash") or "").strip():
         return False
@@ -265,14 +265,14 @@ def _automated_row_still_qualifies(row: dict) -> bool:
     return bool(quality_ok)
 
 
-def _curated_events(frame: pd.DataFrame, current: pd.Timestamp) -> list[dict]:
+def _curated_events(frame: pd.DataFrame, current: pd.Timestamp, *, grounding_version: str | None = None) -> list[dict]:
     events: list[dict] = []
     if frame.empty:
         return events
     for row in frame.to_dict("records"):
         if pd.isna(row.get("priority")) or not _row_is_temporally_valid(row, current):
             continue
-        if not _automated_row_still_qualifies(row):
+        if not _automated_row_still_qualifies(row, grounding_version=grounding_version):
             continue
         if not _valid_https_url(row.get("source_url")):
             continue

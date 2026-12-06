@@ -143,5 +143,63 @@ class BalanceIntegrity(unittest.TestCase):
             with self.assertRaises(ValueError):repair.stage(root,retained,live=False)
 
 
+class ReviewedAnetDebtTests(unittest.TestCase):
+    def test_reviewed_zero_exact_period_and_cutoff(self):
+        from analytics.borrower_strain_history import reviewed_anet_debt
+        from config.borrower_debt_review import ANET_ZERO_DEBT_REVIEWS
+        self.assertEqual(len(ANET_ZERO_DEBT_REVIEWS),19)
+        for period,filed,accession,url,form,note in ANET_ZERO_DEBT_REVIEWS:
+            with self.subTest(period=period):
+                result=reviewed_anet_debt('ANET',filed,period)
+                self.assertEqual(result.value,0)
+                self.assertEqual(result.accession,accession)
+                self.assertTrue(url.startswith('https://www.sec.gov/Archives/edgar/data/1596532/'))
+                self.assertTrue(np.isnan(reviewed_anet_debt('ANET',pd.Timestamp(filed)-pd.Timedelta(days=1),period).value))
+                self.assertTrue(np.isnan(reviewed_anet_debt('AMD',filed,period).value))
+        self.assertTrue(np.isnan(reviewed_anet_debt('ANET','2027-03-31','2026-12-31').value))
+
+    def test_live_debt_precedence_and_lease_exclusion(self):
+        from analytics.borrower_strain_history import borrower_debt_fact
+        end='2026-09-30'; filed='2026-11-04'; accession='0001596532-26-000254'
+        data=facts([('LongTermDebt',end,filed,accession,75,'USD')],cik=1596532)
+        self.assertEqual(borrower_debt_fact('ANET',data,'2026-12-05',end).value,75)
+        data['cik']=2488
+        self.assertTrue(np.isnan(borrower_debt_fact('ANET',data,'2026-12-05',end).value))
+        data=facts([('LongTermDebtAndFinanceLeaseObligations',end,filed,accession,75,'USD')],cik=1596532)
+        self.assertEqual(borrower_debt_fact('ANET',data,'2026-12-05',end).value,0)
+        self.assertTrue(np.isnan(borrower_debt_fact('ANET',data,'2027-03-01','2026-12-31').value))
+        data['cik']=2488
+        self.assertTrue(np.isnan(borrower_debt_fact('ANET',data,'2026-12-05',end).value))
+
+    def test_snapshot_recovers_zero_without_carrying_forward(self):
+        from analytics import borrower_strain_history as hist
+        with patch.object(hist,'ttm_fact',return_value=hist.FactValue(100,pd.Timestamp('2026-09-30'),pd.Timestamp('2026-11-04'),'fixture',quarters=4)):
+            data=facts([('CashAndCashEquivalentsAtCarryingValue','2026-09-30','2026-11-04','0001596532-26-000254',30,'USD'),
+                        ('LongTermDebt','2014-06-30','2014-08-01','0001596532-14-000004',0,'USD')],cik=1596532)
+            out=hist.build_company_snapshot('ANET',data,'2026-12-05','Current SEC refresh')
+            self.assertEqual(out['Debt Period End'],'2026-09-30')
+            self.assertEqual(out['Total Debt'],0)
+            self.assertEqual(out['Net Debt'],-30)
+        with patch.object(hist,'ttm_fact',return_value=hist.FactValue(100,pd.Timestamp('2026-12-31'),pd.Timestamp('2027-02-15'),'fixture',quarters=4)):
+            out=hist.build_company_snapshot('ANET',data,'2027-03-01','Current SEC refresh')
+            self.assertTrue(np.isnan(out['Total Debt']))
+            self.assertTrue(np.isnan(out['Net Debt']))
+
+    def test_repair_idempotent_and_unreviewed_period_stays_missing(self):
+        anet=row(**{'Ticker':'ANET','Date':'2026-12-05','Observation Frequency':'Current SEC refresh',
+            'Financial Period End':'2026-09-30','Financial Filing Date':'2026-11-04','Total Debt':'','Debt Period End':'',
+            'Debt Definition':'','Cash':'30','Cash Period End':'2026-09-30','Cash Definition':'CashAndCashEquivalentsAtCarryingValue',
+            'Net Debt':'','Source URL':'https://data.sec.gov/api/xbrl/companyfacts/CIK0001596532.json'})
+        original=pd.DataFrame([anet]);out,log=repair.repair_balances(original,pd.DataFrame())
+        self.assertEqual(float(out.iloc[0]['Net Debt']),-30)
+        self.assertEqual(log.iloc[0]['Debt Evidence Accession'],'0001596532-26-000254')
+        self.assertEqual(log.iloc[0]['Debt Resolution'],'filing-reviewed ANET borrowing balance')
+        self.assertEqual(original.iloc[0]['Total Debt'],'')
+        again,log2=repair.repair_balances(out,pd.DataFrame());pd.testing.assert_frame_equal(again,out);self.assertTrue(log2.empty)
+        unreviewed=original.copy();unreviewed.loc[0,['Date','Financial Period End','Financial Filing Date','Cash Period End']]=['2027-03-01','2026-12-31','2027-02-15','2026-12-31']
+        missing,_=repair.repair_balances(unreviewed,pd.DataFrame());self.assertEqual(missing.iloc[0]['Total Debt'],'')
+
+
+
 if __name__=='__main__':
     unittest.main(verbosity=2)

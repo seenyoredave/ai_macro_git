@@ -77,6 +77,9 @@ DEFAULT_AUDIT_PATH = ROOT / "data" / "current_context_candidate_audit.csv"
 DEFAULT_MANIFEST_PATH = ROOT / "data" / "current_context_refresh_manifest.json"
 DEFAULT_RETROSPECTIVE_REGISTRY_PATH = ROOT / "audit" / "current_context_retrospective" / "retired_unproven_registry_rows_v730.csv"
 DISCOVERY_VERSION = "3.13"
+# Explicit alternative discovery policy, scoped to one owner-run trial and
+# inherited by the existing copy_context() discovery workers.
+_DISCOVERY_POLICY = ContextVar("current_context_selection_policy", default=None)
 
 # Free second-layer sources are lead generators only.  The adapter harvests
 # outbound evidence links and discards the intermediary prose for selection.
@@ -569,6 +572,12 @@ def evaluate_item(
     relevance_matches = [term for term in domain_relevance_terms(domain) if term_present(text, str(term))]
     topic_anchor_matches = [term for term in domain_topic_anchors(domain) if term_present(text, str(term))]
     fit = float(_domain_fit_score(text, domain))
+    alternate_policy = _DISCOVERY_POLICY.get()
+    exclusion_reason = alternate_policy.exclusion_reason(item) if alternate_policy else ""
+    signals = alternate_policy.signals(title, domain, str(item.get("description") or "")) if alternate_policy else None
+    event_nomination = bool(alternate_policy and alternate_policy.nomination(signals))
+    if event_nomination:
+        fit = alternate_policy.owner_fit(title, domain, fit)
     tier_failures: list[str] = []
     final_audit: dict = {}
 
@@ -597,17 +606,21 @@ def evaluate_item(
             age_days = int((current - published).days)
             freshness = max(0.0, float(days - max(age_days, 0)))
             score += freshness
+            if alternate_policy:
+                score = alternate_policy.rank(title, domain, source_score, assessment.evidence_role, freshness, str(item.get("description") or ""))
             if age_days < 0 or age_days >= days:
                 reason = "outside tier lookback window"
             elif assessment.tier in {"blocked", "blocked_social"}:
                 reason = assessment.reason
+            elif exclusion_reason:
+                reason = exclusion_reason
             elif is_preview_or_calendar_item(title):
                 reason = "preview/calendar item is not a completed development"
-            elif not relevance_matches:
+            elif not relevance_matches and not event_nomination:
                 reason = "no domain relevance term"
-            elif bool(policy.get("require_topic_anchor", True)) and domain_topic_anchors(domain) and not topic_anchor_matches:
+            elif bool(policy.get("require_topic_anchor", True)) and domain_topic_anchors(domain) and not topic_anchor_matches and not event_nomination:
                 reason = "no AI/technology or system-wide domain anchor"
-            elif materiality < float(policy.get("minimum_materiality", 0.0001)):
+            elif materiality < float(policy.get("minimum_materiality", 0.0001)) and not event_nomination:
                 reason = "insufficient domain materiality"
             elif not _valid_https_url(article_url):
                 reason = "missing traceable HTTPS article URL"
@@ -673,6 +686,13 @@ def evaluate_item(
             "grounding_error": "",
             "tier_failures": " | ".join(tier_failures),
         }
+        if alternate_policy:
+            final_audit.update({"selection_policy": alternate_policy.name,
+                                "event_category": signals.category,
+                                "event_signal_score": signals.score,
+                                "event_nomination": event_nomination,
+                                "event_forward_looking": signals.forward,
+                                "event_magnitude": signals.magnitude})
         if decision != "metadata_qualified":
             tier_failures.append(f"{tier.key}:{reason}")
             continue
@@ -1279,6 +1299,10 @@ def _ground_domain_candidates(
 
 def _rank_progressive_events(events: list[dict]) -> list[dict]:
     """Rank quality tier before within-tier materiality/freshness score."""
+    if _DISCOVERY_POLICY.get() is not None:
+        return sorted(events, key=lambda item: (float(item.get("rank_score", item.get("priority", 0)) or 0),
+                                                -current_context_tier_index(item.get("qualification_tier", "A")),
+                                                str(item.get("event_date", ""))), reverse=True)
     return sorted(
         events,
         key=lambda item: (
@@ -1508,6 +1532,9 @@ def _select_significant_events(assigned: dict[str, list[dict]], *, retained_doma
         for domain in (retained_domains or set())
         if str(domain).strip().lower() in DOMAIN_KEYS
     }
+    alternate_policy = _DISCOVERY_POLICY.get()
+    if alternate_policy is not None:
+        return alternate_policy.select(assigned, retained_domains)
     ranked_by_domain = {
         domain: _rank_progressive_events(list(assigned.get(domain, []) or []))
         for domain in DOMAIN_KEYS
@@ -2334,13 +2361,21 @@ from loaders.acquisition_scope import scoped_refresh as _context_acquisition_sco
 
 
 @_context_acquisition_scope
-def refresh_current_context(*, as_of=None, audit_path=DEFAULT_AUDIT_PATH, manifest_path=DEFAULT_MANIFEST_PATH, registry_path=DEFAULT_EVENT_PATH, merge_registry=True) -> dict:
+def refresh_current_context(*, as_of=None, audit_path=DEFAULT_AUDIT_PATH, manifest_path=DEFAULT_MANIFEST_PATH, registry_path=DEFAULT_EVENT_PATH, merge_registry=True, selection_policy=None) -> dict:
+    # Experimental policies may never target the production refresh files.
+    if selection_policy is not None:
+        targets = [Path(p).resolve() for p in (audit_path, manifest_path, registry_path)]
+        protected = [Path(p).resolve() for p in (DEFAULT_AUDIT_PATH, DEFAULT_MANIFEST_PATH, DEFAULT_EVENT_PATH)]
+        if len(set(targets)) != 3 or set(targets) & set(protected) or any(ROOT.resolve() in path.parents for path in targets):
+            raise ValueError("Experimental discovery requires three separate paths outside the application directory")
     cache = _RunFeedCache()
     token = _RUN_FEEDS.set(cache)
+    policy_token = _DISCOVERY_POLICY.set(selection_policy)
     try:
         return _refresh_current_context(as_of=as_of, audit_path=audit_path, manifest_path=manifest_path,
                                         registry_path=registry_path, merge_registry=merge_registry)
     finally:
+        _DISCOVERY_POLICY.reset(policy_token)
         _RUN_FEEDS.reset(token)
 
 

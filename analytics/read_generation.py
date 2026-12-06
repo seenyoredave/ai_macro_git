@@ -300,12 +300,14 @@ def generate_editorial_synthesis(
     briefing: dict[str, Any],
     config: OpenAIConfig,
     client: Any | None = None,
+    instructions: str = EDITORIAL_INSTRUCTIONS,
+    serialized_input: str | None = None,
 ) -> tuple[GeneratedEditorialSynthesis, GenerationMetadata]:
     return _parse(
         api=_client(config, client),
         config=config,
-        instructions=EDITORIAL_INSTRUCTIONS,
-        input_payload=editorial_synthesis_input(briefing=briefing),
+        instructions=instructions,
+        input_payload=editorial_synthesis_input(briefing=briefing) if serialized_input is None else serialized_input,
         text_format=GeneratedEditorialSynthesis,
         empty_error="OpenAI returned no parsed editorial synthesis.",
     )

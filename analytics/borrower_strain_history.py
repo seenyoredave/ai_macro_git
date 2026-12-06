@@ -9,6 +9,8 @@ import numpy as np
 import re
 import pandas as pd
 
+from config.borrower_debt_review import ANET_ZERO_DEBT_REVIEWS, REVIEWED_DEBT_DEFINITION
+
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_HISTORY_PATH = PROJECT_ROOT / "data" / "borrower_strain_history.csv"
 DEFAULT_FUNDAMENTALS_PATH = (
@@ -177,6 +179,8 @@ DEBT_GROUPS: Sequence[Sequence[str]] = (
     ("LongTermDebtAndFinanceLeaseObligations",),
     ("LongTermDebtAndCapitalLeaseObligations",),
 )
+
+ANET_BORROWING_GROUPS = DEBT_GROUPS[:4]  # debt only; no lease-inclusive fallback
 
 CASH_GROUPS: Sequence[Sequence[str]] = (
     ("CashCashEquivalentsAndShortTermInvestments",),
@@ -525,6 +529,35 @@ def instant_group_fact(companyfacts: Mapping, groups: Sequence[Sequence[str]], c
     """
     return select_instant_group_fact(instant_group_observations(companyfacts, groups), cutoff, period_end=period_end)
 
+def reviewed_anet_debt(ticker, cutoff, period_end) -> FactValue:
+    """Return a reviewed zero only for the exact issuer, period and cutoff."""
+    unavailable = FactValue(np.nan, pd.NaT, pd.NaT, "Unavailable")
+    if str(ticker).upper() != "ANET" or pd.isna(period_end) or pd.isna(cutoff):
+        return unavailable
+    target, cutoff_ts = pd.Timestamp(period_end).normalize(), pd.Timestamp(cutoff).normalize()
+    for period, filed, accession, _url, _form, _note in ANET_ZERO_DEBT_REVIEWS:
+        end, filing = pd.Timestamp(period), pd.Timestamp(filed)
+        if end == target and end <= filing <= cutoff_ts:
+            return FactValue(0.0, end, filing, "Filing-reviewed balance sheet", tags=(REVIEWED_DEBT_DEFINITION,), accession=accession)
+    return unavailable
+
+
+def borrower_debt_fact(ticker, companyfacts, cutoff, period_end) -> FactValue:
+    """ANET exact-period debt: prefer an actual complete SEC fact over review.
+
+    For other issuers retain existing generic selection semantics. For ANET,
+    a historical zero cannot substitute for an unreviewed subsequent period.
+    """
+    if str(ticker).upper() != "ANET":
+        return instant_group_fact(companyfacts, DEBT_GROUPS, cutoff)
+    if (pd.isna(period_end) or str(companyfacts.get("cik", "")).lstrip("0")
+            != BORROWER_STRAIN_CIKS["ANET"].lstrip("0")):
+        return FactValue(np.nan, pd.NaT, pd.NaT, "Unavailable")
+    actual = instant_group_fact(companyfacts, ANET_BORROWING_GROUPS, cutoff, period_end=period_end)
+    if pd.notna(actual.value):
+        return actual
+    return reviewed_anet_debt(ticker, cutoff, period_end)
+
 def build_company_snapshot(
     ticker: str,
     companyfacts: Mapping,
@@ -539,8 +572,10 @@ def build_company_snapshot(
         companyfacts, FLOW_TAG_ALIASES["Operating Income"], cutoff_ts
     )
     depreciation = ttm_fact(companyfacts, FLOW_TAG_ALIASES["D&A"], cutoff_ts)
-    debt = instant_group_fact(companyfacts, DEBT_GROUPS, cutoff_ts)
     cash = instant_group_fact(companyfacts, CASH_GROUPS, cutoff_ts)
+    target_periods = [fact.period_end for fact in (revenue, ocf, capex, operating_income, depreciation, cash)
+                      if pd.notna(fact.period_end)]
+    debt = borrower_debt_fact(ticker, companyfacts, cutoff_ts, max(target_periods) if target_periods else pd.NaT)
 
     capex_value = abs(capex.value) if pd.notna(capex.value) else np.nan
     fcf = (

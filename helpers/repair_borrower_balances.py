@@ -21,9 +21,10 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from analytics.borrower_strain_history import (
-    BORROWER_STRAIN_CIKS, CASH_GROUPS, DEBT_GROUPS, FUNDAMENTAL_COLUMNS,
-    instant_group_observations, select_instant_group_fact,
+    BORROWER_STRAIN_CIKS, CASH_GROUPS, DEBT_GROUPS, ANET_BORROWING_GROUPS, FUNDAMENTAL_COLUMNS,
+    instant_group_observations, select_instant_group_fact, reviewed_anet_debt,
 )
+from config.borrower_debt_review import ANET_ZERO_DEBT_REVIEWS
 from helpers.backfill_borrower_strain import (
     SecClient, SEC_COMPANYFACTS, sec_user_agent, build_history,
 )
@@ -108,7 +109,7 @@ def repair_balances(original, ledger, facts_by_ticker=None):
     for ticker, facts in (facts_by_ticker or {}).items():
         if ticker not in BORROWER_STRAIN_CIKS or str(facts.get('cik', '')).lstrip('0') != BORROWER_STRAIN_CIKS[ticker].lstrip('0'):
             raise ValueError(f'{ticker}: SEC Companyfacts identity mismatch')
-        indexed[ticker] = {'Debt': instant_group_observations(facts, DEBT_GROUPS),
+        indexed[ticker] = {'Debt': instant_group_observations(facts, ANET_BORROWING_GROUPS if ticker == 'ANET' else DEBT_GROUPS),
                            'Cash': instant_group_observations(facts, CASH_GROUPS)}
     ledger_rows = ledger.to_dict('records')
     for idx, row in original.iterrows():
@@ -128,7 +129,7 @@ def repair_balances(original, ledger, facts_by_ticker=None):
                 continue
             recovered = None
             # A deliberately missing current debt contract stays missing.
-            intentional_missing = current and prefix == 'Debt' and _amount(row[value]) is None and not _text(row[period_col])
+            intentional_missing = current and prefix == 'Debt' and _amount(row[value]) is None and not _text(row[period_col]) and ticker != 'ANET'
             if valid_target and not intentional_missing:
                 if prefix == 'Debt':
                     recovered = _reviewed_debt(ledger_rows, ticker, target, cutoff)
@@ -137,13 +138,19 @@ def repair_balances(original, ledger, facts_by_ticker=None):
                 if recovered is None and ticker in indexed:
                     # For current debt with a reviewed definition, do not
                     # silently substitute a generic XBRL debt definition.
-                    reviewed_definition = current and prefix == 'Debt' and bool(_text(row[definition_col])) and _text(row[definition_col]) not in {';'.join(group) for group in DEBT_GROUPS}
+                    reviewed_definition = current and prefix == 'Debt' and ticker != 'ANET' and bool(_text(row[definition_col])) and _text(row[definition_col]) not in {';'.join(group) for group in DEBT_GROUPS}
                     if not reviewed_definition:
                         fact = select_instant_group_fact(indexed[ticker][prefix], cutoff, period_end=target)
                         if pd.notna(fact.value):
                             recovered = (float(fact.value), fact.filed, ';'.join(fact.tags),
                                          SEC_COMPANYFACTS.format(cik=BORROWER_STRAIN_CIKS[ticker]), fact.accession)
                             method = 'eligible SEC Companyfacts'
+            if recovered is None and valid_target and prefix == 'Debt' and ticker == 'ANET':
+                fact = reviewed_anet_debt(ticker, cutoff, target)
+                if pd.notna(fact.value):
+                    source = next(entry[3] for entry in ANET_ZERO_DEBT_REVIEWS if entry[2] == fact.accession)
+                    recovered = (0.0, fact.filed, ';'.join(fact.tags), source, fact.accession)
+                    method = 'filing-reviewed ANET borrowing balance'
             if recovered is None:
                 result.loc[idx, [value, period_col, definition_col]] = ''
                 methods[prefix] = ('retained missing by debt contract' if intentional_missing else 'unverified or unavailable; missing', '', '', '')
