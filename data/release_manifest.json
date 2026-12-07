@@ -6,7 +6,7 @@
   "files": {
     "ai_macro.py": {
       "bytes": 40318,
-      "sha256": "098ceb3113f26193e6c694b005da0285c98903fa6a56e6bcc6cd9c5f302cf5a8"
+      "sha256": "ae08519768dca496d37bbbe7aa034395429b53de48fbbf18adeb58d7a3cce1d8"
     },
     "analytics/adoption_depth.py": {
       "bytes": 12905,
@@ -101,8 +101,8 @@
       "sha256": "2bbcf24d270ae845dcdd09f78505e6b6022796764c5a9695504ad27284189818"
     },
     "analytics/read_validation.py": {
-      "bytes": 16723,
-      "sha256": "b01c3e8b82a03181c8a62acede12e70cdd64a27d383aa2f4d8b7b37eff648036"
+      "bytes": 20237,
+      "sha256": "690d04ea14ea3a75b0270272cac7b77a631da6bee465058864c241a9e39a673d"
     },
     "analytics/reader_snapshot.py": {
       "bytes": 3918,
@@ -133,16 +133,16 @@
       "sha256": "00cc590b16847b5e73bfdc01f8c3c1599b00ef5ddb6d872e0b3d1df1fe7b0fbc"
     },
     "archive/archive.py": {
-      "bytes": 19595,
-      "sha256": "5c19a1c6c37f53ebe09ee2c27b30d44515645d49395eaabbd61d3fef068783a6"
+      "bytes": 19627,
+      "sha256": "2666b44b90a98c5a56a9798c52dabc4ae1c53998fffa2093ffa8d00a9a513fb4"
     },
     "archive/benchmark_history.csv": {
-      "bytes": 17935,
+      "bytes": 17934,
       "date_column": "Date",
       "date_max": "2026-12-04",
       "date_min": "2026-06-12",
       "rows": 93,
-      "sha256": "ccdee6a2ad312151af7835a2ca8fbea1c7e575155cc933329dae86ecc3167cad"
+      "sha256": "1309e4afe758730a306f668a8991237e9d652f5f3fa3f0e22bf5719c65234837"
     },
     "archive/edgar_history.csv": {
       "bytes": 3077009,
@@ -161,28 +161,28 @@
       "sha256": "7e388e284735b70a3c89789782e8f4a9c0d90bb8ca27f077a0b304869f26610f"
     },
     "archive/macro_history.csv": {
-      "bytes": 94810,
+      "bytes": 94809,
       "date_column": "Date",
       "date_max": "2026-12-04",
       "date_min": "2026-06-12",
       "rows": 93,
-      "sha256": "545b6505323da0948b3c9bc40684500b7b8dde8ff88183478433f70610aec5ef"
+      "sha256": "6c7d305c1a9efd035e91f85dc9de1cd55eea638b0d03193df5eadd623998ee04"
     },
     "archive/sector_history.csv": {
-      "bytes": 242092,
+      "bytes": 242091,
       "date_column": "Date",
       "date_max": "2026-12-04",
       "date_min": "2026-06-12",
       "rows": 1395,
-      "sha256": "a1bd53b0bc18b8d19e1e062c995486b24a877d847c75a2a1458caf747889b063"
+      "sha256": "47663a5be76ea2578f5711e535d43126d0b13b494ef7f599fd92aa3677f36a64"
     },
     "archive/yf_history.csv": {
-      "bytes": 11544017,
+      "bytes": 11543981,
       "date_column": "Date",
       "date_max": "2026-12-06",
       "date_min": "2026-06-12",
       "rows": 20398,
-      "sha256": "80cf4c947ad239118cf71eae70f0be582a34ccb1d3a99dbf0bfb2d70b49720f4"
+      "sha256": "f7594446ea801d03d6ec1686225f2589ddc6088b62e735985ca36085e3fa80db"
     },
     "assets/geo/us_counties.geojson": {
       "bytes": 2563127,
@@ -279,7 +279,7 @@
       "date_max": "2026-07-01",
       "date_min": "2025-01-01",
       "rows": 35,
-      "sha256": "8ef0ccbff810a55d4fc238f498731fdaea27385ff9fe188c66115df0d2f886d3"
+      "sha256": "70581721786432322cca0f221f6446f6b86f92f8eeb604586a47c1ea2016b561"
     },
     "data/adoption_national_history.csv": {
       "bytes": 4244,
@@ -549,6 +549,10 @@
       "bytes": 10151,
       "sha256": "07881b301e56e2ea3eee44d77b6964c962451994967dae8527fde76b0b12425b"
     },
+    "data/canonical/observations/2026/12/3c1e003ce5e58d9036652932.parquet": {
+      "bytes": 10157,
+      "sha256": "739042394c02e0b508b4a11a2778786de443d791b4f326931470e08ad5c3d1b1"
+    },
     "data/canonical/observations/2026/12/4a8f132f85c73682cc1b2f3a.parquet": {
       "bytes": 10137,
       "sha256": "2a8b37a11647cc9166fb30a2db4be4179085e94c3d324d4b1aee2e77265f07a1"
@@ -801,6 +805,10 @@
       "bytes": 17899,
       "sha256": "395e968cfb703ca92c460609ad622f0384029a63f2f40d1ac6c3c01681a5474b"
     },
+    "data/canonical/snapshots/2026/12/3c1e003ce5e58d9036652932.parquet": {
+      "bytes": 18164,
+      "sha256": "959d3393529844b01740b3ab563a986315d34991ed319dd3ea2ee1364f145afd"
+    },
     "data/canonical/snapshots/2026/12/4a8f132f85c73682cc1b2f3a.parquet": {
       "bytes": 18994,
       "sha256": "42046858cdaf67c1e8c81a560d7fd56179a841ed761ffc9d1f4234db585ac069"
@@ -915,7 +923,7 @@
     "data/infrastructure/source_manifest.csv": {
       "bytes": 11524,
       "rows": 11,
-      "sha256": "1dd1e309d775b0abb92c7541f88262ad2cfc42cf4eeb135b35af67e88f0cc8a1"
+      "sha256": "aa1a100e267ba5274b7aaaaccbedc1df4bca59c63da1522d8cf177ab9ad7d36d"
     },
     "data/market_valuation_context.csv": {
       "bytes": 323,
@@ -941,17 +949,17 @@
       "sha256": "8d6c46fbc07a25a1c97c20d12e4d77882f0a02c63cd7dedb4084b97938dda38f"
     },
     "data/refresh_graph_state.json": {
-      "bytes": 8373,
-      "sha256": "d36d74c37aa6490768ce5422aa924c59ecae85cfa4265b47bb7df90d97c4b145"
+      "bytes": 8228,
+      "sha256": "fb238e211e50ed66d6685f1d6f3d3be77ed5e369db1a55391d50ae121af6a28b"
     },
     "data/retained_state_manifest.json": {
-      "bytes": 92102,
-      "sha256": "4813cee9f952a0e035bbe2239c3c1d2c723193308ea098938fd4f089ab5cdf17"
+      "bytes": 92759,
+      "sha256": "d88a7ac5b4433f2a19e1176ed53df301b7f0df0c9ac1d02c873785883caa13d1"
     },
     "data/weekly_context_events.csv": {
-      "bytes": 80574,
-      "rows": 73,
-      "sha256": "6f3e8a378459be916ad659ad546ef406ab8fea07cff745993a6254aa2794049f"
+      "bytes": 82466,
+      "rows": 75,
+      "sha256": "698c2f3c4fe7867f6ff2758ac0bb5a679650294b9af1b012491ab94a5577c2a2"
     },
     "developer/load_report.py": {
       "bytes": 8466,
@@ -1078,8 +1086,8 @@
       "sha256": "56a523c564537a95122698920a3aa75e292643df4e1fca722db171a359e7b074"
     },
     "loaders/current_context_discovery.py": {
-      "bytes": 127062,
-      "sha256": "204c121b2f65f5a652cd82ff45fc2a00cfea4ac93cf73bcffb1165aafc9f8c78"
+      "bytes": 123815,
+      "sha256": "d6bf2bc2b17a50d8d4761353897ac282148cc3a7e0d92516ae85afbdbeeccb3d"
     },
     "loaders/current_context_grounding.py": {
       "bytes": 115496,
@@ -1138,8 +1146,8 @@
       "sha256": "18c36cf16920087cdb241e7c10a06c42416cd4e297780d03925b00738f63a9ec"
     },
     "loaders/market_loader.py": {
-      "bytes": 36296,
-      "sha256": "b7a2b71ab339d81d96d314ebe3449ad93bb4e0e68c81c9d96c160fb8de8f6237"
+      "bytes": 36659,
+      "sha256": "6684d3f2fc7bce1d96cb60e545e1cdb3289ab5d54ebdc65597baa0c77c18dd3c"
     },
     "loaders/market_valuation_loader.py": {
       "bytes": 6145,
@@ -1306,12 +1314,12 @@
       "sha256": "82cab5f7482664e75178087c7f26a3b45233a1a0a5c4a812464aa35916f852df"
     },
     "water/epa_pws.py": {
-      "bytes": 10021,
-      "sha256": "dde6cd8ca0a98fda5afe257fe69e6e24b530aa9c7f99d3d59307566735e4586d"
+      "bytes": 10108,
+      "sha256": "c71c6098af51b63f124a58631076a06c9d34c2521846cfa21544265d1f7b4168"
     },
     "water/local_context.py": {
-      "bytes": 9648,
-      "sha256": "cfb6ea152fb0ba1e07d8a8fc2799abb8cc0201554d43fe9be5426acc06a58079"
+      "bytes": 10178,
+      "sha256": "bab514ae74d7bcc80356f7e3305c8cd697d343c4a373df5002193cdd1d9258d7"
     },
     "water/refresh.py": {
       "bytes": 4372,
@@ -1330,7 +1338,7 @@
       "sha256": "2b9ae0161f752c70e05eddc4525626db07eb90da724270ce0d2adacd61b00966"
     }
   },
-  "generated_at_utc": "2026-12-06T23:52:03+00:00",
+  "generated_at_utc": "2026-12-07T00:36:59+00:00",
   "manifest_version": "1.0",
   "metric_versions": {
     "adi": "1.0",
@@ -1341,6 +1349,6 @@
     "power_stress": "3.0",
     "trading_pressure": "4.0"
   },
-  "release_id": "278ae2773f2f66cbd93b",
+  "release_id": "f6f367ba4410cc99614a",
   "scope": "Critical retained archives, analytical contracts, and identity decisions"
 }
