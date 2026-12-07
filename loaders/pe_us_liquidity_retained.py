@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 from datetime import date
-import json
 import os
 from pathlib import Path
 
@@ -77,5 +76,4 @@ def refresh(*, out_dir: Path = PRODUCTION, current_year: int | None = None) -> l
             result = {'source': source, 'status': 'retained_on_failure' if destination.exists() else 'unavailable',
                       'error': f'{type(exc).__name__}: {exc}', 'file': str(destination)}
         results.append(result)
-        print(json.dumps(result, sort_keys=True), flush=True)
     return results

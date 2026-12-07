@@ -97,6 +97,18 @@ class StructuredSourceTests(unittest.TestCase):
     def test_missing_row_preserved(self):
         a=pd.DataFrame([{'id':'a','value':1.,'label':'A'},{'id':'b','value':2.,'label':'B'}]);b=pd.DataFrame([{'id':'a','value':3.,'label':None}])
         out=transport.merge_observations(a,b,['id']).set_index('id');self.assertEqual(out.loc['a','label'],'A');self.assertEqual(out.loc['b','value'],2);self.assertEqual(out.loc['a','value'],3)
+    def test_observation_comparison_does_not_downcast_or_reset_timestamp(self):
+        import warnings
+        old = pd.DataFrame([{'id':'a','value':1,'flag':True,'empty':None,'retrieved_at':'original'},
+                            {'id':'b','value':2,'flag':False,'empty':None,'retrieved_at':'original'}], dtype=object)
+        new = old.copy(); new['retrieved_at'] = 'new'; new.loc[1,'value'] = 3
+        with warnings.catch_warnings():
+            warnings.simplefilter('error', FutureWarning)
+            result = transport.merge_observations(old, new, ['id']).set_index('id')
+        self.assertEqual(result.loc['a','retrieved_at'],'original')
+        self.assertEqual(result.loc['b','retrieved_at'],'new')
+        self.assertEqual(result.loc['b','value'],3)
+
     def test_conflicting_identity_rejected(self):
         with self.assertRaises(transport.SourceError):transport.merge_observations(pd.DataFrame(),pd.DataFrame([{'id':'a','value':1},{'id':'a','value':2}]),['id'])
     def test_provider_failure_preserves_old(self):

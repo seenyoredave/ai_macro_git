@@ -8,7 +8,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -48,6 +48,32 @@ class USReturnsTests(unittest.TestCase):
         self.assertEqual(row['pe_1y_net_pct'], 8.7)
         self.assertEqual(row['sp500_5y_mpme_pct'], 14.9)
         self.assertEqual(row['russell2000_5y_mpme_pct'], 6.8)
+
+    def test_rotated_layout_notice_is_retained_without_console_noise(self):
+        import logging
+        logger = logging.getLogger('pypdf._text_extraction._layout_mode._fixed_width_page')
+        message = 'Rotated text discovered. Output will be incomplete.'
+        notices = []
+        def extract(**kwargs):
+            logger.warning(message)
+            return fixture()
+        original_filters = list(logger.filters)
+        page = Mock(); page.extract_text.side_effect = extract
+        with patch('pypdf.PdfReader', return_value=Mock(pages=[page])):
+            with self.assertNoLogs(logger, level='WARNING'):
+                text = r.extract_first_page(b'%PDF-fixture', layout_warnings=notices)
+        self.assertEqual(notices,[{'page':1,'message':message}])
+        self.assertEqual(logger.filters,original_filters)
+        self.assertEqual(r.parse_report(text,year=2025,source_url=r.PDF_URLS[2025])['pe_5y_annualized_net_pct'],11.7)
+        # Other PDF warnings must not be suppressed, even on extraction failure.
+        def failed(**kwargs):
+            logger.warning('PDF contains an uninterpretable font. Output will be incomplete.')
+            raise ValueError('unreadable')
+        page.extract_text.side_effect = failed
+        with patch('pypdf.PdfReader', return_value=Mock(pages=[page])), self.assertLogs(logger,level='WARNING'):
+            with self.assertRaises(ValueError):
+                r.extract_first_page(b'%PDF-fixture',layout_warnings=notices)
+        self.assertEqual(logger.filters,original_filters)
 
     def test_wrong_year_and_missing_horizon_fail_closed(self):
         with self.assertRaises(r.ReturnSourceRejected):
@@ -124,8 +150,9 @@ class USReturnsTests(unittest.TestCase):
                 self.assertTrue(pdf)
                 return b'%PDF-test'
             # Exercise the real source parser, rather than trusting mocked row values.
-            def fake_return_page(body):
+            def fake_return_page(body, *, layout_warnings=None):
                     year = 2024 if body.endswith(b'2024') else 2025
+                    layout_warnings.append({'page':3,'message':'Rotated text discovered. Output will be incomplete.'})
                     return fixture(year, pe5=15.8 if year==2024 else 11.7,
                                    sp5=15.0 if year==2024 else 14.9,
                                    russ5=7.9 if year==2024 else 6.8)
@@ -133,6 +160,7 @@ class USReturnsTests(unittest.TestCase):
                  patch.object(r,'extract_first_page',side_effect=fake_return_page):
                 result = r.refresh(out_dir=Path(tmp), current_year=2026, current_month=10)
             self.assertEqual(result['status'],'updated')
+            self.assertEqual([x['year'] for x in result['pdf_layout_warnings']], [2024,2025])
             self.assertEqual(len(pe.validated_return_rows(Path(tmp)/r.NAME)),2)
             self.assertEqual([p.name for p in Path(tmp).iterdir()], [r.NAME])
 

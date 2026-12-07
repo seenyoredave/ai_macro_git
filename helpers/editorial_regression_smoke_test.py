@@ -221,6 +221,26 @@ class EditorialRegressionTests(unittest.TestCase):
         self.assertIn('1,490',_number_errors(text.replace('218','1,490'),facts))
         self.assertTrue(_number_errors('Campuses with current county drought data: 218.',facts))
 
+    def test_automated_run_numbered_population_and_subset(self):
+        facts = {
+            'water.campuses_with_county_drought_data':_fact('Campuses with current county drought data',1490,'1,490'),
+            'water.campuses_in_counties_with_d2_area':_fact('Campuses in counties with some D2-or-worse drought area',218),
+            'water.campuses_in_counties_with_25pct_d2_area':_fact('Campuses in counties with at least 25% D2-or-worse drought area',114),
+            'water.published_capacity_in_counties_with_25pct_d2_gw':_fact('Published data-center campus capacity in counties with at least 25% D2-or-worse drought',35.06158,'35.1 GW'),
+            'water.quantified_withdrawal_campuses':_fact('Campuses with quantified withdrawal records',0),
+            'water.quantified_consumption_campuses':_fact('Campuses with quantified consumption records',0),
+            'water.quantified_use_campuses':_fact('Campuses with quantified withdrawal or consumption records',0),
+        }
+        text = ('Of the 1,490 campuses with current county drought data, 218 are in counties containing some D2-or-worse drought area and 114 are in counties where at least one-quarter of the area meets that threshold. '
+                'Published campus capacity in those more extensively affected counties totals 35.1 GW. '
+                'Yet none of the tracked campuses has a quantified withdrawal or consumption record, preventing a direct estimate of operational water demand.')
+        self.assertFalse(_number_errors(text,facts))
+        self.assertIn('219',_number_errors(text.replace('218','219'),facts))
+        self.assertIn('1,490',_number_errors(text.replace('218','1,490'),facts))
+        self.assertIn('218',_number_errors(text.replace('1,490','218'),facts))
+        self.assertIn('218',_number_errors(text,{k:v for k,v in facts.items() if k!='water.campuses_in_counties_with_d2_area'}))
+        self.assertIn('1,491',_number_errors(text.replace('1,490','1,491'),facts))
+
     def test_arithmetic_requires_identified_metrics(self):
         f={'a':_fact('Computer output growth',15.3,'15.3%'),'b':_fact('Semiconductor output growth',12,'12.0%')}
         good='Computer output growth was 15.3%, compared with semiconductor output growth of 12.0%, a gap of 3.3 percentage points.'
@@ -286,23 +306,34 @@ class EditorialRegressionTests(unittest.TestCase):
         self.assertEqual(meta.to_dict()['cached_input_tokens'],20)
         self.assertTrue(validate_editorial_synthesis(result,attempt['evidence_packets'],briefing=b,candidate_domains=['compute'])['passed'])
 
-    def test_reasoning_preference_persists_without_output_limit(self):
+    def test_reasoning_controls_are_independent_without_output_limit(self):
         with TemporaryDirectory() as directory, patch.dict(os.environ, {'AI_MACRO_EDITORIAL_SETTINGS_PATH':str(Path(directory)/'prefs.json'),'AI_MACRO_MODE':'developer','AI_MACRO_OPENAI_REASONING':'high','AI_MACRO_OPENAI_MAX_OUTPUT_TOKENS':'99999'}):
             self.assertEqual(load_openai_config().reasoning_effort,'medium')
             attempt={'evidence_packets':{'compute':{'facts':[{'id':'compute.f',**_fact('Computer output growth',15.3,'15.3%')}]}},'candidate_domains':['compute']}
             b=build_briefing(attempt,[_event(1)])
             p={'text':'Computer output growth was 15.3%.','fact_ids':['F1'],'event_ids':['N1']}
-            for effort in REASONING_EFFORTS:
-                save_reasoning_effort(effort)
-                with patch.dict(os.environ, {'AI_MACRO_MODE':'automation'}):
-                    cfg=load_openai_config()
-                    self.assertEqual(cfg.reasoning_effort,effort)
-                    client=_Client({'macro_read':{'headline':p,'paragraphs':[p,p]},'domain_reads':[]})
-                    generate_editorial_synthesis(briefing=b,config=cfg,client=client)
-                    self.assertEqual(client.responses.calls,1)
-                    self.assertEqual(client.responses.request['reasoning'],{'effort':effort})
-                    self.assertNotIn('max_output_tokens',client.responses.request)
-                    with self.assertRaises(PermissionError):save_reasoning_effort('low')
+            for local_effort in REASONING_EFFORTS:
+                save_reasoning_effort(local_effort)
+                self.assertEqual(load_openai_config().reasoning_effort,local_effort)
+                for workflow_effort in REASONING_EFFORTS:
+                    with patch.dict(os.environ, {'AI_MACRO_MODE':'automation','AI_MACRO_OPENAI_REASONING':workflow_effort}):
+                        cfg=load_openai_config()
+                        self.assertEqual(cfg.reasoning_effort,workflow_effort)
+                        client=_Client({'macro_read':{'headline':p,'paragraphs':[p,p]},'domain_reads':[]})
+                        generate_editorial_synthesis(briefing=b,config=cfg,client=client)
+                        self.assertEqual(client.responses.calls,1)
+                        self.assertEqual(client.responses.request['reasoning'],{'effort':workflow_effort})
+                        self.assertNotIn('max_output_tokens',client.responses.request)
+                        with self.assertRaises(PermissionError):save_reasoning_effort('low')
+                # Workflow execution never mutates the local saved selection.
+                self.assertEqual(load_openai_config().reasoning_effort,local_effort)
+                client=_Client({'macro_read':{'headline':p,'paragraphs':[p,p]},'domain_reads':[]})
+                generate_editorial_synthesis(briefing=b,config=load_openai_config(),client=client)
+                self.assertEqual(client.responses.request['reasoning'],{'effort':local_effort})
+                self.assertNotIn('max_output_tokens',client.responses.request)
+            for value in ('', 'med', 'invalid'):
+                with patch.dict(os.environ, {'AI_MACRO_MODE':'automation','AI_MACRO_OPENAI_REASONING':value}):
+                    self.assertEqual(load_openai_config().reasoning_effort,'medium')
             with self.assertRaises(ValueError):save_reasoning_effort('invalid')
             self.assertEqual(load_openai_config().reasoning_effort,'xhigh')
             save_reasoning_effort('medium')

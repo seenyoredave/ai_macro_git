@@ -8,7 +8,6 @@ runner reports a completed, publishable result.
 from __future__ import annotations
 
 from datetime import datetime, timezone
-import json
 import os
 from pathlib import Path
 import subprocess
@@ -127,7 +126,29 @@ def _finish(status: dict[str, Any], *, result: str, publish_ready: bool = False)
     status["paid_calls"]["submitted_requests_this_run"] = submitted_requests_for_run(run_id)
     write_status(status)
     append_run(status)
-    print(json.dumps(status, indent=2, sort_keys=True, default=str), flush=True)
+    phases = status.get("phases") or {}
+    refresh = phases.get("deterministic_refresh") or {}
+    http = (refresh.get("acquisition") or {}).get("http") or {}
+    graph = refresh.get("refresh_graph") or {}
+    publication = phases.get("publication") or {}
+    editorial = phases.get("openai") or {}
+    _log(f"result={result} · publish_ready={status['publish_ready']} · "
+         f"read={publication.get('read_status', 'not_published')} · "
+         f"paid_requests={status['paid_calls']['submitted_requests_this_run']}")
+    if http:
+        _log(f"acquisition · {http.get('calls', 0):,} HTTP operations · "
+             f"{http.get('errors', 0)} HTTP errors · "
+             f"{len(graph.get('failed_nodes') or [])} failed refresh nodes")
+    for failure in (editorial.get("validation") or {}).get("hard_failures", []):
+        numbers = ", ".join(map(str, failure.get("numeric_tokens") or []))
+        detail = f" ({numbers})" if numbers else ""
+        _log(f"editorial rejection · {failure.get('label', 'editorial')} · "
+             f"{failure.get('message', failure.get('reason', 'rejected'))}{detail}")
+    for error in status.get("errors") or []:
+        _log(f"error · {error}")
+    for warning in status.get("warnings") or []:
+        _log(f"warning · {warning}")
+    _log("full diagnostics: automation_artifacts/status.json (also in run journal)")
 
 
 def _publication_phase(openai_phase: dict[str, Any]) -> tuple[dict[str, str], str]:

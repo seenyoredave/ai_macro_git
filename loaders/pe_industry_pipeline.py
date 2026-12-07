@@ -492,7 +492,6 @@ def run(*, out_dir: Path, selected=SOURCES) -> list[dict]:
             result = {"source": source, "status": "retained_on_failure" if path.exists() else "unavailable",
                       "error": f"{type(exc).__name__}: {exc}", "file": str(path)}
         results.append(result)
-        print(json.dumps(result, sort_keys=True), flush=True)
     return results
 
 
@@ -507,6 +506,8 @@ def main(argv=None):
     if args.out_dir.resolve() == PRODUCTION.resolve():
         p.error("Production publication requires the established authorized automation pipeline; staging only")
     results = run(out_dir=args.out_dir, selected=selected)
+    for result in results:
+        print(json.dumps(result, sort_keys=True), flush=True)
     return 0 if any(x["status"] in {"updated", "unchanged"} for x in results) else 1
 
 

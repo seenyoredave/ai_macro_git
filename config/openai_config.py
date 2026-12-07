@@ -23,6 +23,13 @@ def editorial_settings_path() -> Path:
 
 
 def configured_reasoning_effort() -> str:
+    from config.deployment import automation_mode
+
+    # The unattended worker is configured by its workflow environment;
+    # never read a local Developer Tools preference in automation mode.
+    if automation_mode():
+        effort = str(os.getenv("AI_MACRO_OPENAI_REASONING", "") or "").strip().lower()
+        return effort if effort in REASONING_EFFORTS else DEFAULT_REASONING_EFFORT
     try:
         saved = json.loads(editorial_settings_path().read_text(encoding="utf-8"))
         effort = str(saved.get("reasoning_effort") or "").lower()
@@ -30,8 +37,7 @@ def configured_reasoning_effort() -> str:
             return effort
     except (OSError, ValueError, AttributeError):
         pass
-    # A legacy environment setting must not silently override the tested
-    # Medium default. The saved Developer Tools preference is authoritative.
+    # Local Developer Tools owns the preference outside automation.
     return DEFAULT_REASONING_EFFORT
 
 

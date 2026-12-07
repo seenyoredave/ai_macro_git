@@ -155,10 +155,20 @@ def source_diagnostics(bundle):
                     'errors': list(dict.fromkeys(errors)),
                     'retained_rows': report.get('retained_rows', 0),
                 })
+    # These public-source reports previously dumped JSON to stdout. Retain
+    # the bounded source outcomes and parser notices in the existing status.
+    pe_fields = ('source', 'status', 'latest_period', 'latest_year', 'rows',
+                 'release_vintage', 'conflicting_periods', 'verified_revised_periods',
+                 'unparsed_releases', 'sample_issues', 'error', 'pdf_layout_warnings')
+    pe_sources = {node: [{k: row[k] for k in pe_fields if k in row}
+                         for row in (reports.get(node) or {}).get('results', [])
+                         if isinstance(row, dict)]
+                  for node in ('pe_industry', 'pe_us_liquidity')}
     fields = ('live_failed_tickers','live_rejected_quality_tickers','filing_check_failed_tickers','verified_unchanged_tickers','live_attempted_tickers','live_succeeded_tickers','live_failure_details','quality_rejection_details','filing_failure_details','ticker_map_failure')
     return {'edgar':{k:edgar[k] for k in fields if k in edgar},
             'yfinance':{k:yf[k] for k in ('statements_reused','statements_fetched','statements_failed','statement_failures','provider_fetch_attempts','provider_retry_rounds','provider_rate_limit_events','provider_failed_tickers','returned_tickers') if k in yf},
             'cape':cape,
+            'private_equity':pe_sources,
             'adoption':{k:business[k] for k in ('acquisition','latest_publication_date','sector_rows','suppressed_current_sectors','suppressed_expected_sectors') if k in business},
             'current_context_fetch_failures':failures,
             'structured_source_failures':structured_failures}

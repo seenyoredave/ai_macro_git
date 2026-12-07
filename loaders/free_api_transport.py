@@ -130,7 +130,8 @@ def merge_observations(old,new,keys):
         common=result.index.intersection(older.index)
         columns=[c for c in result.columns if c!='retrieved_at' and c in older]
         if len(common) and columns:
-            a=result.loc[common,columns].fillna('').astype(str);b=older.loc[common,columns].fillna('').astype(str)
+            a = result.loc[common, columns].astype('string').fillna('')
+            b = older.loc[common, columns].astype('string').fillna('')
             equal=a.eq(b).all(axis=1)
             same=common[equal.to_numpy()]
             result.loc[same,'retrieved_at']=older.loc[same,'retrieved_at']

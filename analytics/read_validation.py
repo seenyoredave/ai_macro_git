@@ -18,7 +18,7 @@ from analytics.editorial_numeric_claims import percentage_number_support
 from analytics.read_evidence import evidence_fact_index
 from analytics.read_models import GeneratedEditorialSynthesis, SupportedPassage
 
-EDITORIAL_VALIDATOR_VERSION = "6.0.2"
+EDITORIAL_VALIDATOR_VERSION = "6.0.3"
 
 _NEGATIVE_DIRECTION_RE = re.compile(
     r"\b(?:fell|fallen|falling|falls?|decline|declined|declining|declines|decrease|decreased|decreasing|decreases|"
@@ -64,6 +64,7 @@ _Q = re.compile(rf"(?<![\w.])(?P<sign>[+−-]?)\s*(?P<currency>\$|USD\s+)?(?P<nu
 _LINK = re.compile(r"\s*(?:(?:is|are|was|were|stood|stands?|remains?|remained|reached|at|of|equals?|came in|registered)\s+)*(?:(?:roughly|about|around|approximately|nearly)\s+)?[:=,(]?\s*", re.I)
 _APPROX = re.compile(r"\b(?:roughly|about|around|approximately|nearly)\b", re.I)
 _APPROX_BEFORE_QUANTITY = re.compile(_APPROX.pattern + r"\s*$", re.I)
+_PARTITIVE_INTRO = r"(?:^|[.!?;]\s*)\s*(?:among|within|out of|of)\s+(?:the\s+)?"
 _GAP = re.compile(r"\b(?:difference|gap|spread|differential|margin|exceed(?:s|ed)?|above|below|higher|lower|more|less)\b", re.I)
 
 @dataclass(frozen=True)
@@ -151,12 +152,21 @@ def _explicit_association(text: str, q: Quantity, facts: list[dict]) -> tuple[li
         pattern = _label_pattern(str(fact.get('label') or ''))
         if not pattern:
             continue
+        # In "Of the 1,490 campuses with ... , 218 ...", associate the
+        # explicit denominator with its following label before checking the subset.
+        if not q.unit and re.search(_PARTITIVE_INTRO + r"$", text[:q.number_start], re.I):
+            suffix_start = q.number_end
+            gap = re.match(r"\s+", text[suffix_start:])
+            if gap:
+                m = pattern.match(text, suffix_start + gap.end())
+                if m and re.match(r"\s*,", text[m.end():]):
+                    matches.append((m.end()-m.start(), fact, False))
         for m in pattern.finditer(text, 0, q.start):
             intervening = text[m.end():q.start]
             # An introductory population is the denominator, not the
             # subject of the following count: "Among [population], 218 ...".
             if re.fullmatch(r"\s*,\s*", intervening) and re.search(
-                    r"(?:^|[.!?;]\s*)\s*(?:among|within|out of|of)\s+(?:the\s+)?$",
+                    _PARTITIVE_INTRO + rf"(?:{_NUMBER}\s+)?$",
                     text[:m.start()], re.I):
                 populations.append(fact)
                 continue

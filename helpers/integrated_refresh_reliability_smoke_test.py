@@ -87,4 +87,37 @@ class ReliabilityTests(unittest.TestCase):
         b=SimpleNamespace(reports={'market':{'edgar':{'live_failed_tickers':['AAA'],'irrelevant':'secret'},'yfinance':{'statements_reused':2}},'current_context':{'fetch_errors':[{'domain':'finance','provider':'example source','query':'secret','error':'HTTP Error 403: Forbidden'}]}})
         r=source_diagnostics(b);self.assertEqual(r['current_context_fetch_failures'],[{'domain':'finance','provider':'example source','http_status':403}]);self.assertNotIn('secret',json.dumps(r));self.assertEqual(r['yfinance']['statements_reused'],2)
 
+    def test_private_equity_diagnostics_remain_available(self):
+        pe = {'source':'kpmg','status':'unchanged','unparsed_releases':2,
+              'sample_issues':['Off-window release'],'rows':5,'unused':'secret'}
+        notice = {'year':2025,'page':3,'message':'Rotated text discovered. Output will be incomplete.'}
+        ret = {'source':'cambridge_return','status':'unchanged','pdf_layout_warnings':[notice]}
+        b = SimpleNamespace(reports={'pe_industry':{'results':[pe]},'pe_us_liquidity':{'results':[ret]}})
+        d = source_diagnostics(b)['private_equity']
+        self.assertEqual(d['pe_industry'][0]['sample_issues'],pe['sample_issues'])
+        self.assertEqual(d['pe_us_liquidity'][0]['pdf_layout_warnings'],[notice])
+        self.assertNotIn('secret',json.dumps(d))
+
+    def test_terminal_summary_retains_complete_status_and_real_failures(self):
+        from automation import runner
+        from io import StringIO
+        from contextlib import redirect_stdout
+        status={'run_id':'fixture','paid_calls':{},'phases':{
+            'deterministic_refresh':{'acquisition':{'http':{'calls':3512,'errors':34,'by_route':[{'host':'verbose-route-fixture'}]},'source_details':{'private_equity':{'pe_industry':[{'sample_issues':['private-equity-diagnostic-fixture']}]}}},'refresh_graph':{'failed_nodes':[]}},
+            'openai':{'validation':{'hard_failures':[{'label':'water.body','message':'Unsupported number','numeric_tokens':['218']}]}},
+            'publication':{'read_status':'prior_read_retained'}},
+            'errors':[],'warnings':['actual refresh warning'],'changed_paths':['verbose-path-fixture']}
+        with patch.object(runner,'write_status') as write, patch.object(runner,'append_run') as append, \
+             patch.object(runner,'paid_calls_for_local_date',return_value=1), patch.object(runner,'paid_calls_for_run',return_value=1), \
+             patch.object(runner,'request_attempts_for_run',return_value=1), patch.object(runner,'submitted_requests_for_run',return_value=1), \
+             redirect_stdout(StringIO()) as console:
+            runner._finish(status,result='publish_ready',publish_ready=True)
+        write.assert_called_once_with(status); append.assert_called_once_with(status)
+        log=console.getvalue()
+        for value in ('prior_read_retained','3,512 HTTP operations','34 HTTP errors','water.body','218','actual refresh warning','automation_artifacts/status.json'):
+            self.assertIn(value,log)
+        for value in ('verbose-route-fixture','verbose-path-fixture','private-equity-diagnostic-fixture'):
+            self.assertNotIn(value,log);self.assertIn(value,json.dumps(status))
+        self.assertLess(len(log.splitlines()),8)
+
 if __name__=='__main__':unittest.main(verbosity=2)

@@ -9,9 +9,10 @@ from datetime import date
 from io import BytesIO, StringIO
 from pathlib import Path
 import csv
-import json
+import logging
 import os
 import re
+from threading import get_ident
 from urllib.parse import urljoin, urlparse
 from urllib.request import Request, urlopen
 
@@ -79,7 +80,7 @@ def _pdf_url(year: int) -> str:
     return unique[0]
 
 
-def extract_first_page(pdf: bytes) -> str:
+def extract_first_page(pdf: bytes, *, layout_warnings: list[dict] | None = None) -> str:
     """Read the report cover and locate the actual Figure 1 page.
 
     The 2024 PDF has the table on page 2; 2025 has it on page 1. Keep the
@@ -91,8 +92,24 @@ def extract_first_page(pdf: bytes) -> str:
         raise ReturnSourceRejected('Unexpected Cambridge report length')
     cover = None
     figure_pages = []
+    logger = logging.getLogger('pypdf._text_extraction._layout_mode._fixed_width_page')
+    thread_id = get_ident()
     for page_index, page in enumerate(reader.pages):
-        text = page.extract_text(extraction_mode='layout') or ''
+        # Rotated text is excluded by pypdf's existing layout-mode default.
+        # Keep the notice and its page in the acquisition report, not stdout.
+        def record_layout_warning(record):
+            if (layout_warnings is not None and record.thread == thread_id
+                    and record.getMessage() == 'Rotated text discovered. Output will be incomplete.'):
+                layout_warnings.append({'page': page_index + 1, 'message': record.getMessage()})
+                return False
+            return True
+        if layout_warnings is not None:
+            logger.addFilter(record_layout_warning)
+        try:
+            text = page.extract_text(extraction_mode='layout') or ''
+        finally:
+            if layout_warnings is not None:
+                logger.removeFilter(record_layout_warning)
         text = re.sub(r'[\u00a0\u200b]', ' ', text)
         if page_index == 0:
             cover = text
@@ -186,6 +203,7 @@ def refresh(*, out_dir: Path = PRODUCTION, current_year: int | None = None,
     month = current_month or today.month
     latest = now - (1 if month >= 8 else 2)
     dest = out_dir / NAME
+    layout_warnings = []
     try:
         from analytics.pe_us_conditions import validated_return_rows
         existing = validated_return_rows(dest)
@@ -193,7 +211,12 @@ def refresh(*, out_dir: Path = PRODUCTION, current_year: int | None = None,
         for year in range(max(2024, latest-1), latest+1):
             pdf_url = _pdf_url(year)
             payload = _fetch(pdf_url, pdf=True)
-            observation = parse_report(extract_first_page(payload), year=year, source_url=pdf_url)
+            page_warnings = []
+            try:
+                text = extract_first_page(payload, layout_warnings=page_warnings)
+            finally:
+                layout_warnings.extend({'year': year, **item} for item in page_warnings)
+            observation = parse_report(text, year=year, source_url=pdf_url)
             previous = rows.get(year)
             if previous:
                 for field in FIELDS[2:6]:
@@ -213,5 +236,6 @@ def refresh(*, out_dir: Path = PRODUCTION, current_year: int | None = None,
         result = {'source': 'cambridge_return',
                   'status': 'retained_on_failure' if dest.exists() else 'unavailable',
                   'error': f'{type(exc).__name__}: {exc}', 'file': str(dest)}
-    print(json.dumps(result, sort_keys=True), flush=True)
+    if layout_warnings:
+        result["pdf_layout_warnings"] = layout_warnings
     return result
