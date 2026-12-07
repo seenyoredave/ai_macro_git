@@ -18,7 +18,7 @@ from analytics.editorial_numeric_claims import percentage_number_support
 from analytics.read_evidence import evidence_fact_index
 from analytics.read_models import GeneratedEditorialSynthesis, SupportedPassage
 
-EDITORIAL_VALIDATOR_VERSION = "6.0.1"
+EDITORIAL_VALIDATOR_VERSION = "6.0.2"
 
 _NEGATIVE_DIRECTION_RE = re.compile(
     r"\b(?:fell|fallen|falling|falls?|decline|declined|declining|declines|decrease|decreased|decreasing|decreases|"
@@ -144,20 +144,28 @@ def _sentence(text, q):
     return text[left[-1].end() if left else 0:q.end + right.start() if right else len(text)]
 
 
-def _explicit_association(text: str, q: Quantity, facts: list[dict]) -> tuple[list[dict], bool]:
+def _explicit_association(text: str, q: Quantity, facts: list[dict]) -> tuple[list[dict], bool, list[dict]]:
     matches = []
+    populations = []
     for fact in facts:
         pattern = _label_pattern(str(fact.get('label') or ''))
         if not pattern:
             continue
         for m in pattern.finditer(text, 0, q.start):
             intervening = text[m.end():q.start]
+            # An introductory population is the denominator, not the
+            # subject of the following count: "Among [population], 218 ...".
+            if re.fullmatch(r"\s*,\s*", intervening) and re.search(
+                    r"(?:^|[.!?;]\s*)\s*(?:among|within|out of|of)\s+(?:the\s+)?$",
+                    text[:m.start()], re.I):
+                populations.append(fact)
+                continue
             if _LINK.fullmatch(intervening):
                 matches.append((m.end()-m.start(), fact, bool(_APPROX.search(intervening))))
     if not matches:
-        return [], False
+        return [], False, populations
     longest = max(x[0] for x in matches)
-    return [f for n,f,_ in matches if n == longest], any(a for n,_,a in matches if n == longest)
+    return [f for n,f,_ in matches if n == longest], any(a for n,_,a in matches if n == longest), populations
 
 
 def _supported_pp_gap(text: str, q: Quantity, facts: list[dict]) -> bool:
@@ -188,6 +196,56 @@ def _supported_pp_gap(text: str, q: Quantity, facts: list[dict]) -> bool:
     return q.value == abs(delta)
 
 
+def _supported_currency_ratio(text, q, facts, events):
+    """Check a stated monetary ratio, never arbitrary pairs of cited numbers.
+
+    Both operands must be written and independently supported. An anaphoric
+    increment may refer only to the single amount explicitly added in the
+    immediately preceding sentence. This is arithmetic, not event deduplication.
+    """
+    if q.unit != 'percent' or q.value < 0:
+        return False
+    suffix = text[q.end:]
+    of = re.match(r"\s+of\s+(?:the\s+)?", suffix, re.I)
+    if not of:
+        return False
+    denominators = quantities(suffix[of.end():])
+    if not denominators or denominators[0].start != 0:
+        return False
+    denominator = denominators[0]
+    if denominator.unit != 'usd' or denominator.value <= 0:
+        return False
+    prefix = text[:q.start].rstrip()
+    approx = _APPROX_BEFORE_QUANTITY.search(prefix)
+    if approx:
+        prefix = prefix[:approx.start()].rstrip()
+    # Explicit operand in the same clause, or the immediately preceding
+    # sentence's sole increment. No cross-paragraph or arbitrary ratio search.
+    match = re.search(r"\b(?:that|this)\s+increment(?:\s+alone)?\s+(?:is|was|represents|equals)$", prefix, re.I)
+    if match:
+        prior = prefix[:match.start()].rstrip()
+        if not prior.endswith('.'):
+            return False
+        sentence = re.split(r"[!?;]|\.(?=\s+[A-Z])", prior[:-1])[-1]
+        amounts = [v for v in quantities(sentence) if v.unit == 'usd']
+        if len(amounts) != 1 or not re.search(r"\badded\s*$", sentence[:amounts[0].start], re.I):
+            return False
+        numerator = amounts[0]
+    else:
+        amounts = quantities(prefix)
+        if not amounts or not re.fullmatch(r"\s+(?:is|was|represents|equals)", prefix[amounts[-1].end:], re.I):
+            return False
+        numerator = amounts[-1]
+    if numerator.unit != 'usd' or numerator.value < 0:
+        return False
+    cited = [v for f in facts for v in quantities(str(f.get('display') or '')) if v.unit == 'usd']
+    cited += [v for e in events for v in quantities(str(e.get('development') or '')) if v.unit == 'usd']
+    if not all(any(v.value == operand.value for v in cited) for operand in (numerator, denominator)):
+        return False
+    ratio = 100 * numerator.value / denominator.value
+    return (ratio.quantize(q.resolution, rounding=ROUND_HALF_UP) if approx else ratio) == q.value
+
+
 def unsupported_numbers(passage, fact_index, event_index, supplied_fact_ids, supplied_event_ids):
     facts = [fact_index[f] for f in dict.fromkeys(passage.fact_ids) if f in supplied_fact_ids and f in fact_index]
     events = [event_index[e] for e in dict.fromkeys(passage.event_ids) if e in supplied_event_ids and e in event_index]
@@ -203,7 +261,7 @@ def unsupported_numbers(passage, fact_index, event_index, supplied_fact_ids, sup
         relation = scoped.get((q.number_start, q.number_end))
         if relation is None and q.value < 0:
             relation = scoped.get((q.number_start-1, q.number_end))
-        associated, approx = _explicit_association(passage.text, q, facts)
+        associated, approx, populations = _explicit_association(passage.text, q, facts)
         if relation is not None:
             ok = relation
         elif _supported_pp_gap(passage.text, q, facts):
@@ -212,14 +270,23 @@ def unsupported_numbers(passage, fact_index, event_index, supplied_fact_ids, sup
             ok = all(any(_same(q, v, text=passage.text, approximate=approx, explicit=True)
                          for v in quantities(str(f.get('display') or ''))) for f in associated)
         else:
-            ok = any(_same(q, v, text=passage.text) for v in allowed)
+            # In a partitive construction the population itself cannot prove
+            # the subset's size. Other explicitly cited evidence still can.
+            candidates = allowed if not populations else (
+                [v for f in facts if f not in populations for key in ('label','display','context')
+                 for v in quantities(str(f.get(key) or ''))]
+                + [v for e in events for key in ('date','development') for v in quantities(str(e.get(key) or ''))]
+            )
+            ok = any(_same(q, v, text=passage.text) for v in candidates)
+            if not ok:
+                ok = _supported_currency_ratio(passage.text, q, facts, events)
             # A paraphrased label can still carry an explicitly rounded quantity.
             # Round only cited displayed values in the same normalized unit;
             # never round a date, a number in context prose, or an uncited value.
             if not ok and q.unit and _APPROX_BEFORE_QUANTITY.search(passage.text[:q.start]):
                 ok = any(
                     q.unit == v.unit and _same(q, v, text=passage.text, approximate=True)
-                    for f in facts for v in quantities(str(f.get('display') or ''))
+                    for f in facts if f not in populations for v in quantities(str(f.get('display') or ''))
                 )
         if not ok and q.text not in unsupported:
             unsupported.append(q.text)

@@ -11,7 +11,6 @@ import xml.etree.ElementTree as ET
 PORTALS = ('finance.yahoo.com', 'news.yahoo.com', 'yahoo.com', 'aol.com', 'msn.com')
 BING_ENDPOINT = 'https://www.bing.com/news/search'
 YAHOO_FEEDS = (
-    ('Yahoo Finance headline feed', 'https://finance.yahoo.com/news/rssindex'),
     ('Yahoo Finance AI equity headlines', 'https://feeds.finance.yahoo.com/rss/2.0/headline?s=NVDA,MSFT,GOOGL,AMZN,META,AMD,AVGO,TSM&region=US&lang=en-US'),
 )
 PORTAL_QUERIES = tuple('(AI OR "artificial intelligence" OR "data center" OR semiconductor OR electricity OR productivity) site:' + host

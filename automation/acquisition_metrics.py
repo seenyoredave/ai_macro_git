@@ -157,7 +157,7 @@ def source_diagnostics(bundle):
                 })
     fields = ('live_failed_tickers','live_rejected_quality_tickers','filing_check_failed_tickers','verified_unchanged_tickers','live_attempted_tickers','live_succeeded_tickers','live_failure_details','quality_rejection_details','filing_failure_details','ticker_map_failure')
     return {'edgar':{k:edgar[k] for k in fields if k in edgar},
-            'yfinance':{k:yf[k] for k in ('statements_reused','statements_fetched','statements_failed','provider_fetch_attempts','provider_retry_rounds','provider_rate_limit_events','provider_failed_tickers','returned_tickers') if k in yf},
+            'yfinance':{k:yf[k] for k in ('statements_reused','statements_fetched','statements_failed','statement_failures','provider_fetch_attempts','provider_retry_rounds','provider_rate_limit_events','provider_failed_tickers','returned_tickers') if k in yf},
             'cape':cape,
             'adoption':{k:business[k] for k in ('acquisition','latest_publication_date','sector_rows','suppressed_current_sectors','suppressed_expected_sectors') if k in business},
             'current_context_fetch_failures':failures,

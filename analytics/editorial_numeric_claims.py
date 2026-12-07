@@ -13,7 +13,7 @@ _DISPLAY = re.compile(rf"^\s*({_NUM})\s*%\s*$")
 _CLAIM = re.compile(
     rf"(?P<verb>\s+(?:is|are|was|were|stood|stands|stand|remains?|remained|ranged|ranges)\s+|\s+)"
     rf"(?:(?P<range>between)\s+(?P<low>{_NUM})\s*%\s+and\s+(?P<high>{_NUM})\s*%|"
-    rf"(?P<op>just above|just below|at least|at most|more than|less than|above|below|over|under|approximately|roughly|about|around)\s+(?P<num>{_NUM})\s*%)"
+    rf"(?P<op>just above|just below|at least|at most|more than|less than|above|below|over|under|exceeds?|exceeded|approximately|roughly|about|around)\s+(?P<num>{_NUM})\s*%)"
     r"(?P<group>\s+(?:in|for|across|among)\s+(?:both|all)\s+(?:industries|sectors|companies|issuers|categories|groups|channels|measures|series))?",
     re.I,
 )
@@ -78,7 +78,7 @@ def _relation(value, op, token):
         return n < value <= n + step
     if op == 'just below':
         return n - step <= value < n
-    if op in {'above', 'over', 'more than'}:
+    if op in {'above', 'over', 'more than', 'exceed', 'exceeds', 'exceeded'}:
         return value > n
     if op in {'below', 'under', 'less than'}:
         return value < n
@@ -115,6 +115,10 @@ def percentage_claims(text, fact_index, fact_ids):
     used = set()
     for words in sorted(groups, key=lambda x: (-len(x), x)):
         metric = r'\b' + r'[\s-]+'.join(map(re.escape, words)) + r'\b'
+        # The two explicitly named manufacturing series may share the
+        # ordinary shorthand "utilization" for capacity utilization.
+        if words == ('capacity', 'utilization'):
+            metric = r'\b(?:capacity[\s-]+)?utilization\b'
         pattern = re.compile(metric, re.I)
         for m in pattern.finditer(text):
             q = _CLAIM.match(text, m.end())

@@ -66,6 +66,7 @@ class StatementView:
         self.reused=0
         self.fetched=0
         self.failed=0
+        self.failures=[]
 
     def __getattr__(self,attr):
         if attr not in ATTRS:
@@ -90,9 +91,13 @@ class StatementView:
                         pass
             else:
                 self.failed+=1
+                reason=('empty statement' if isinstance(frame,pd.DataFrame) and frame.empty else
+                        'invalid or unusable statement')
+                self.failures.append({'statement':attr,'reason':reason})
             return frame
-        except Exception:
+        except Exception as exc:
             self.failed+=1
+            self.failures.append({'statement':attr,'reason':type(exc).__name__})
             raise
 
 

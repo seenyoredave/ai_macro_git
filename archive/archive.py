@@ -8,6 +8,7 @@ from archive.archive_reader import (
     EDGAR_REQUIRED_COLUMNS,
     normalize_date_column,
     normalize_key_columns,
+    read_archive_csv,
     resolve_archive_path,
     today_iso,
 )
@@ -89,7 +90,7 @@ def _read_existing(archive_file, keys, *, reset_malformed=False):
         return pd.DataFrame()
 
     try:
-        existing = pd.read_csv(archive_file).dropna(how="all")
+        existing = read_archive_csv(archive_file).dropna(how="all")
         if existing.empty:
             return existing
         return _normalize_frame(existing, archive_file, keys)
@@ -122,7 +123,7 @@ def _atomic_write(frame, archive_file, keys, *, lock=True):
     _validate_keys(frame, keys, archive_file, require_values=True)
 
     def validate_temp(temp_file):
-        check = pd.read_csv(temp_file)
+        check = read_archive_csv(temp_file)
         _validate_keys(check, keys, archive_file, require_values=True)
 
     atomic_write_csv(frame, archive_file, lock=lock, validator=validate_temp)

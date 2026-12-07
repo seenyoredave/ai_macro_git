@@ -79,6 +79,7 @@ class IncrementalTests(unittest.TestCase):
     def test_empty_statement_does_not_advance(self):
         ticker=Mock(cashflow=pd.DataFrame());view=y.StatementView(ticker,{},fingerprint='a',quarter='1',today=TODAY)
         self.assertTrue(view.cashflow.empty);self.assertEqual(view.failed,1);self.assertFalse(view.pending)
+        self.assertEqual(view.failures,[{"statement":"cashflow","reason":"empty statement"}])
 
     def test_cache_persist_only_coherent_symbols(self):
         with tempfile.TemporaryDirectory() as tmp,patch.object(y,'PATH',Path(tmp)/'state.json'),patch.dict(os.environ,{'AI_MACRO_MODE':'automation'}):

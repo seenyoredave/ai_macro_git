@@ -10,7 +10,7 @@ import pandas as pd
 from helpers.atomic_io import atomic_write_csv
 from water.epa_pws import refresh_campus_matches
 from water.schema import SOURCE_MANIFEST_COLUMNS, WATER_LEDGER_VERSION
-from water.usdm_county import fetch_county_drought, persist_county_drought, reconcile_county_snapshots
+from water.usdm_county import OUTPUT_COLUMNS, fetch_county_drought, persist_county_drought, reconcile_county_snapshots
 
 ROOT = Path(__file__).resolve().parents[1]
 WATER_ROOT = ROOT / "data" / "water"
@@ -75,7 +75,14 @@ def refresh_local_water_context(campuses: pd.DataFrame | None, *, pws_max_worker
     elif fresh_county.empty: county_drought=retained_county
     else:
         fresh_fips=fresh_county["FIPS"].astype(str).str.replace(r"\.0$","",regex=True).str.zfill(5)
-        keep=~retained_county["FIPS"].astype(str).str.replace(r"\.0$","",regex=True).str.zfill(5).isin(fresh_fips); county_drought=pd.concat([retained_county.loc[keep],fresh_county],ignore_index=True)
+        keep=~retained_county["FIPS"].astype(str).str.replace(r"\.0$","",regex=True).str.zfill(5).isin(fresh_fips)
+        remaining=retained_county.loc[keep]
+        # Match the established county schema before concatenation, including
+        # all-null text columns; an empty older slice needs no concatenation.
+        types={c: ('float64' if c in OUTPUT_COLUMNS[4:9] else 'object') for c in OUTPUT_COLUMNS}
+        county_drought=(pd.concat([remaining.astype({c:t for c,t in types.items() if c in remaining}),
+                                  fresh_county.astype({c:t for c,t in types.items() if c in fresh_county})],ignore_index=True)
+                        if not remaining.empty else fresh_county.copy())
     if not county_drought.empty:
         county_drought["FIPS"]=county_drought["FIPS"].astype(str).str.replace(r"\.0$","",regex=True).str.zfill(5); county_drought=county_drought.drop_duplicates("FIPS",keep="last").sort_values(["State","FIPS"],kind="stable").reset_index(drop=True)
     if not fresh_county.empty: persist_county_drought(county_drought,USDM_PATH)

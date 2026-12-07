@@ -25,15 +25,22 @@ def campus_cells(registry,max_cells=12):
     return sorted(cells.items(),key=lambda x:(-x[1],x[0]))[:max_cells]
 
 def normalize_usgs(features,parameter,asof):
-    out=[];errors=[];collection,metric,stat=USGS_PARAMETERS[parameter]
+    out=[];rejected=Counter();collection,metric,stat=USGS_PARAMETERS[parameter]
     for f in features:
         p=f.get('properties') or {};geometry=f.get('geometry') or {};point=geometry.get('coordinates') or []
         value=finite(p.get('value'));stamp=pd.to_datetime(p.get('time'),utc=True,errors='coerce')
         series=str(p.get('time_series_id') or '');location=str(p.get('monitoring_location_id') or '');unit=str(p.get('unit_of_measure') or '')
         if p.get('parameter_code')!=parameter or (stat and p.get('statistic_id')!=stat):continue
-        if not series or not location or not unit or value is None or pd.isna(stamp) or stamp.date()>asof:errors.append('USGS: invalid or future observation');continue
+        if not series or not location or not unit:
+            rejected['missing series, location or unit']+=1;continue
+        if pd.isna(stamp):
+            rejected['invalid observation timestamp']+=1;continue
+        if stamp.date()>asof:
+            rejected['observation after as-of date']+=1;continue
+        if value is None:
+            rejected['missing or non-finite measurement']+=1;continue
         out.append({'time_series_id':series,'location_id':location,'parameter':parameter,'metric':metric,'statistic':str(p.get('statistic_id') or 'instantaneous'),'time':stamp.isoformat(),'value':value,'unit':unit,'approval_status':str(p.get('approval_status') or ''),'qualifier':json.dumps(p.get('qualifier'),ensure_ascii=False),'latitude':point[1] if geometry.get('type')=='Point' and len(point)>=2 else None,'longitude':point[0] if geometry.get('type')=='Point' and len(point)>=2 else None,'station_name':str(p.get('monitoring_location_name') or ''),'source_url':USGS+collection+'/items','retrieved_at':utc_stamp()})
-    frame=pd.DataFrame(out);frame.attrs['errors']=sorted(set(errors));return frame
+    frame=pd.DataFrame(out);frame.attrs['errors']=[f'USGS: {parameter}: {reason} ({count} rows)' for reason,count in sorted(rejected.items())];return frame
 
 def fetch_usgs_cell(cell,parameter,asof):
     lon,lat=cell;collection,metric,stat=USGS_PARAMETERS[parameter];url=USGS+collection+'/items';key=credential('USGS_API_KEY')

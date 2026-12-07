@@ -4,7 +4,6 @@ from pathlib import Path
 from types import SimpleNamespace
 import sys
 import json
-from urllib.parse import parse_qs, urlparse
 import types
 import unittest
 from unittest.mock import Mock, patch
@@ -181,41 +180,24 @@ class FinalIntegrityTests(unittest.TestCase):
         self.assertEqual(result['Financial Currency Status'],'legacy_currency_unverified')
         self.assertEqual(result['Price'],10.)
 
-    def test_news_index_shared_by_all_discovery_lanes(self):
-        payload=json.dumps({'articles':[{'url':'https://www.reuters.com/technology/example/','title':'Nvidia raises AI chip sales forecast','seendate':'20261204T120000Z'}]}).encode()
+    def test_news_search_transport_shared_without_retired_providers(self):
         empty_rss=b'<rss><channel><title>Fixture</title></channel></rss>'
-        def transport(url):
-            if url.startswith(discovery.GDELT_ENDPOINT):
-                return payload,''
-            return empty_rss,''
         token=discovery._RUN_FEEDS.set(discovery._RunFeedCache())
         try:
-            with patch.object(discovery,'_fetch_bytes_uncached',side_effect=transport) as get:
+            with patch.object(discovery,'_fetch_bytes_uncached',return_value=(empty_rss,'')) as get:
                 for domain in discovery.DOMAIN_KEYS:
                     discovery.discover_domain(domain,as_of=DAY,ground_candidates=False)
                 discovery.discover_global(as_of=DAY,ground_candidates=False)
                 discovery.discover_approved_sources(as_of=DAY,ground_candidates=False)
                 calls=[call.args[0] for call in get.call_args_list]
                 self.assertEqual(len(calls),len(set(calls)))
-                index=[url for url in calls if url.startswith(discovery.GDELT_ENDPOINT)]
-                self.assertEqual(len(index),1)
+                self.assertFalse(any('gdeltproject.org' in url for url in calls))
+                self.assertFalse(any('finance.yahoo.com/news/rssindex' in url for url in calls))
                 self.assertTrue(any('news.google.com' in url for url in calls))
                 self.assertTrue(any('bing.com/news/search' in url for url in calls))
-                self.assertTrue(any('finance.yahoo.com' in url for url in calls))
-                self.assertEqual(parse_qs(urlparse(index[0]).query)['mode'],['artlist'])
+                self.assertTrue(any('feeds.finance.yahoo.com' in url for url in calls))
         finally:
             discovery._RUN_FEEDS.reset(token)
-        with patch.object(discovery,'_fetch_bytes',return_value=(payload,'')):
-            items,error=discovery.fetch_news_index('AI',days=10)
-        self.assertFalse(error)
-        self.assertEqual(items[0]['link'],'https://www.reuters.com/technology/example/')
-        self.assertTrue(items[0]['discovery_date_unverified'])
-        direct={**items[0],'discovery_date_unverified':False,'provider':'publisher_feed','published':pd.Timestamp('2026-12-03')}
-        self.assertEqual(discovery._dedupe_items(items+[direct])[0]['published'],pd.Timestamp('2026-12-03'))
-        for response in ((b'', 'HTTP 429'),(b'not json','')):
-            with patch.object(discovery,'_fetch_bytes',return_value=response):
-                items,error=discovery.fetch_news_index('AI',days=10)
-                self.assertFalse(items);self.assertTrue(error)
 
     def test_index_timestamp_is_not_publisher_date(self):
         title='Palantir earnings beat expectations as AI demand drives outlook'
@@ -223,7 +205,7 @@ class FinalIntegrityTests(unittest.TestCase):
               "Palantir blew past Wall Street's financial targets in its second quarter and forecast strong growth in the coming months, sending its stock surging 13% in after-hours trading on Monday. "
               "The company said demand for its artificial intelligence software remained strong across commercial and government customers.")
         url='https://www.reuters.com/technology/palantir/'
-        candidate={'discovery_title':title,'source_url':url,'publisher_url':'https://reuters.com','source_name':'Reuters','event_date':'2026-12-04','lookback_days':10,'qualification_tier':'A','priority':90,'discovery_date_unverified':True,'discovery_as_of':'2026-12-04','discovery_provider':'gdelt_doc'}
+        candidate={'discovery_title':title,'source_url':url,'publisher_url':'https://reuters.com','source_name':'Reuters','event_date':'2026-12-04','lookback_days':10,'qualification_tier':'A','priority':90,'discovery_date_unverified':True,'discovery_as_of':'2026-12-04','discovery_provider':'google_news'}
         for published in ('','2026-11-01','2026-12-05','2026-12-03'):
             doc=grounding.SourceDocument(url,url,title,'',body,'fixture',published_date=published)
             row,result=grounding.ground_candidate(candidate,domain='market',fetcher=lambda *a,**kw:doc)

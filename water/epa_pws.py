@@ -105,13 +105,13 @@ def _request_one(*, campus_id: str, latitude: float, longitude: float, timeout: 
 
 
 def normalize_cache(frame: pd.DataFrame | None) -> pd.DataFrame:
-    if frame is None or not isinstance(frame,pd.DataFrame) or frame.empty:
-        return pd.DataFrame(columns=CACHE_COLUMNS)
-    output=frame.copy()
+    output=frame.copy() if isinstance(frame,pd.DataFrame) else pd.DataFrame(columns=CACHE_COLUMNS)
     for column in CACHE_COLUMNS:
         if column not in output.columns: output[column]=""
-    for column in ("Latitude","Longitude","Population Served","Service Connections"):
-        output[column]=pd.to_numeric(output[column],errors="coerce")
+    numeric={"Latitude","Longitude","Population Served","Service Connections"}
+    for column in CACHE_COLUMNS:
+        output[column]=(pd.to_numeric(output[column],errors="coerce").astype("float64")
+                        if column in numeric else output[column].astype("object"))
     return output[CACHE_COLUMNS]
 
 
@@ -146,7 +146,9 @@ def refresh_campus_matches(campuses: pd.DataFrame | None, *, cache_path: str | P
                     status=str(row.get("Query Status") or "")
                     if status.startswith("error:"): errors[key]=status.removeprefix("error:").strip()
     if pending and not cache.empty: cache=cache.loc[~cache["Query Key"].astype(str).isin(pending)].copy()
-    additions=normalize_cache(pd.DataFrame(new_rows)) if new_rows else pd.DataFrame(columns=CACHE_COLUMNS); output=normalize_cache(pd.concat([cache,additions],ignore_index=True) if not cache.empty or not additions.empty else None)
+    additions=normalize_cache(pd.DataFrame(new_rows))
+    output=(normalize_cache(pd.concat([cache,additions],ignore_index=True))
+            if not cache.empty and not additions.empty else additions.copy() if cache.empty else cache.copy())
     if not output.empty: output=output.sort_values(["Campus ID","Query Key","PWSID"],kind="stable").reset_index(drop=True)
     if persist: cache_path.parent.mkdir(parents=True,exist_ok=True); atomic_write_csv(output,cache_path,compression="gzip")
     report={"source_mode":"live_refresh" if pending and not errors else "partial_refresh" if pending else "retained_cache","requested_points":len(requests_by_key),"queried_points":len(pending),"cached_points":len(requests_by_key)-len(pending),"resolved_points":int(output.loc[output["Query Status"].isin(["matched","no_match"]),"Query Key"].nunique()) if not output.empty else 0,"matched_points":int(output.loc[output["Query Status"].eq("matched") & output["PWSID"].fillna("").astype(str).ne(""),"Query Key"].nunique()) if not output.empty else 0,"errors":errors}

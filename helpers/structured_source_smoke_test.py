@@ -172,6 +172,9 @@ class StructuredSourceTests(unittest.TestCase):
     def test_usgs_codes_units_and_provisional(self):
         def row(code,day,value):return {'geometry':{'type':'Point','coordinates':[-77,38]},'properties':{'monitoring_location_id':'USGS-123','time_series_id':'series','parameter_code':code,'statistic_id':'00003','time':day,'value':value,'unit_of_measure':'ft3/s','approval_status':'Provisional'}}
         f=water.normalize_usgs([row('00060','2026-12-04',4),row('00065','2026-12-04',999),row('00060','2026-12-06',8)],'00060',DAY);self.assertEqual(len(f),1);self.assertEqual(f.iloc[0].approval_status,'Provisional');self.assertEqual(f.iloc[0].unit,'ft3/s')
+        self.assertEqual(f.attrs['errors'],['USGS: 00060: observation after as-of date (1 rows)'])
+        bad=water.normalize_usgs([row('00060','2026-12-04',None),row('00060','bad-date',1)],'00060',DAY)
+        self.assertTrue(bad.empty);self.assertEqual(set(bad.attrs['errors']),{'USGS: 00060: missing or non-finite measurement (1 rows)','USGS: 00060: invalid observation timestamp (1 rows)'})
     def test_usgs_region_selection(self):
         f=pd.DataFrame({'Latitude':[38.1,38.2,45.1,None],'Longitude':[-77.2,-77.3,-120.1,-77]});self.assertEqual(water.campus_cells(f,max_cells=1),[((-78,38),2)])
     def test_epa_only_explicit_permits(self):

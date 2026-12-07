@@ -41,7 +41,10 @@ def render_water_observations(payload):
     st.subheader('Monitored water conditions and discharge permits')
     if not usgs.empty:
         latest=usgs.sort_values('time').drop_duplicates(['time_series_id','parameter','statistic','unit'],keep='last')
-        st.caption('USGS monitoring stations in selected campus regions · '+str(len(latest))+' current or retained measurement series')
+        latest=latest.sort_values('time',ascending=False,kind='stable')
+        dates=pd.to_datetime(latest['time'],utc=True,errors='coerce').dropna()
+        span=f' · observation dates {dates.min().date()} to {dates.max().date()}' if not dates.empty else ''
+        st.caption('USGS monitoring stations in selected campus regions · '+str(len(latest))+' latest available series observations, not necessarily current'+span)
         _table(latest,['location_id','station_name','metric','time','value','unit','approval_status','latitude','longitude'],'usgs_water_latest')
     if not permits.empty:
         st.caption('EPA Clean Water Act permit candidates · NAICS 518210 industry screen')

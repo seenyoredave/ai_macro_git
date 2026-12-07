@@ -173,6 +173,54 @@ class EditorialRegressionTests(unittest.TestCase):
         self.assertTrue(_number_errors('About 227 GW is planned, while campus records carry 201 GW.', facts))
         self.assertTrue(_number_errors('Campus records carry about 201 GW.', {'x': {'label': 'Other metric', 'display': '5 GW', 'context': '200,987 MW'}}))
 
+    def test_automated_run_currency_ratio_and_utilization_threshold(self):
+        facts = {
+            'compute.project_capex_b': _fact('Expected investment in announced U.S. compute-manufacturing projects',362.026,'$362.0B'),
+            'compute.computer_utilization': _fact('Computer and peripheral equipment capacity utilization',80.5602,'80.6%'),
+            'compute.semiconductor_utilization': _fact('Semiconductor capacity utilization',80.3482,'80.3%'),
+            'compute.computer_output_growth': _fact('Computer and peripheral equipment output growth',22.9,'22.9%'),
+            'compute.semiconductor_output_growth': _fact('Semiconductor and electronic component output growth',13.5,'13.5%'),
+        }
+        events = {'tsmc': {'date':'2026-12-04','development':'TSMC adds $100 billion to Arizona chipmaking buildout ahead of Trump speech.'}}
+        compute = ('CNBC reported that TSMC added $100 billion to its Arizona chipmaking buildout. '
+                   'That increment is about 28% of the $362 billion in expected investment represented by the existing registry of announced U.S. compute-manufacturing projects, '
+                   'although announcements are not operating capacity and the datasets may overlap. Computer and peripheral-equipment output grew 22.9%, '
+                   'semiconductor and electronic-component output rose 13.5%, and utilization exceeded 80% in both categories, showing that the manufacturing expansion is already visible beyond project announcements.')
+        macro = ('The most consequential new commitment is in chip manufacturing. CNBC reported that TSMC added $100 billion to its Arizona buildout. '
+                 'That increment alone is about 28% of the $362 billion in expected investment represented by the existing registry of announced U.S. compute-manufacturing projects, '
+                 'although announcements are not operating capacity and the datasets may overlap. The industrial expansion is already visible in production: '
+                 'computer and peripheral-equipment output grew 22.9%, semiconductor and electronic-component output rose 13.5%, and capacity utilization exceeded 80% in both categories.')
+        for text in (compute, macro):
+            self.assertFalse(_number_errors(text, facts, events))
+            self.assertIn('29%', _number_errors(text.replace('28%', '29%'), facts, events))
+            self.assertIn('28%', _number_errors(text.replace('about 28%', '28%'), facts, events))
+            self.assertIn('28%', _number_errors(text, facts, {}))
+            self.assertIn('28%', _number_errors(text.replace('$362 billion', '$348 billion'), facts, events))
+            self.assertIn('81%', _number_errors(text.replace('exceeded 80%', 'exceeded 81%'), facts, events))
+            bad = deepcopy(facts); bad['compute.semiconductor_utilization'].update(display='79.9%', value=79.9)
+            self.assertIn('80%', _number_errors(text, bad, events))
+
+    def test_automated_run_introductory_population_is_not_subset(self):
+        facts = {
+            'water.campuses_with_county_drought_data':_fact('Campuses with current county drought data',1490,'1,490'),
+            'water.campuses_in_counties_with_d2_area':_fact('Campuses in counties with some D2-or-worse drought area',218),
+            'water.campuses_in_counties_with_d2_share_pct':_fact('Share of campuses with county drought data in counties with some D2-or-worse drought area',.14630872483221477,'14.6%'),
+            'water.campuses_in_counties_with_25pct_d2_area':_fact('Campuses in counties with at least 25% D2-or-worse drought area',114),
+            'water.campuses_in_counties_with_25pct_d2_share_pct':_fact('Share of campuses with county drought data in counties with at least 25% D2-or-worse drought area',.077,'7.7%'),
+            'water.direct_evidence_campuses':_fact('Campuses with direct water evidence',34),
+            'water.direct_evidence_share_pct':_fact('Campuses with direct water evidence',.022,'2.2%'),
+            'water.quantified_withdrawal_campuses':_fact('Campuses with quantified withdrawal records',0),
+            'water.quantified_consumption_campuses':_fact('Campuses with quantified consumption records',0),
+            'water.quantified_use_campuses':_fact('Campuses with quantified withdrawal or consumption records',0),
+        }
+        text = ('Among campuses with current county drought data, 218, or 14.6%, are in counties containing some D2-or-worse drought area. '
+                'The stricter screen—counties with at least one-quarter of their area at D2 or worse—includes 114 campuses, or 7.7%. '
+                'Yet only 34 campuses have direct water evidence, and none has a quantified withdrawal or consumption record in the dataset, preventing drought exposure from being translated into measured campus water demand.')
+        self.assertFalse(_number_errors(text,facts))
+        self.assertIn('219',_number_errors(text.replace('218','219'),facts))
+        self.assertIn('1,490',_number_errors(text.replace('218','1,490'),facts))
+        self.assertTrue(_number_errors('Campuses with current county drought data: 218.',facts))
+
     def test_arithmetic_requires_identified_metrics(self):
         f={'a':_fact('Computer output growth',15.3,'15.3%'),'b':_fact('Semiconductor output growth',12,'12.0%')}
         good='Computer output growth was 15.3%, compared with semiconductor output growth of 12.0%, a gap of 3.3 percentage points.'

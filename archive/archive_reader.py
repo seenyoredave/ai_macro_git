@@ -113,6 +113,15 @@ def normalize_key_columns(df: pd.DataFrame) -> pd.DataFrame:
 
     return df
 
+# These are identifiers, dates and provenance, never numerical measures.
+_ARCHIVE_TEXT_COLUMNS = {c: str for c in ('Quote Currency', 'Financial Currency',
+    'Financial FX Date', 'Financial Currency Status', 'Financial FX Provenance')}
+
+
+def read_archive_csv(path):
+    return pd.read_csv(path, dtype=_ARCHIVE_TEXT_COLUMNS, low_memory=False)
+
+
 def read_archive(
     archive_path: str | Path,
     required_columns: Optional[Sequence[str]] = None,
@@ -123,7 +132,7 @@ def read_archive(
     if not path.exists() or path.stat().st_size == 0:
         return pd.DataFrame()
 
-    df = pd.read_csv(path, low_memory=False)
+    df = read_archive_csv(path)
 
     if df.empty:
         return df

@@ -419,6 +419,7 @@ def _fetch_company_attempt(ticker, company, statement_plan=None):
             "statements_reused":view.reused if view is not None else 0,
             "statements_fetched":view.fetched if view is not None else 0,
             "statements_failed":view.failed if view is not None else 0,
+            "statement_failures":list(view.failures) if view is not None else [],
             "error": "",
             "rate_limited": False,
         }
@@ -458,6 +459,7 @@ def pull_yfinance(ticker_tuple, attempts=YFINANCE_PULL_MAX_ATTEMPTS):
             cik_map={}
         statement_plan=StatementPlan(cik_map,force=force_full_refresh_requested())
     statement_counts={name:0 for name in ('statements_reused','statements_fetched','statements_failed')}
+    statement_failures=[]
     max_attempts = max(1, int(attempts))
 
     for attempt in range(max_attempts):
@@ -484,6 +486,7 @@ def pull_yfinance(ticker_tuple, attempts=YFINANCE_PULL_MAX_ATTEMPTS):
                 ticker = str(outcome.get("ticker") or "").upper().strip()
                 if not ticker:
                     continue
+                statement_failures.extend({"ticker":ticker,**item} for item in outcome.get("statement_failures", []))
                 attempt_counts[ticker] = int(attempt_counts.get(ticker, 0)) + 1
                 result = outcome.get("result")
                 if result:
@@ -556,6 +559,7 @@ def pull_yfinance(ticker_tuple, attempts=YFINANCE_PULL_MAX_ATTEMPTS):
             debug_print(f"Yahoo statement cache write failed: {cache_write_error}")
     frame.attrs["provider_report"] = {
         **statement_counts,
+        "statement_failures":statement_failures,
         "statement_cache_write_error":cache_write_error,
         "requested_tickers": len(tickers),
         "succeeded_tickers": len(collected),
@@ -714,6 +718,7 @@ def _load_yfinance_cached(
             "decision": decision,
             "refresh_trigger": trigger,
             **{key:int(provider_report.get(key) or 0) for key in ("statements_reused","statements_fetched","statements_failed")},
+            "statement_failures":list(provider_report.get("statement_failures") or []),
             "statement_cache_write_error":str(provider_report.get("statement_cache_write_error") or ""),
             "provider_attempt_rounds": int(provider_report.get("attempt_rounds") or 0),
             "provider_retry_rounds": int(provider_report.get("retry_rounds") or 0),
