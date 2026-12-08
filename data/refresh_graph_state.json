@@ -1,15 +1,15 @@
 {
   "graph_version": "1.0.0",
-  "last_canonical_snapshot_id": "3c1e003ce5e58d9036652932",
-  "last_observation_date": "2026-12-06",
-  "last_run_id": "20261207T002551Z_e7f26817",
+  "last_canonical_snapshot_id": "e267ffe82c3ea42238838b84",
+  "last_observation_date": "2026-12-07",
+  "last_run_id": "20261208T025446Z_88c83428",
   "nodes": {
     "adoption": {
       "consecutive_failures": 0,
       "last_attempt_at_utc": "2026-12-07T00:25:52.925822+00:00",
-      "last_changed_at_utc": "2026-12-07T00:25:52.925822+00:00",
+      "last_changed_at_utc": "2026-12-08T02:54:48.273565+00:00",
       "last_error": "",
-      "last_output_signature": "58e49d8e40ef03d92b83945c",
+      "last_output_signature": "f22c9c914d0b69622ef1b284",
       "last_status": "success",
       "last_success_at_utc": "2026-12-07T00:25:52.925822+00:00",
       "last_success_trigger": ""
@@ -37,9 +37,9 @@
     "connectivity": {
       "consecutive_failures": 0,
       "last_attempt_at_utc": "2026-12-07T00:25:52.925822+00:00",
-      "last_changed_at_utc": "2026-12-07T00:25:52.925822+00:00",
+      "last_changed_at_utc": "2026-12-08T02:54:48.273565+00:00",
       "last_error": "",
-      "last_output_signature": "076137b287b66a1c020df93f",
+      "last_output_signature": "706005b2d083d6df80e813f3",
       "last_status": "success",
       "last_success_at_utc": "2026-12-07T00:25:52.925822+00:00",
       "last_success_trigger": ""
@@ -55,11 +55,11 @@
       "last_success_trigger": ""
     },
     "current_context": {
-      "consecutive_failures": 3,
-      "last_attempt_at_utc": "2026-12-07T00:25:52.925822+00:00",
-      "last_changed_at_utc": "2026-12-07T00:25:52.925822+00:00",
-      "last_error": "Publisher feed contains no attributable article links; HTTPError: HTTP Error 403: Forbidden",
-      "last_output_signature": "bbd67f86f325f2512057d833",
+      "consecutive_failures": 4,
+      "last_attempt_at_utc": "2026-12-08T02:54:48.273565+00:00",
+      "last_changed_at_utc": "2026-12-08T02:54:48.273565+00:00",
+      "last_error": "Unreadable XML feed: not well-formed (invalid token): line 1, column 41; Publisher feed contains no attributable article links; HTTPError: HTTP Error 403: Forbidden",
+      "last_output_signature": "0c6d373a742232a205f25ff2",
       "last_status": "partial",
       "last_success_at_utc": "2026-12-04T21:27:20.297749+00:00",
       "last_success_trigger": "2026-12-04"
@@ -67,9 +67,9 @@
     "data_centers": {
       "consecutive_failures": 0,
       "last_attempt_at_utc": "2026-12-07T00:25:52.925822+00:00",
-      "last_changed_at_utc": "2026-12-05T16:55:13.854994+00:00",
+      "last_changed_at_utc": "2026-12-08T02:54:48.273565+00:00",
       "last_error": "",
-      "last_output_signature": "6ca96c1865a16f94b5fcb596",
+      "last_output_signature": "eceb00f38fa97ec593018a58",
       "last_status": "success",
       "last_success_at_utc": "2026-12-07T00:25:52.925822+00:00",
       "last_success_trigger": ""
@@ -86,30 +86,30 @@
     },
     "edgar": {
       "consecutive_failures": 0,
-      "last_attempt_at_utc": "2026-12-07T00:25:52.925822+00:00",
-      "last_changed_at_utc": "2026-12-06T23:39:32.957426+00:00",
+      "last_attempt_at_utc": "2026-12-08T02:54:48.273565+00:00",
+      "last_changed_at_utc": "2026-12-08T02:54:48.273565+00:00",
       "last_error": "",
-      "last_output_signature": "12ac8f79f0aa5ed6cba841ed",
+      "last_output_signature": "020f0d85730df142f0b1d9ce",
       "last_status": "success",
-      "last_success_at_utc": "2026-12-07T00:25:52.925822+00:00",
-      "last_success_trigger": "2026-12-06"
+      "last_success_at_utc": "2026-12-08T02:54:48.273565+00:00",
+      "last_success_trigger": "2026-12-07"
     },
     "fred": {
       "consecutive_failures": 0,
-      "last_attempt_at_utc": "2026-12-07T00:25:52.925822+00:00",
-      "last_changed_at_utc": "2026-12-07T00:25:52.925822+00:00",
+      "last_attempt_at_utc": "2026-12-08T02:54:48.273565+00:00",
+      "last_changed_at_utc": "2026-12-08T02:54:48.273565+00:00",
       "last_error": "",
-      "last_output_signature": "0ec26d79701ee63f17b33380",
+      "last_output_signature": "d8856789b5200a4703149da9",
       "last_status": "success",
-      "last_success_at_utc": "2026-12-07T00:25:52.925822+00:00",
-      "last_success_trigger": "2026-12-06"
+      "last_success_at_utc": "2026-12-08T02:54:48.273565+00:00",
+      "last_success_trigger": "2026-12-07"
     },
     "grid_storage": {
       "consecutive_failures": 0,
       "last_attempt_at_utc": "2026-12-07T00:25:52.925822+00:00",
-      "last_changed_at_utc": "2026-12-07T00:25:52.925822+00:00",
+      "last_changed_at_utc": "2026-12-08T02:54:48.273565+00:00",
       "last_error": "",
-      "last_output_signature": "283862b03af53b5f78cc3642",
+      "last_output_signature": "72cff57f8e2638d523a95adb",
       "last_status": "success",
       "last_success_at_utc": "2026-12-07T00:25:52.925822+00:00",
       "last_success_trigger": ""
@@ -117,9 +117,9 @@
     "nyfed": {
       "consecutive_failures": 0,
       "last_attempt_at_utc": "2026-12-07T00:25:52.925822+00:00",
-      "last_changed_at_utc": "2026-12-05T16:55:13.854994+00:00",
+      "last_changed_at_utc": "2026-12-08T02:54:48.273565+00:00",
       "last_error": "",
-      "last_output_signature": "e3cf9af7d93862cf0520a375",
+      "last_output_signature": "d8e29613e5dd6e6cdecf0743",
       "last_status": "success",
       "last_success_at_utc": "2026-12-07T00:25:52.925822+00:00",
       "last_success_trigger": "2026-11-25"
@@ -149,9 +149,9 @@
     "power_supply": {
       "consecutive_failures": 0,
       "last_attempt_at_utc": "2026-12-07T00:25:52.925822+00:00",
-      "last_changed_at_utc": "2026-12-07T00:25:52.925822+00:00",
+      "last_changed_at_utc": "2026-12-08T02:54:48.273565+00:00",
       "last_error": "",
-      "last_output_signature": "458252ca3fd49d43ef5695b8",
+      "last_output_signature": "a8903c8d41c66ef708a1c45d",
       "last_status": "success",
       "last_success_at_utc": "2026-12-07T00:25:52.925822+00:00",
       "last_success_trigger": "2026-12-04"
@@ -168,12 +168,12 @@
     },
     "water": {
       "consecutive_failures": 0,
-      "last_attempt_at_utc": "2026-12-07T00:25:52.925822+00:00",
-      "last_changed_at_utc": "2026-12-07T00:25:52.925822+00:00",
+      "last_attempt_at_utc": "2026-12-08T02:54:48.273565+00:00",
+      "last_changed_at_utc": "2026-12-08T02:54:48.273565+00:00",
       "last_error": "",
-      "last_output_signature": "d8a20c297803cc5fb65730fb",
+      "last_output_signature": "237e815c0347670b7ce71071",
       "last_status": "success",
-      "last_success_at_utc": "2026-12-07T00:25:52.925822+00:00",
+      "last_success_at_utc": "2026-12-08T02:54:48.273565+00:00",
       "last_success_trigger": ""
     },
     "workforce": {
@@ -188,14 +188,14 @@
     },
     "yfinance": {
       "consecutive_failures": 0,
-      "last_attempt_at_utc": "2026-12-07T00:25:52.925822+00:00",
-      "last_changed_at_utc": "2026-12-07T00:25:52.925822+00:00",
+      "last_attempt_at_utc": "2026-12-08T02:54:48.273565+00:00",
+      "last_changed_at_utc": "2026-12-08T02:54:48.273565+00:00",
       "last_error": "",
-      "last_output_signature": "df34ecf8b6ae30683042b343",
+      "last_output_signature": "9756a272623531a9324091d2",
       "last_status": "success",
-      "last_success_at_utc": "2026-12-07T00:25:52.925822+00:00",
-      "last_success_trigger": "2026-12-06"
+      "last_success_at_utc": "2026-12-08T02:54:48.273565+00:00",
+      "last_success_trigger": "2026-12-07"
     }
   },
-  "updated_at_utc": "2026-12-07T00:25:52.925822+00:00"
+  "updated_at_utc": "2026-12-08T02:54:48.273565+00:00"
 }
