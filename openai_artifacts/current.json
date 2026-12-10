@@ -1818,13 +1818,138 @@
     "generator": "8.0.2"
   },
   "publication": {
-    "current_evidence_snapshot_id": "0c7de7b3316ee48c07645d52",
-    "expires_at": "2026-12-10T00:08:46.639272+00:00",
+    "current_evidence_snapshot_id": "26b7dd486a3ada93d99d3ec8",
+    "expires_at": "2026-12-11T04:07:38.161695+00:00",
     "lease_hours": 24,
-    "materiality": {},
-    "published_at": "2026-12-09T00:08:46.639272+00:00",
-    "renewal_count": 0,
-    "source": "generation"
+    "materiality": {
+      "baseline_available": true,
+      "change_count": 11,
+      "changes": [
+        {
+          "domain": "finance",
+          "fact_id": "finance.lender_strain",
+          "kind": "numeric_change",
+          "material": false,
+          "new_value": 17.849994283445376,
+          "old_value": 18.14996338580845,
+          "percentage_point_change": 0.3000000000000007,
+          "relative_change": 0.016574585635359153
+        },
+        {
+          "domain": "finance",
+          "fact_id": "finance.nfci",
+          "kind": "numeric_change",
+          "material": false,
+          "new_value": -0.422,
+          "old_value": -0.407,
+          "percentage_point_change": null,
+          "relative_change": 0.03685503685503689
+        },
+        {
+          "domain": "finance",
+          "fact_id": "finance.nfci_change",
+          "kind": "numeric_change",
+          "material": true,
+          "new_value": 0.11600000000000005,
+          "old_value": 0.13800000000000007,
+          "percentage_point_change": null,
+          "relative_change": 0.15942028985507253
+        },
+        {
+          "domain": "market",
+          "fact_id": "market.aei",
+          "kind": "numeric_change",
+          "material": false,
+          "new_value": 37.85808225858091,
+          "old_value": 37.67467150198872,
+          "percentage_point_change": 0.19999999999999574,
+          "relative_change": 0.005305039787798295
+        },
+        {
+          "domain": "market",
+          "fact_id": "market.effective_firms",
+          "kind": "numeric_change",
+          "material": false,
+          "new_value": 19.231777609467414,
+          "old_value": 19.001977169729138,
+          "percentage_point_change": null,
+          "relative_change": 0.012093501517534588
+        },
+        {
+          "domain": "market",
+          "fact_id": "market.equal_weight_return",
+          "kind": "numeric_change",
+          "material": false,
+          "new_value": 0.09870612418762119,
+          "old_value": 0.09514510249125939,
+          "percentage_point_change": 0.40000000000000036,
+          "relative_change": 0.04210526315789478
+        },
+        {
+          "domain": "market",
+          "fact_id": "market.median_return",
+          "kind": "numeric_change",
+          "material": true,
+          "new_value": 0.130001710521515,
+          "old_value": 0.11338865385268049,
+          "percentage_point_change": 1.6999999999999993,
+          "relative_change": 0.15044247787610612
+        },
+        {
+          "domain": "market",
+          "fact_id": "market.positive_breadth",
+          "kind": "numeric_change",
+          "material": true,
+          "new_value": 0.6108374384236454,
+          "old_value": 0.5911330049261084,
+          "percentage_point_change": 2.0,
+          "relative_change": 0.0338409475465313
+        },
+        {
+          "domain": "market",
+          "fact_id": "market.pressure",
+          "kind": "numeric_change",
+          "material": false,
+          "new_value": 44.92183672728411,
+          "old_value": 44.50629944442182,
+          "percentage_point_change": 0.3999999999999986,
+          "relative_change": 0.008988764044943788
+        },
+        {
+          "domain": "market",
+          "fact_id": "market.strong_sector_count",
+          "kind": "numeric_change",
+          "material": true,
+          "new_value": 1.0,
+          "old_value": 2.0,
+          "percentage_point_change": null,
+          "relative_change": 0.5
+        },
+        {
+          "domain": "market",
+          "fact_id": "market.top_10_share",
+          "kind": "numeric_change",
+          "material": false,
+          "new_value": 0.6210199874624724,
+          "old_value": 0.6233753356444427,
+          "percentage_point_change": 0.19999999999999574,
+          "relative_change": 0.0032102728731941534
+        }
+      ],
+      "current_snapshot_id": "26b7dd486a3ada93d99d3ec8",
+      "decision": "generate_material_change",
+      "exact_match": false,
+      "immaterial_change_count": 7,
+      "material": true,
+      "material_change_count": 4,
+      "percentage_point_threshold": 2.0,
+      "previous_snapshot_id": "0c7de7b3316ee48c07645d52",
+      "relative_change_threshold": 0.1,
+      "version": "1.2.0"
+    },
+    "published_at": "2026-12-10T04:07:38.161695+00:00",
+    "renewal_count": 1,
+    "source": "automation_generation_fallback"
   },
   "raw_responses": {
     "editorial_synthesis": {
