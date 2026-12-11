@@ -1818,13 +1818,53 @@
     "generator": "8.0.2"
   },
   "publication": {
-    "current_evidence_snapshot_id": "26b7dd486a3ada93d99d3ec8",
-    "expires_at": "2026-12-11T04:07:38.161695+00:00",
+    "current_evidence_snapshot_id": "d6ff81c357f3fac718d4950b",
+    "expires_at": "2026-12-12T06:41:10.139333+00:00",
     "lease_hours": 24,
     "materiality": {
       "baseline_available": true,
-      "change_count": 11,
+      "change_count": 21,
       "changes": [
+        {
+          "domain": "finance",
+          "fact_id": "finance.cash_reserve_coverage_years",
+          "kind": "numeric_change",
+          "material": false,
+          "new_value": 0.6923205844673306,
+          "old_value": 0.6856369058017818,
+          "percentage_point_change": null,
+          "relative_change": 0.009748131422028513
+        },
+        {
+          "domain": "finance",
+          "fact_id": "finance.debt_financing_pulse",
+          "kind": "numeric_change",
+          "material": false,
+          "new_value": 0.48429847535784876,
+          "old_value": 0.48764593618995844,
+          "percentage_point_change": 0.0,
+          "relative_change": 0.0
+        },
+        {
+          "domain": "finance",
+          "fact_id": "finance.forward_commitment_load",
+          "kind": "numeric_change",
+          "material": false,
+          "new_value": 4.104145722581875,
+          "old_value": 4.120346491620215,
+          "percentage_point_change": null,
+          "relative_change": 0.003931894822750598
+        },
+        {
+          "domain": "finance",
+          "fact_id": "finance.internal_funding_coverage",
+          "kind": "numeric_change",
+          "material": false,
+          "new_value": 1.260495950837755,
+          "old_value": 1.2307539474762172,
+          "percentage_point_change": null,
+          "relative_change": 0.024165677812796434
+        },
         {
           "domain": "finance",
           "fact_id": "finance.lender_strain",
@@ -1859,61 +1899,61 @@
           "domain": "market",
           "fact_id": "market.aei",
           "kind": "numeric_change",
-          "material": false,
-          "new_value": 37.85808225858091,
+          "material": true,
+          "new_value": 35.172088537786635,
           "old_value": 37.67467150198872,
-          "percentage_point_change": 0.19999999999999574,
-          "relative_change": 0.005305039787798295
+          "percentage_point_change": 2.5,
+          "relative_change": 0.0663129973474801
         },
         {
           "domain": "market",
           "fact_id": "market.effective_firms",
           "kind": "numeric_change",
           "material": false,
-          "new_value": 19.231777609467414,
+          "new_value": 19.235365772075852,
           "old_value": 19.001977169729138,
           "percentage_point_change": null,
-          "relative_change": 0.012093501517534588
+          "relative_change": 0.01228233253108583
         },
         {
           "domain": "market",
           "fact_id": "market.equal_weight_return",
           "kind": "numeric_change",
-          "material": false,
-          "new_value": 0.09870612418762119,
+          "material": true,
+          "new_value": 0.04213668999841069,
           "old_value": 0.09514510249125939,
-          "percentage_point_change": 0.40000000000000036,
-          "relative_change": 0.04210526315789478
+          "percentage_point_change": 5.3,
+          "relative_change": 0.5578947368421052
         },
         {
           "domain": "market",
           "fact_id": "market.median_return",
           "kind": "numeric_change",
           "material": true,
-          "new_value": 0.130001710521515,
+          "new_value": 0.052868385578499044,
           "old_value": 0.11338865385268049,
-          "percentage_point_change": 1.6999999999999993,
-          "relative_change": 0.15044247787610612
+          "percentage_point_change": 6.000000000000001,
+          "relative_change": 0.5309734513274337
         },
         {
           "domain": "market",
           "fact_id": "market.positive_breadth",
           "kind": "numeric_change",
           "material": true,
-          "new_value": 0.6108374384236454,
+          "new_value": 0.5615763546798029,
           "old_value": 0.5911330049261084,
-          "percentage_point_change": 2.0,
-          "relative_change": 0.0338409475465313
+          "percentage_point_change": 2.8999999999999986,
+          "relative_change": 0.049069373942470365
         },
         {
           "domain": "market",
           "fact_id": "market.pressure",
           "kind": "numeric_change",
-          "material": false,
-          "new_value": 44.92183672728411,
+          "material": true,
+          "new_value": 42.06648665881586,
           "old_value": 44.50629944442182,
-          "percentage_point_change": 0.3999999999999986,
-          "relative_change": 0.008988764044943788
+          "percentage_point_change": 2.3999999999999986,
+          "relative_change": 0.05393258426966289
         },
         {
           "domain": "market",
@@ -1930,25 +1970,85 @@
           "fact_id": "market.top_10_share",
           "kind": "numeric_change",
           "material": false,
-          "new_value": 0.6210199874624724,
+          "new_value": 0.6229389613862585,
           "old_value": 0.6233753356444427,
-          "percentage_point_change": 0.19999999999999574,
-          "relative_change": 0.0032102728731941534
+          "percentage_point_change": 0.0,
+          "relative_change": 0.0
+        },
+        {
+          "domain": "water",
+          "fact_id": "water.campuses_in_counties_with_25pct_d2_area",
+          "kind": "numeric_change",
+          "material": true,
+          "new_value": 145.0,
+          "old_value": 114.0,
+          "percentage_point_change": null,
+          "relative_change": 0.2719298245614035
+        },
+        {
+          "domain": "water",
+          "fact_id": "water.campuses_in_counties_with_25pct_d2_share_pct",
+          "kind": "numeric_change",
+          "material": true,
+          "new_value": 0.09731543624161074,
+          "old_value": 0.07651006711409396,
+          "percentage_point_change": 1.9999999999999991,
+          "relative_change": 0.2597402597402596
+        },
+        {
+          "domain": "water",
+          "fact_id": "water.campuses_in_counties_with_d2_area",
+          "kind": "numeric_change",
+          "material": false,
+          "new_value": 205.0,
+          "old_value": 218.0,
+          "percentage_point_change": null,
+          "relative_change": 0.05963302752293578
+        },
+        {
+          "domain": "water",
+          "fact_id": "water.campuses_in_counties_with_d2_share_pct",
+          "kind": "numeric_change",
+          "material": false,
+          "new_value": 0.13758389261744966,
+          "old_value": 0.14630872483221477,
+          "percentage_point_change": 0.7999999999999989,
+          "relative_change": 0.05479452054794513
+        },
+        {
+          "domain": "water",
+          "fact_id": "water.published_capacity_in_counties_with_25pct_d2_gw",
+          "kind": "numeric_change",
+          "material": false,
+          "new_value": 34.85046,
+          "old_value": 35.06158,
+          "percentage_point_change": null,
+          "relative_change": 0.006021405766654015
+        },
+        {
+          "domain": "water",
+          "fact_id": "water.published_capacity_in_counties_with_d2_gw",
+          "kind": "numeric_change",
+          "material": false,
+          "new_value": 49.356,
+          "old_value": 52.62379,
+          "percentage_point_change": null,
+          "relative_change": 0.062097199764593124
         }
       ],
-      "current_snapshot_id": "26b7dd486a3ada93d99d3ec8",
+      "current_snapshot_id": "d6ff81c357f3fac718d4950b",
       "decision": "generate_material_change",
       "exact_match": false,
-      "immaterial_change_count": 7,
+      "immaterial_change_count": 12,
       "material": true,
-      "material_change_count": 4,
+      "material_change_count": 9,
       "percentage_point_threshold": 2.0,
       "previous_snapshot_id": "0c7de7b3316ee48c07645d52",
       "relative_change_threshold": 0.1,
       "version": "1.2.0"
     },
-    "published_at": "2026-12-10T04:07:38.161695+00:00",
-    "renewal_count": 1,
+    "published_at": "2026-12-11T06:41:10.139333+00:00",
+    "renewal_count": 2,
     "source": "automation_generation_fallback"
   },
   "raw_responses": {
