@@ -1818,13 +1818,53 @@
     "generator": "8.0.2"
   },
   "publication": {
-    "current_evidence_snapshot_id": "d6ff81c357f3fac718d4950b",
-    "expires_at": "2026-12-12T06:41:10.139333+00:00",
+    "current_evidence_snapshot_id": "d22c90479886569e02ee51db",
+    "expires_at": "2026-12-13T06:37:10.528163+00:00",
     "lease_hours": 24,
     "materiality": {
       "baseline_available": true,
-      "change_count": 21,
+      "change_count": 25,
       "changes": [
+        {
+          "domain": "connectivity",
+          "fact_id": "connectivity.future_or_current_year_cable_entries",
+          "kind": "numeric_change",
+          "material": false,
+          "new_value": 36.0,
+          "old_value": 35.0,
+          "percentage_point_change": null,
+          "relative_change": 0.02857142857142857
+        },
+        {
+          "domain": "connectivity",
+          "fact_id": "connectivity.interconnection_facilities_or_floor",
+          "kind": "numeric_change",
+          "material": false,
+          "new_value": 1381.0,
+          "old_value": 1382.0,
+          "percentage_point_change": null,
+          "relative_change": 0.000723589001447178
+        },
+        {
+          "domain": "connectivity",
+          "fact_id": "connectivity.us_connected_cable_catalog_entries",
+          "kind": "numeric_change",
+          "material": false,
+          "new_value": 123.0,
+          "old_value": 122.0,
+          "percentage_point_change": null,
+          "relative_change": 0.00819672131147541
+        },
+        {
+          "domain": "finance",
+          "fact_id": "finance.borrower_strain",
+          "kind": "numeric_change",
+          "material": false,
+          "new_value": 25.896792691098412,
+          "old_value": 25.84981098385157,
+          "percentage_point_change": 0.09999999999999787,
+          "relative_change": 0.003875968992247979
+        },
         {
           "domain": "finance",
           "fact_id": "finance.cash_reserve_coverage_years",
@@ -1869,11 +1909,11 @@
           "domain": "finance",
           "fact_id": "finance.lender_strain",
           "kind": "numeric_change",
-          "material": false,
-          "new_value": 17.849994283445376,
+          "material": true,
+          "new_value": 25.54230197575307,
           "old_value": 18.14996338580845,
-          "percentage_point_change": 0.3000000000000007,
-          "relative_change": 0.016574585635359153
+          "percentage_point_change": 7.399999999999999,
+          "relative_change": 0.40883977900552476
         },
         {
           "domain": "finance",
@@ -1900,40 +1940,40 @@
           "fact_id": "market.aei",
           "kind": "numeric_change",
           "material": true,
-          "new_value": 35.172088537786635,
+          "new_value": 32.786468149002594,
           "old_value": 37.67467150198872,
-          "percentage_point_change": 2.5,
-          "relative_change": 0.0663129973474801
+          "percentage_point_change": 4.900000000000006,
+          "relative_change": 0.12997347480106114
         },
         {
           "domain": "market",
           "fact_id": "market.effective_firms",
           "kind": "numeric_change",
           "material": false,
-          "new_value": 19.235365772075852,
+          "new_value": 19.381977410335164,
           "old_value": 19.001977169729138,
           "percentage_point_change": null,
-          "relative_change": 0.01228233253108583
+          "relative_change": 0.01999793164741726
         },
         {
           "domain": "market",
           "fact_id": "market.equal_weight_return",
           "kind": "numeric_change",
           "material": true,
-          "new_value": 0.04213668999841069,
+          "new_value": 0.043532251033916364,
           "old_value": 0.09514510249125939,
-          "percentage_point_change": 5.3,
-          "relative_change": 0.5578947368421052
+          "percentage_point_change": 5.1,
+          "relative_change": 0.5368421052631579
         },
         {
           "domain": "market",
           "fact_id": "market.median_return",
           "kind": "numeric_change",
           "material": true,
-          "new_value": 0.052868385578499044,
+          "new_value": 0.05494508512600493,
           "old_value": 0.11338865385268049,
-          "percentage_point_change": 6.000000000000001,
-          "relative_change": 0.5309734513274337
+          "percentage_point_change": 5.800000000000001,
+          "relative_change": 0.5132743362831859
         },
         {
           "domain": "market",
@@ -1950,10 +1990,10 @@
           "fact_id": "market.pressure",
           "kind": "numeric_change",
           "material": true,
-          "new_value": 42.06648665881586,
+          "new_value": 41.64449369676034,
           "old_value": 44.50629944442182,
-          "percentage_point_change": 2.3999999999999986,
-          "relative_change": 0.05393258426966289
+          "percentage_point_change": 2.8999999999999986,
+          "relative_change": 0.06516853932584267
         },
         {
           "domain": "market",
@@ -1970,10 +2010,10 @@
           "fact_id": "market.top_10_share",
           "kind": "numeric_change",
           "material": false,
-          "new_value": 0.6229389613862585,
+          "new_value": 0.6252624134926684,
           "old_value": 0.6233753356444427,
-          "percentage_point_change": 0.0,
-          "relative_change": 0.0
+          "percentage_point_change": 0.20000000000000284,
+          "relative_change": 0.0032102728731942675
         },
         {
           "domain": "water",
@@ -2036,19 +2076,19 @@
           "relative_change": 0.062097199764593124
         }
       ],
-      "current_snapshot_id": "d6ff81c357f3fac718d4950b",
+      "current_snapshot_id": "d22c90479886569e02ee51db",
       "decision": "generate_material_change",
       "exact_match": false,
-      "immaterial_change_count": 12,
+      "immaterial_change_count": 15,
       "material": true,
-      "material_change_count": 9,
+      "material_change_count": 10,
       "percentage_point_threshold": 2.0,
       "previous_snapshot_id": "0c7de7b3316ee48c07645d52",
       "relative_change_threshold": 0.1,
       "version": "1.2.0"
     },
-    "published_at": "2026-12-11T06:41:10.139333+00:00",
-    "renewal_count": 2,
+    "published_at": "2026-12-12T06:37:10.528163+00:00",
+    "renewal_count": 3,
     "source": "automation_generation_fallback"
   },
   "raw_responses": {
