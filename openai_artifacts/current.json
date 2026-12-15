@@ -1818,8 +1818,8 @@
     "generator": "8.0.2"
   },
   "publication": {
-    "current_evidence_snapshot_id": "d22c90479886569e02ee51db",
-    "expires_at": "2026-12-13T06:37:10.528163+00:00",
+    "current_evidence_snapshot_id": "fc17b904c67cf54ca96f7533",
+    "expires_at": "2026-12-16T10:54:14.899776+00:00",
     "lease_hours": 24,
     "materiality": {
       "baseline_available": true,
@@ -1860,10 +1860,10 @@
           "fact_id": "finance.borrower_strain",
           "kind": "numeric_change",
           "material": false,
-          "new_value": 25.896792691098412,
+          "new_value": 26.96284047166708,
           "old_value": 25.84981098385157,
-          "percentage_point_change": 0.09999999999999787,
-          "relative_change": 0.003875968992247979
+          "percentage_point_change": 1.1999999999999993,
+          "relative_change": 0.046511627906976716
         },
         {
           "domain": "finance",
@@ -1940,60 +1940,60 @@
           "fact_id": "market.aei",
           "kind": "numeric_change",
           "material": true,
-          "new_value": 32.786468149002594,
+          "new_value": 32.39277815189788,
           "old_value": 37.67467150198872,
-          "percentage_point_change": 4.900000000000006,
-          "relative_change": 0.12997347480106114
+          "percentage_point_change": 5.300000000000004,
+          "relative_change": 0.14058355437665793
         },
         {
           "domain": "market",
           "fact_id": "market.effective_firms",
           "kind": "numeric_change",
           "material": false,
-          "new_value": 19.381977410335164,
+          "new_value": 19.49775295908272,
           "old_value": 19.001977169729138,
           "percentage_point_change": null,
-          "relative_change": 0.01999793164741726
+          "relative_change": 0.026090747553542633
         },
         {
           "domain": "market",
           "fact_id": "market.equal_weight_return",
           "kind": "numeric_change",
           "material": true,
-          "new_value": 0.043532251033916364,
+          "new_value": 0.0606380979734065,
           "old_value": 0.09514510249125939,
-          "percentage_point_change": 5.1,
-          "relative_change": 0.5368421052631579
+          "percentage_point_change": 3.4000000000000004,
+          "relative_change": 0.3578947368421053
         },
         {
           "domain": "market",
           "fact_id": "market.median_return",
           "kind": "numeric_change",
           "material": true,
-          "new_value": 0.05494508512600493,
+          "new_value": 0.06059354078671597,
           "old_value": 0.11338865385268049,
-          "percentage_point_change": 5.800000000000001,
-          "relative_change": 0.5132743362831859
+          "percentage_point_change": 5.200000000000001,
+          "relative_change": 0.4601769911504425
         },
         {
           "domain": "market",
           "fact_id": "market.positive_breadth",
           "kind": "numeric_change",
-          "material": true,
-          "new_value": 0.5615763546798029,
+          "material": false,
+          "new_value": 0.5862068965517241,
           "old_value": 0.5911330049261084,
-          "percentage_point_change": 2.8999999999999986,
-          "relative_change": 0.049069373942470365
+          "percentage_point_change": 0.5,
+          "relative_change": 0.008460236886632826
         },
         {
           "domain": "market",
           "fact_id": "market.pressure",
           "kind": "numeric_change",
           "material": true,
-          "new_value": 41.64449369676034,
+          "new_value": 40.85768921709273,
           "old_value": 44.50629944442182,
-          "percentage_point_change": 2.8999999999999986,
-          "relative_change": 0.06516853932584267
+          "percentage_point_change": 3.6000000000000014,
+          "relative_change": 0.08089887640449442
         },
         {
           "domain": "market",
@@ -2010,10 +2010,10 @@
           "fact_id": "market.top_10_share",
           "kind": "numeric_change",
           "material": false,
-          "new_value": 0.6252624134926684,
+          "new_value": 0.6244549391608175,
           "old_value": 0.6233753356444427,
-          "percentage_point_change": 0.20000000000000284,
-          "relative_change": 0.0032102728731942675
+          "percentage_point_change": 0.10000000000000142,
+          "relative_change": 0.0016051364365971337
         },
         {
           "domain": "water",
@@ -2076,19 +2076,19 @@
           "relative_change": 0.062097199764593124
         }
       ],
-      "current_snapshot_id": "d22c90479886569e02ee51db",
+      "current_snapshot_id": "fc17b904c67cf54ca96f7533",
       "decision": "generate_material_change",
       "exact_match": false,
-      "immaterial_change_count": 15,
+      "immaterial_change_count": 16,
       "material": true,
-      "material_change_count": 10,
+      "material_change_count": 9,
       "percentage_point_threshold": 2.0,
       "previous_snapshot_id": "0c7de7b3316ee48c07645d52",
       "relative_change_threshold": 0.1,
       "version": "1.2.0"
     },
-    "published_at": "2026-12-12T06:37:10.528163+00:00",
-    "renewal_count": 3,
+    "published_at": "2026-12-15T10:54:14.899776+00:00",
+    "renewal_count": 4,
     "source": "automation_generation_fallback"
   },
   "raw_responses": {
