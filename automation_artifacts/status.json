@@ -2,7 +2,7 @@
   "auto_publish": true,
   "automation_enabled": true,
   "canonical_schema_version": "1.0.0",
-  "canonical_snapshot_id": "7ec03062e291e4a3fe575b8d",
+  "canonical_snapshot_id": "bd416b0f5d1cebccbe9964d9",
   "changed_paths": [
     "archive/benchmark_history.csv",
     "archive/edgar_history.csv",
@@ -12,25 +12,16 @@
     "archive/yf_history.csv",
     "automation_artifacts/call_journal.jsonl",
     "automation_artifacts/status.json",
-    "data/adoption_consumer_history.csv",
     "data/borrower_strain_fundamentals_history.csv",
     "data/current_context_candidate_audit.csv",
     "data/current_context_refresh_manifest.json",
+    "data/debt_financing_observations.csv",
     "data/edgar_filing_state.json",
     "data/finance/credit_conditions_history.csv",
-    "data/infrastructure/source_manifest.csv",
     "data/refresh_graph_state.json",
     "data/release_manifest.json",
     "data/retained_state_manifest.json",
-    "data/structured_sources/eia930_fuel.csv",
-    "data/structured_sources/eia930_interchange.csv",
-    "data/structured_sources/eia930_region.csv",
-    "data/structured_sources/eia930_subregion.csv",
     "data/structured_sources/epa_permits.csv",
-    "data/structured_sources/ercot_day_ahead.csv",
-    "data/structured_sources/ercot_load.csv",
-    "data/structured_sources/ercot_real_time.csv",
-    "data/structured_sources/fred_fx.csv",
     "data/structured_sources/fred_initial_vintages.csv",
     "data/structured_sources/usgs_water.csv",
     "data/water/derived/epa_pws_facility_matches.csv.gz",
@@ -39,14 +30,14 @@
     "data/weekly_context_events.csv",
     "data/yahoo_statement_state.json",
     "openai_artifacts/current.json",
-    "data/canonical/observations/2026/12/7ec03062e291e4a3fe575b8d.parquet",
-    "data/canonical/snapshots/2026/12/7ec03062e291e4a3fe575b8d.parquet",
-    "openai_artifacts/attempts/20261215T105339362112Z_fc17b904_8e04801a.json"
+    "data/canonical/observations/2026/12/bd416b0f5d1cebccbe9964d9.parquet",
+    "data/canonical/snapshots/2026/12/bd416b0f5d1cebccbe9964d9.parquet",
+    "openai_artifacts/attempts/20261216T063222963672Z_016035b0_c5ca6d96.json"
   ],
-  "current_context_snapshot_id": "f0f4808363f63fdf",
+  "current_context_snapshot_id": "7a07b87ba401bf72",
   "errors": [],
-  "evidence_snapshot_id": "fc17b904c67cf54ca96f7533",
-  "finished_at_utc": "2026-12-15T10:54:14.993334+00:00",
+  "evidence_snapshot_id": "016035b0a285057271e620ce",
+  "finished_at_utc": "2026-12-16T06:33:01.273784+00:00",
   "openai_enabled": true,
   "paid_calls": {
     "daily_ceiling": 2,
@@ -69,7 +60,7 @@
               "errors": 1,
               "host": "fc.yahoo.com",
               "route": "other",
-              "seconds": 0.036,
+              "seconds": 0.071,
               "status_counts": {
                 "404": 1
               }
@@ -81,7 +72,7 @@
               "errors": 0,
               "host": "query1.finance.yahoo.com",
               "route": "fundamentals-timeseries",
-              "seconds": 15.101,
+              "seconds": 13.588,
               "status_counts": {
                 "200": 203
               }
@@ -93,7 +84,7 @@
               "errors": 0,
               "host": "query1.finance.yahoo.com",
               "route": "getcrumb",
-              "seconds": 0.068,
+              "seconds": 0.082,
               "status_counts": {
                 "200": 1
               }
@@ -105,7 +96,7 @@
               "errors": 0,
               "host": "query1.finance.yahoo.com",
               "route": "quote",
-              "seconds": 15.375,
+              "seconds": 14.634,
               "status_counts": {
                 "200": 203
               }
@@ -117,21 +108,21 @@
               "errors": 0,
               "host": "query2.finance.yahoo.com",
               "route": "chart",
-              "seconds": 39.518,
+              "seconds": 35.59,
               "status_counts": {
                 "200": 406
               }
             },
             {
-              "calls": 665,
+              "calls": 302,
               "client": "curl_cffi",
               "duplicates": 0,
               "errors": 0,
               "host": "query2.finance.yahoo.com",
               "route": "fundamentals-timeseries",
-              "seconds": 120.48,
+              "seconds": 48.066,
               "status_counts": {
-                "200": 665
+                "200": 302
               }
             },
             {
@@ -141,69 +132,21 @@
               "errors": 0,
               "host": "query2.finance.yahoo.com",
               "route": "quoteSummary",
-              "seconds": 35.084,
+              "seconds": 30.231,
               "status_counts": {
                 "200": 406
               }
             },
             {
-              "calls": 1,
-              "client": "requests",
-              "duplicates": 0,
-              "errors": 0,
-              "host": "api.bls.gov",
-              "route": "other",
-              "seconds": 0.566,
-              "status_counts": {
-                "200": 1
-              }
-            },
-            {
-              "calls": 1,
-              "client": "requests",
-              "duplicates": 0,
-              "errors": 0,
-              "host": "api.census.gov",
-              "route": "VIP",
-              "seconds": 2.802,
-              "status_counts": {
-                "200": 1
-              }
-            },
-            {
-              "calls": 30,
-              "client": "requests",
-              "duplicates": 0,
-              "errors": 0,
-              "host": "api.eia.gov",
-              "route": "other",
-              "seconds": 41.814,
-              "status_counts": {
-                "200": 30
-              }
-            },
-            {
-              "calls": 9,
-              "client": "requests",
-              "duplicates": 0,
-              "errors": 0,
-              "host": "api.ercot.com",
-              "route": "other",
-              "seconds": 3.899,
-              "status_counts": {
-                "200": 9
-              }
-            },
-            {
-              "calls": 70,
+              "calls": 44,
               "client": "requests",
               "duplicates": 0,
               "errors": 0,
               "host": "api.stlouisfed.org",
               "route": "observations",
-              "seconds": 21.514,
+              "seconds": 32.447,
               "status_counts": {
-                "200": 70
+                "200": 44
               }
             },
             {
@@ -213,45 +156,45 @@
               "errors": 0,
               "host": "api.waterdata.usgs.gov",
               "route": "other",
-              "seconds": 16.437,
+              "seconds": 17.092,
               "status_counts": {
                 "200": 36
               }
             },
             {
-              "calls": 2,
+              "calls": 1,
               "client": "requests",
               "duplicates": 0,
               "errors": 0,
               "host": "au.finance.yahoo.com",
               "route": "other",
-              "seconds": 0.443,
+              "seconds": 0.306,
               "status_counts": {
-                "200": 2
+                "200": 1
               }
             },
             {
-              "calls": 3,
+              "calls": 1,
               "client": "requests",
               "duplicates": 0,
               "errors": 0,
               "host": "ca.finance.yahoo.com",
               "route": "other",
-              "seconds": 0.708,
+              "seconds": 1.376,
               "status_counts": {
-                "200": 3
+                "200": 1
               }
             },
             {
-              "calls": 132,
+              "calls": 66,
               "client": "requests",
               "duplicates": 0,
               "errors": 0,
               "host": "data.sec.gov",
               "route": "companyfacts",
-              "seconds": 39.759,
+              "seconds": 16.312,
               "status_counts": {
-                "200": 132
+                "200": 66
               }
             },
             {
@@ -261,142 +204,46 @@
               "errors": 0,
               "host": "data.sec.gov",
               "route": "submissions",
-              "seconds": 28.087,
+              "seconds": 15.423,
               "status_counts": {
                 "200": 208
               }
             },
             {
-              "calls": 1,
-              "client": "requests",
-              "duplicates": 0,
-              "errors": 1,
-              "host": "emp.lbl.gov",
-              "route": "other",
-              "seconds": 0.124,
-              "status_counts": {
-                "403": 1
-              }
-            },
-            {
-              "calls": 1,
-              "client": "requests",
-              "duplicates": 0,
-              "errors": 0,
-              "host": "ercotb2c.b2clogin.com",
-              "route": "other",
-              "seconds": 0.734,
-              "status_counts": {
-                "200": 1
-              }
-            },
-            {
-              "calls": 2,
-              "client": "requests",
-              "duplicates": 0,
-              "errors": 0,
-              "host": "eta-publications.lbl.gov",
-              "route": "other",
-              "seconds": 0.661,
-              "status_counts": {
-                "200": 2
-              }
-            },
-            {
-              "calls": 1,
-              "client": "requests",
-              "duplicates": 0,
-              "errors": 1,
-              "host": "eta.lbl.gov",
-              "route": "other",
-              "seconds": 0.137,
-              "status_counts": {
-                "403": 1
-              }
-            },
-            {
-              "calls": 49,
+              "calls": 36,
               "client": "requests",
               "duplicates": 0,
               "errors": 0,
               "host": "finance.yahoo.com",
               "route": "other",
-              "seconds": 15.382,
+              "seconds": 13.749,
               "status_counts": {
-                "200": 49
+                "200": 36
               }
             },
             {
-              "calls": 1,
-              "client": "requests",
-              "duplicates": 0,
-              "errors": 0,
-              "host": "global.morningstar.com",
-              "route": "other",
-              "seconds": 0.921,
-              "status_counts": {
-                "200": 1
-              }
-            },
-            {
-              "calls": 313,
+              "calls": 290,
               "client": "requests",
               "duplicates": 8,
-              "errors": 2,
+              "errors": 36,
               "host": "news.google.com",
               "route": "other",
-              "seconds": 33.137,
+              "seconds": 41.564,
               "status_counts": {
-                "200": 311,
-                "429": 2
+                "200": 254,
+                "429": 36
               }
             },
             {
-              "calls": 1,
-              "client": "requests",
-              "duplicates": 0,
-              "errors": 0,
-              "host": "partners.wsj.com",
-              "route": "other",
-              "seconds": 0.105,
-              "status_counts": {
-                "200": 1
-              }
-            },
-            {
-              "calls": 1,
-              "client": "requests",
-              "duplicates": 0,
-              "errors": 0,
-              "host": "pub-f870d3776f47481494c1c9936733d6c1.r2.dev",
-              "route": "other",
-              "seconds": 0.315,
-              "status_counts": {
-                "200": 1
-              }
-            },
-            {
-              "calls": 1,
-              "client": "requests",
-              "duplicates": 0,
-              "errors": 0,
-              "host": "raw.githubusercontent.com",
-              "route": "other",
-              "seconds": 0.175,
-              "status_counts": {
-                "200": 1
-              }
-            },
-            {
-              "calls": 8,
+              "calls": 5,
               "client": "requests",
               "duplicates": 0,
               "errors": 0,
               "host": "semiengineering.com",
               "route": "other",
-              "seconds": 9.132,
+              "seconds": 5.692,
               "status_counts": {
-                "200": 8
+                "200": 5
               }
             },
             {
@@ -406,81 +253,9 @@
               "errors": 0,
               "host": "services.arcgis.com",
               "route": "other",
-              "seconds": 0.36,
+              "seconds": 0.432,
               "status_counts": {
                 "200": 2
-              }
-            },
-            {
-              "calls": 2,
-              "client": "requests",
-              "duplicates": 0,
-              "errors": 0,
-              "host": "services1.arcgis.com",
-              "route": "other",
-              "seconds": 0.563,
-              "status_counts": {
-                "200": 2
-              }
-            },
-            {
-              "calls": 3,
-              "client": "requests",
-              "duplicates": 0,
-              "errors": 0,
-              "host": "tech.yahoo.com",
-              "route": "other",
-              "seconds": 0.671,
-              "status_counts": {
-                "200": 3
-              }
-            },
-            {
-              "calls": 48,
-              "client": "requests",
-              "duplicates": 0,
-              "errors": 0,
-              "host": "usdmdataservices.unl.edu",
-              "route": "other",
-              "seconds": 5.498,
-              "status_counts": {
-                "200": 48
-              }
-            },
-            {
-              "calls": 7,
-              "client": "requests",
-              "duplicates": 0,
-              "errors": 0,
-              "host": "www.aol.com",
-              "route": "other",
-              "seconds": 2.014,
-              "status_counts": {
-                "200": 7
-              }
-            },
-            {
-              "calls": 9,
-              "client": "requests",
-              "duplicates": 0,
-              "errors": 9,
-              "host": "www.bloomberg.com",
-              "route": "other",
-              "seconds": 0.58,
-              "status_counts": {
-                "403": 9
-              }
-            },
-            {
-              "calls": 4,
-              "client": "requests",
-              "duplicates": 0,
-              "errors": 4,
-              "host": "www.businesswire.com",
-              "route": "other",
-              "seconds": 0.216,
-              "status_counts": {
-                "403": 4
               }
             },
             {
@@ -488,8 +263,20 @@
               "client": "requests",
               "duplicates": 0,
               "errors": 0,
-              "host": "www.census.gov",
-              "route": "BTOS API",
+              "host": "sg.finance.yahoo.com",
+              "route": "other",
+              "seconds": 0.264,
+              "status_counts": {
+                "200": 1
+              }
+            },
+            {
+              "calls": 1,
+              "client": "requests",
+              "duplicates": 0,
+              "errors": 0,
+              "host": "tech.yahoo.com",
+              "route": "other",
               "seconds": 0.117,
               "status_counts": {
                 "200": 1
@@ -500,35 +287,95 @@
               "client": "requests",
               "duplicates": 0,
               "errors": 0,
-              "host": "www.census.gov",
-              "route": "BTOS downloads",
-              "seconds": 0.08,
+              "host": "uk.finance.yahoo.com",
+              "route": "other",
+              "seconds": 0.23,
               "status_counts": {
                 "200": 1
+              }
+            },
+            {
+              "calls": 48,
+              "client": "requests",
+              "duplicates": 0,
+              "errors": 0,
+              "host": "usdmdataservices.unl.edu",
+              "route": "other",
+              "seconds": 4.835,
+              "status_counts": {
+                "200": 48
+              }
+            },
+            {
+              "calls": 9,
+              "client": "requests",
+              "duplicates": 0,
+              "errors": 0,
+              "host": "www.aol.com",
+              "route": "other",
+              "seconds": 2.642,
+              "status_counts": {
+                "200": 9
               }
             },
             {
               "calls": 1,
               "client": "requests",
               "duplicates": 0,
-              "errors": 0,
-              "host": "www.census.gov",
+              "errors": 1,
+              "host": "www.axios.com",
               "route": "other",
-              "seconds": 0.135,
+              "seconds": 0.098,
               "status_counts": {
-                "200": 1
+                "403": 1
               }
             },
             {
-              "calls": 13,
+              "calls": 2,
+              "client": "requests",
+              "duplicates": 0,
+              "errors": 2,
+              "host": "www.barrons.com",
+              "route": "other",
+              "seconds": 0.195,
+              "status_counts": {
+                "401": 2
+              }
+            },
+            {
+              "calls": 5,
+              "client": "requests",
+              "duplicates": 0,
+              "errors": 5,
+              "host": "www.bloomberg.com",
+              "route": "other",
+              "seconds": 0.429,
+              "status_counts": {
+                "403": 5
+              }
+            },
+            {
+              "calls": 4,
+              "client": "requests",
+              "duplicates": 0,
+              "errors": 4,
+              "host": "www.businesswire.com",
+              "route": "other",
+              "seconds": 0.23,
+              "status_counts": {
+                "403": 4
+              }
+            },
+            {
+              "calls": 9,
               "client": "requests",
               "duplicates": 0,
               "errors": 0,
               "host": "www.cnbc.com",
               "route": "other",
-              "seconds": 1.708,
+              "seconds": 2.198,
               "status_counts": {
-                "200": 13
+                "200": 9
               }
             },
             {
@@ -538,21 +385,21 @@
               "errors": 1,
               "host": "www.constructiondive.com",
               "route": "other",
-              "seconds": 0.064,
+              "seconds": 0.061,
               "status_counts": {
                 "403": 1
               }
             },
             {
-              "calls": 3,
+              "calls": 2,
               "client": "requests",
               "duplicates": 0,
               "errors": 0,
               "host": "www.dallasnews.com",
               "route": "other",
-              "seconds": 0.315,
+              "seconds": 0.248,
               "status_counts": {
-                "200": 3
+                "200": 2
               }
             },
             {
@@ -562,7 +409,7 @@
               "errors": 0,
               "host": "www.datacenterdynamics.com",
               "route": "other",
-              "seconds": 1.227,
+              "seconds": 0.662,
               "status_counts": {
                 "200": 13
               }
@@ -574,105 +421,81 @@
               "errors": 1,
               "host": "www.eetimes.com",
               "route": "other",
-              "seconds": 9.093,
+              "seconds": 9.094,
               "status_counts": {
                 "exception": 1
               }
             },
             {
-              "calls": 6,
+              "calls": 2,
               "client": "requests",
               "duplicates": 0,
               "errors": 0,
               "host": "www.eia.gov",
               "route": "other",
-              "seconds": 0.678,
+              "seconds": 0.602,
               "status_counts": {
-                "200": 6
+                "200": 2
               }
             },
             {
-              "calls": 1,
+              "calls": 2,
               "client": "requests",
               "duplicates": 0,
               "errors": 0,
               "host": "www.federalreserve.gov",
               "route": "other",
-              "seconds": 0.064,
+              "seconds": 0.123,
               "status_counts": {
-                "200": 1
+                "200": 2
               }
             },
             {
               "calls": 1,
               "client": "requests",
               "duplicates": 0,
-              "errors": 0,
-              "host": "www.hawley.senate.gov",
+              "errors": 1,
+              "host": "www.ft.com",
               "route": "other",
-              "seconds": 0.119,
+              "seconds": 0.065,
               "status_counts": {
-                "200": 1
+                "403": 1
               }
             },
             {
-              "calls": 1,
+              "calls": 2,
               "client": "requests",
               "duplicates": 0,
               "errors": 0,
               "host": "www.houstonchronicle.com",
               "route": "other",
-              "seconds": 0.079,
+              "seconds": 0.334,
               "status_counts": {
-                "200": 1
+                "200": 2
               }
             },
             {
-              "calls": 1,
-              "client": "requests",
-              "duplicates": 0,
-              "errors": 0,
-              "host": "www.morningstar.com",
-              "route": "other",
-              "seconds": 0.819,
-              "status_counts": {
-                "200": 1
-              }
-            },
-            {
-              "calls": 6,
+              "calls": 11,
               "client": "requests",
               "duplicates": 0,
               "errors": 0,
               "host": "www.msn.com",
               "route": "other",
-              "seconds": 0.734,
+              "seconds": 1.447,
               "status_counts": {
-                "200": 6
-              }
-            },
-            {
-              "calls": 3,
-              "client": "requests",
-              "duplicates": 0,
-              "errors": 3,
-              "host": "www.reuters.com",
-              "route": "other",
-              "seconds": 0.451,
-              "status_counts": {
-                "401": 3
+                "200": 11
               }
             },
             {
               "calls": 1,
               "client": "requests",
               "duplicates": 0,
-              "errors": 0,
-              "host": "www.rtoinsider.com",
+              "errors": 1,
+              "host": "www.reuters.com",
               "route": "other",
-              "seconds": 0.617,
+              "seconds": 0.236,
               "status_counts": {
-                "200": 1
+                "401": 1
               }
             },
             {
@@ -682,45 +505,33 @@
               "errors": 0,
               "host": "www.sec.gov",
               "route": "other",
-              "seconds": 0.132,
+              "seconds": 0.22,
               "status_counts": {
                 "200": 1
               }
             },
             {
-              "calls": 1,
+              "calls": 4,
               "client": "requests",
               "duplicates": 0,
-              "errors": 0,
-              "host": "www.texastribune.org",
-              "route": "other",
-              "seconds": 0.156,
-              "status_counts": {
-                "200": 1
-              }
-            },
-            {
-              "calls": 5,
-              "client": "requests",
-              "duplicates": 0,
-              "errors": 5,
+              "errors": 4,
               "host": "www.utilitydive.com",
               "route": "other",
-              "seconds": 0.307,
+              "seconds": 0.254,
               "status_counts": {
-                "403": 5
+                "403": 4
               }
             },
             {
-              "calls": 1,
+              "calls": 2,
               "client": "requests",
               "duplicates": 0,
-              "errors": 1,
+              "errors": 2,
               "host": "www.wsj.com",
               "route": "other",
-              "seconds": 0.127,
+              "seconds": 0.198,
               "status_counts": {
-                "401": 1
+                "401": 2
               }
             },
             {
@@ -730,7 +541,7 @@
               "errors": 0,
               "host": "www.yahoo.com",
               "route": "other",
-              "seconds": 1.163,
+              "seconds": 1.841,
               "status_counts": {
                 "200": 3
               }
@@ -742,7 +553,7 @@
               "errors": 0,
               "host": "abnormalreturns.com",
               "route": "other",
-              "seconds": 0.16,
+              "seconds": 0.172,
               "status_counts": {
                 "200": 1,
                 "301": 1
@@ -755,7 +566,7 @@
               "errors": 0,
               "host": "feeds.finance.yahoo.com",
               "route": "other",
-              "seconds": 0.205,
+              "seconds": 0.189,
               "status_counts": {
                 "200": 1
               }
@@ -767,31 +578,7 @@
               "errors": 0,
               "host": "feeds.texastribune.org",
               "route": "other",
-              "seconds": 0.488,
-              "status_counts": {
-                "200": 1
-              }
-            },
-            {
-              "calls": 7,
-              "client": "urllib",
-              "duplicates": 0,
-              "errors": 0,
-              "host": "kpmg.com",
-              "route": "other",
-              "seconds": 4.627,
-              "status_counts": {
-                "200": 7
-              }
-            },
-            {
-              "calls": 1,
-              "client": "urllib",
-              "duplicates": 0,
-              "errors": 0,
-              "host": "mercercapital.com",
-              "route": "other",
-              "seconds": 0.1,
+              "seconds": 0.645,
               "status_counts": {
                 "200": 1
               }
@@ -803,7 +590,7 @@
               "errors": 0,
               "host": "news.google.com",
               "route": "other",
-              "seconds": 25.913,
+              "seconds": 26.011,
               "status_counts": {
                 "200": 62
               }
@@ -815,22 +602,9 @@
               "errors": 0,
               "host": "semiengineering.com",
               "route": "other",
-              "seconds": 0.929,
+              "seconds": 0.948,
               "status_counts": {
                 "200": 1
-              }
-            },
-            {
-              "calls": 9,
-              "client": "urllib",
-              "duplicates": 0,
-              "errors": 0,
-              "host": "www.acg.org",
-              "route": "other",
-              "seconds": 16.844,
-              "status_counts": {
-                "200": 8,
-                "301": 1
               }
             },
             {
@@ -840,7 +614,7 @@
               "errors": 0,
               "host": "www.bing.com",
               "route": "other",
-              "seconds": 4.715,
+              "seconds": 4.165,
               "status_counts": {
                 "200": 19
               }
@@ -852,33 +626,9 @@
               "errors": 0,
               "host": "www.bls.gov",
               "route": "other",
-              "seconds": 0.192,
+              "seconds": 0.099,
               "status_counts": {
                 "200": 1
-              }
-            },
-            {
-              "calls": 1,
-              "client": "urllib",
-              "duplicates": 0,
-              "errors": 0,
-              "host": "www.calpers.ca.gov",
-              "route": "other",
-              "seconds": 0.361,
-              "status_counts": {
-                "200": 1
-              }
-            },
-            {
-              "calls": 4,
-              "client": "urllib",
-              "duplicates": 0,
-              "errors": 0,
-              "host": "www.cambridgeassociates.com",
-              "route": "other",
-              "seconds": 0.426,
-              "status_counts": {
-                "200": 4
               }
             },
             {
@@ -888,7 +638,7 @@
               "errors": 0,
               "host": "www.census.gov",
               "route": "other",
-              "seconds": 0.063,
+              "seconds": 0.166,
               "status_counts": {
                 "200": 1
               }
@@ -900,7 +650,7 @@
               "errors": 0,
               "host": "www.cnbc.com",
               "route": "other",
-              "seconds": 0.094,
+              "seconds": 0.139,
               "status_counts": {
                 "200": 2
               }
@@ -912,7 +662,7 @@
               "errors": 0,
               "host": "www.constructiondive.com",
               "route": "other",
-              "seconds": 0.094,
+              "seconds": 0.077,
               "status_counts": {
                 "200": 1
               }
@@ -924,7 +674,7 @@
               "errors": 0,
               "host": "www.datacenterdynamics.com",
               "route": "other",
-              "seconds": 0.279,
+              "seconds": 0.248,
               "status_counts": {
                 "200": 1,
                 "302": 1
@@ -937,7 +687,7 @@
               "errors": 0,
               "host": "www.eia.gov",
               "route": "other",
-              "seconds": 0.092,
+              "seconds": 0.123,
               "status_counts": {
                 "200": 1
               }
@@ -949,33 +699,21 @@
               "errors": 0,
               "host": "www.federalreserve.gov",
               "route": "other",
-              "seconds": 0.042,
+              "seconds": 0.058,
               "status_counts": {
                 "200": 1
               }
             },
             {
-              "calls": 3,
+              "calls": 1,
               "client": "urllib",
               "duplicates": 0,
               "errors": 0,
               "host": "www.sec.gov",
               "route": "other",
-              "seconds": 0.572,
+              "seconds": 0.058,
               "status_counts": {
-                "200": 3
-              }
-            },
-            {
-              "calls": 2,
-              "client": "urllib",
-              "duplicates": 0,
-              "errors": 0,
-              "host": "www.sib.wa.gov",
-              "route": "other",
-              "seconds": 0.691,
-              "status_counts": {
-                "200": 2
+                "200": 1
               }
             },
             {
@@ -985,7 +723,7 @@
               "errors": 0,
               "host": "www.techmeme.com",
               "route": "other",
-              "seconds": 0.329,
+              "seconds": 0.359,
               "status_counts": {
                 "200": 1
               }
@@ -997,37 +735,27 @@
               "errors": 0,
               "host": "www.utilitydive.com",
               "route": "other",
-              "seconds": 0.046,
+              "seconds": 0.091,
               "status_counts": {
                 "200": 1
               }
             }
           ],
-          "calls": 3020,
+          "calls": 2436,
           "clients": [
             "requests",
             "urllib",
             "curl_cffi"
           ],
           "duplicate_calls": 8,
-          "errors": 29,
+          "errors": 59,
           "measurement": "HTTP client operations; latency sums overlap; duplicate identities include retries"
         },
         "shared_acquisition": {
-          "BLS": {
-            "failed": 0,
-            "shared": 4,
-            "unique": 1
-          },
-          "Census": {
-            "failed": 0,
-            "shared": 0,
-            "unique": 4
-          },
           "Current Context": {
             "failed": 0,
-            "shared": 20,
-            "unique": 244
+            "shared": 17,
+            "unique": 227
           },
           "EPA": {
             "failed": 0,
@@ -1036,29 +764,17 @@
           },
           "FRED": {
             "failed": 0,
-            "shared": 19,
-            "unique": 67
+            "shared": 13,
+            "unique": 41
           },
           "SEC": {
             "failed": 0,
-            "shared": 212,
-            "unique": 341
+            "shared": 208,
+            "unique": 275
           }
         },
         "source_details": {
-          "adoption": {
-            "acquisition": "calendar_no_new_release",
-            "latest_publication_date": "2026-12-03",
-            "sector_rows": 20,
-            "suppressed_current_sectors": [
-              "11",
-              "55"
-            ],
-            "suppressed_expected_sectors": [
-              "11",
-              "55"
-            ]
-          },
+          "adoption": {},
           "cape": {
             "as_of_date": "2026-12-01",
             "source_mode": "retained_current"
@@ -1093,448 +809,284 @@
             "filing_check_failed_tickers": [],
             "filing_failure_details": {},
             "live_attempted_tickers": [
-              "ABBNY",
               "ABNB",
-              "ACLS",
+              "ADBE",
               "ADI",
-              "ADSK",
-              "AEIS",
               "AFL",
-              "AKAM",
-              "ALAB",
-              "AMAT",
-              "AMKR",
-              "AMZN",
+              "AI",
+              "ALL",
+              "AMD",
               "ANET",
-              "APLD",
-              "APP",
-              "ARM",
-              "ASML",
-              "AUR",
-              "AVGO",
-              "BABA",
-              "BWXT",
-              "CACI",
-              "CAMT",
-              "CCC",
+              "ATS",
+              "AVAV",
+              "CB",
               "CDNS",
-              "CERT",
-              "COHR",
+              "CIEN",
+              "CRDO",
               "CRM",
+              "CRWD",
               "CRWV",
-              "CSCO",
-              "CSX",
-              "DASH",
               "DDOG",
               "DE",
-              "DELL",
-              "DOCN",
-              "DUK",
-              "EME",
-              "ENTG",
-              "EQIX",
               "ESTC",
-              "ETN",
-              "FDX",
-              "GEHC",
+              "ETR",
+              "FLNC",
               "GEV",
-              "GFS",
               "GH",
-              "GOOG",
-              "GTLB",
+              "GNRC",
               "GWRE",
-              "GXO",
-              "HON",
-              "HPE",
+              "HII",
               "HUBB",
-              "HUBS",
-              "HUM",
-              "INTC",
-              "INTU",
-              "IQV",
-              "IREN",
+              "ISRG",
               "JBHT",
               "KLAC",
-              "KLIC",
-              "LITE",
+              "KTOS",
               "LMND",
-              "LRCX",
-              "LSCC",
-              "LYFT",
-              "MCHP",
-              "MDB",
-              "META",
-              "MKSI",
+              "MET",
               "MRCY",
-              "MU",
-              "NBIS",
-              "NET",
-              "NFLX",
-              "NOC",
-              "NOW",
-              "NRG",
+              "MSFT",
               "NTNX",
               "NTRA",
-              "NVDA",
-              "NVT",
-              "OKTA",
-              "ONTO",
+              "NXPI",
+              "ON",
               "ORCL",
-              "OSCR",
-              "OUST",
-              "P",
               "PANW",
-              "PGR",
-              "PH",
-              "PLTR",
-              "POWL",
+              "PATH",
+              "PINS",
               "PRU",
-              "PWR",
-              "QCOM",
               "QLYS",
               "RBLX",
-              "RCAT",
-              "RPD",
-              "RR",
-              "RRX",
-              "RTX",
-              "SAP",
-              "SDGR",
-              "SERV",
-              "SMCI",
+              "RXRX",
+              "SAIC",
               "SNAP",
-              "SNOW",
-              "SNPS",
               "SOUN",
-              "SPOT",
-              "SYM",
-              "TDY",
               "TEAM",
-              "TEM",
               "TENB",
               "TER",
-              "TRV",
               "TSLA",
-              "UBER",
-              "UCTT",
               "UNH",
-              "UPS",
               "VRNS",
+              "VRSK",
               "VRT",
-              "VST",
-              "WDAY"
+              "ZS"
             ],
             "live_failed_tickers": [],
             "live_failure_details": {},
             "live_rejected_quality_tickers": [],
             "live_succeeded_tickers": [
-              "ABBNY",
               "ABNB",
-              "ACLS",
+              "ADBE",
               "ADI",
+              "AFL",
+              "AI",
+              "ALL",
+              "AMD",
+              "ANET",
+              "ATS",
+              "AVAV",
+              "CB",
+              "CDNS",
+              "CIEN",
+              "CRDO",
+              "CRM",
+              "CRWD",
+              "CRWV",
+              "DDOG",
+              "DE",
+              "ESTC",
+              "ETR",
+              "FLNC",
+              "GEV",
+              "GH",
+              "GNRC",
+              "GWRE",
+              "HII",
+              "HUBB",
+              "ISRG",
+              "JBHT",
+              "KLAC",
+              "KTOS",
+              "LMND",
+              "MET",
+              "MRCY",
+              "MSFT",
+              "NTNX",
+              "NTRA",
+              "NXPI",
+              "ON",
+              "ORCL",
+              "PANW",
+              "PATH",
+              "PINS",
+              "PRU",
+              "QLYS",
+              "RBLX",
+              "RXRX",
+              "SAIC",
+              "SNAP",
+              "SOUN",
+              "TEAM",
+              "TENB",
+              "TER",
+              "TSLA",
+              "UNH",
+              "VRNS",
+              "VRSK",
+              "VRT",
+              "ZS"
+            ],
+            "quality_rejection_details": {},
+            "verified_unchanged_tickers": [
+              "AAPL",
+              "ABBNY",
+              "ACLS",
               "ADSK",
               "AEIS",
-              "AFL",
+              "AEP",
               "AKAM",
               "ALAB",
               "AMAT",
               "AMKR",
               "AMZN",
-              "ANET",
               "APLD",
               "APP",
               "ARM",
               "ASML",
               "AUR",
               "AVGO",
+              "BA",
               "BABA",
+              "BEPC",
+              "BFLY",
               "BWXT",
               "CACI",
               "CAMT",
               "CCC",
-              "CDNS",
+              "CEG",
               "CERT",
+              "CGNX",
+              "CHKP",
+              "CHRW",
+              "CI",
               "COHR",
-              "CRM",
-              "CRWV",
+              "CORZ",
               "CSCO",
               "CSX",
               "DASH",
-              "DDOG",
-              "DE",
               "DELL",
+              "DLR",
               "DOCN",
               "DUK",
+              "DUOL",
+              "ELV",
               "EME",
+              "EMR",
               "ENTG",
               "EQIX",
-              "ESTC",
               "ETN",
+              "FANUY",
               "FDX",
+              "FORM",
+              "FTNT",
+              "GD",
               "GEHC",
-              "GEV",
               "GFS",
-              "GH",
               "GOOG",
               "GTLB",
-              "GWRE",
               "GXO",
               "HON",
               "HPE",
-              "HUBB",
+              "HSAI",
               "HUBS",
               "HUM",
+              "IBM",
+              "ICHR",
               "INTC",
               "INTU",
               "IQV",
               "IREN",
-              "JBHT",
-              "KLAC",
               "KLIC",
+              "LDOS",
+              "LHX",
               "LITE",
-              "LMND",
+              "LMT",
               "LRCX",
               "LSCC",
               "LYFT",
+              "MBLY",
               "MCHP",
               "MDB",
               "META",
               "MKSI",
-              "MRCY",
+              "MOD",
+              "MPWR",
+              "MRVL",
               "MU",
               "NBIS",
+              "NEE",
               "NET",
               "NFLX",
               "NOC",
               "NOW",
               "NRG",
-              "NTNX",
-              "NTRA",
               "NVDA",
               "NVT",
               "OKTA",
+              "OMRNY",
               "ONTO",
-              "ORCL",
               "OSCR",
               "OUST",
               "P",
-              "PANW",
               "PGR",
               "PH",
               "PLTR",
               "POWL",
-              "PRU",
               "PWR",
               "QCOM",
-              "QLYS",
-              "RBLX",
-              "RCAT",
-              "RPD",
-              "RR",
-              "RRX",
-              "RTX",
-              "SAP",
-              "SDGR",
-              "SERV",
-              "SMCI",
-              "SNAP",
-              "SNOW",
-              "SNPS",
-              "SOUN",
-              "SPOT",
-              "SYM",
-              "TDY",
-              "TEAM",
-              "TEM",
-              "TENB",
-              "TER",
-              "TRV",
-              "TSLA",
-              "UBER",
-              "UCTT",
-              "UNH",
-              "UPS",
-              "VRNS",
-              "VRT",
-              "VST",
-              "WDAY"
-            ],
-            "quality_rejection_details": {},
-            "verified_unchanged_tickers": [
-              "AAPL",
-              "ADBE",
-              "AEP",
-              "AI",
-              "ALL",
-              "AMD",
-              "ATS",
-              "AVAV",
-              "BA",
-              "BEPC",
-              "BFLY",
-              "CB",
-              "CEG",
-              "CGNX",
-              "CHKP",
-              "CHRW",
-              "CI",
-              "CIEN",
-              "CORZ",
-              "CRDO",
-              "CRWD",
-              "DLR",
-              "DUOL",
-              "ELV",
-              "EMR",
-              "ETR",
-              "FANUY",
-              "FLNC",
-              "FORM",
-              "FTNT",
-              "GD",
-              "GNRC",
-              "HII",
-              "HSAI",
-              "IBM",
-              "ICHR",
-              "ISRG",
-              "KTOS",
-              "LDOS",
-              "LHX",
-              "LMT",
-              "MBLY",
-              "MET",
-              "MOD",
-              "MPWR",
-              "MRVL",
-              "MSFT",
-              "NEE",
-              "NXPI",
-              "OMRNY",
-              "ON",
-              "PATH",
-              "PINS",
               "RBRK",
+              "RCAT",
               "RDDT",
               "RDWR",
               "ROK",
               "ROOT",
-              "RXRX",
+              "RPD",
+              "RR",
+              "RRX",
+              "RTX",
               "S",
-              "SAIC",
               "SAIL",
+              "SAP",
+              "SDGR",
+              "SERV",
               "SHOP",
+              "SMCI",
+              "SNOW",
+              "SNPS",
               "SO",
+              "SPOT",
+              "SYM",
+              "TDY",
+              "TEM",
               "TLN",
+              "TRV",
               "TSM",
               "TWLO",
+              "UBER",
+              "UCTT",
               "UNP",
+              "UPS",
               "VEEV",
-              "VRSK",
+              "VST",
+              "WDAY",
               "XPO",
-              "ZBRA",
-              "ZS"
+              "ZBRA"
             ]
           },
           "private_equity": {
-            "pe_industry": [
-              {
-                "conflicting_periods": [],
-                "latest_period": "2025-12-31",
-                "release_vintage": "2026Q1",
-                "rows": 39,
-                "sample_issues": [],
-                "source": "sec",
-                "status": "unchanged",
-                "unparsed_releases": 0,
-                "verified_revised_periods": []
-              },
-              {
-                "conflicting_periods": [],
-                "latest_period": "2026-06-30",
-                "rows": 5,
-                "sample_issues": [
-                  "https://kpmg.com/xx/en/media/press-releases/2026/10/global-private-equity-investment-reaches-one-and-half-trillion-as-capital-concentrates-in-fewer-larger-deals.html: SourceFormatError: KPMG release does not belong to the H1 reporting window",
-                  "https://kpmg.com/xx/en/media/press-releases/2025/10/global-pe-deal-volume-on-pace-for-four-year-high.html: SourceFormatError: KPMG release does not belong to the H1 reporting window"
-                ],
-                "source": "kpmg",
-                "status": "unchanged",
-                "unparsed_releases": 2
-              },
-              {
-                "conflicting_periods": [],
-                "latest_period": "2026-06-30",
-                "rows": 5,
-                "sample_issues": [
-                  "https://www.acg.org/news-trends/news/gf-data-releases-q4-2025-ma-and-leverage-reports: SourceFormatError: Same-quarter transaction count not found",
-                  "https://www.acg.org/news-trends/news/gf-data-reports-show-deal-mix-driving-q3-pricing-platform-leverage-recovers: SourceFormatError: Same-quarter transaction count not found",
-                  "https://www.acg.org/news-trends/news/gf-data-acg-company-welcomed-official-sponsor-growth: SourceFormatError: Not a GF Data transaction release"
-                ],
-                "source": "acg",
-                "status": "unchanged",
-                "unparsed_releases": 3
-              }
-            ],
-            "pe_us_liquidity": [
-              {
-                "latest_year": 2025,
-                "rows": 2,
-                "source": "cambridge",
-                "status": "unchanged"
-              },
-              {
-                "latest_year": 2026,
-                "rows": 2,
-                "source": "kpmg",
-                "status": "unchanged"
-              },
-              {
-                "latest_year": 2025,
-                "pdf_layout_warnings": [
-                  {
-                    "message": "Rotated text discovered. Output will be incomplete.",
-                    "page": 4,
-                    "year": 2024
-                  },
-                  {
-                    "message": "Rotated text discovered. Output will be incomplete.",
-                    "page": 7,
-                    "year": 2024
-                  },
-                  {
-                    "message": "Rotated text discovered. Output will be incomplete.",
-                    "page": 3,
-                    "year": 2025
-                  },
-                  {
-                    "message": "Rotated text discovered. Output will be incomplete.",
-                    "page": 6,
-                    "year": 2025
-                  }
-                ],
-                "rows": 2,
-                "source": "cambridge_return",
-                "status": "unchanged"
-              }
-            ]
+            "pe_industry": [],
+            "pe_us_liquidity": []
           },
           "structured_source_failures": [
-            {
-              "dataset": "ercot_load",
-              "errors": [
-                "ERCOT: incomplete operating day 2026-12-14: Coast 0/24, East 0/24, Far West 0/24, North 0/24, North Central 0/24, South Central 0/24, Southern 0/24, West 0/24, System Total 0/24"
-              ],
-              "outcome": "partial_refresh",
-              "retained_rows": 1944
-            },
-            {
-              "dataset": "ercot_real_time",
-              "errors": [
-                "ERCOT: incomplete operating day 2026-12-14: HB_NORTH 94/96, HB_SOUTH 94/96, HB_WEST 94/96, HB_HOUSTON 94/96"
-              ],
-              "outcome": "partial_refresh",
-              "retained_rows": 3456
-            },
             {
               "dataset": "usgs_water",
               "errors": [
@@ -1544,7 +1096,7 @@
                 "USGS: 72019: missing or non-finite measurement (1 rows)"
               ],
               "outcome": "partial_refresh",
-              "retained_rows": 3051
+              "retained_rows": 3193
             }
           ],
           "yfinance": {
@@ -1566,15 +1118,14 @@
               }
             ],
             "statements_failed": 2,
-            "statements_fetched": 665,
-            "statements_reused": 350
+            "statements_fetched": 302,
+            "statements_reused": 713
           }
         }
       },
-      "elapsed_sec": 532.244,
+      "elapsed_sec": 282.326,
       "refresh_graph": {
         "changed_nodes": [
-          "compute",
           "data_centers",
           "connectivity",
           "power_supply",
@@ -1591,20 +1142,20 @@
         "graph_version": "1.0.0",
         "nodes": {
           "adoption": {
-            "attempted_live": true,
+            "attempted_live": false,
             "changed": true,
-            "elapsed_sec": 4.338,
+            "elapsed_sec": 0.044,
             "error": "",
             "first_signature": false,
-            "output_signature": "3f4992e3ad6052eb49a54563",
-            "reason": "cadence_elapsed",
-            "refresh": true,
-            "status": "success"
+            "output_signature": "c91c564e1be1f8e5cb0289d3",
+            "reason": "retained_not_due",
+            "refresh": false,
+            "status": "retained"
           },
           "commercialization": {
             "attempted_live": false,
             "changed": false,
-            "elapsed_sec": 0.026,
+            "elapsed_sec": 0.01,
             "error": "",
             "first_signature": false,
             "output_signature": "2cdf9ee4bd220f0da1960920",
@@ -1613,78 +1164,78 @@
             "status": "retained"
           },
           "compute": {
-            "attempted_live": true,
-            "changed": true,
-            "elapsed_sec": 7.556,
+            "attempted_live": false,
+            "changed": false,
+            "elapsed_sec": 0.053,
             "error": "",
             "first_signature": false,
             "output_signature": "0017d30db7c8d70cd8e45ece",
-            "reason": "cadence_elapsed",
-            "refresh": true,
-            "status": "success"
+            "reason": "retained_not_due",
+            "refresh": false,
+            "status": "retained"
           },
           "connectivity": {
             "attempted_live": false,
             "changed": true,
-            "elapsed_sec": 0.074,
+            "elapsed_sec": 0.104,
             "error": "",
             "first_signature": false,
-            "output_signature": "f537dbfbde196e2f6d1b2e5f",
+            "output_signature": "83ef5b70680faec1ab79b919",
             "reason": "retained_not_due",
             "refresh": false,
             "status": "retained"
           },
           "construction": {
-            "attempted_live": true,
+            "attempted_live": false,
             "changed": false,
-            "elapsed_sec": 3.17,
+            "elapsed_sec": 0.006,
             "error": "",
             "first_signature": false,
             "output_signature": "035858b86cf4fb4f814c79e1",
-            "reason": "cadence_elapsed",
-            "refresh": true,
-            "status": "success"
+            "reason": "retained_not_due",
+            "refresh": false,
+            "status": "retained"
           },
           "current_context": {
             "attempted_live": true,
             "changed": true,
-            "elapsed_sec": 108.477,
+            "elapsed_sec": 109.049,
             "error": "Publisher feed contains no attributable article links",
             "first_signature": false,
-            "output_signature": "aaf4a8bf4b792f77d5bd6015",
+            "output_signature": "8ca01cc5c207c765ff374a5d",
             "reason": "retry_after_partial",
             "refresh": true,
             "status": "partial"
           },
           "data_centers": {
-            "attempted_live": true,
+            "attempted_live": false,
             "changed": true,
-            "elapsed_sec": 58.772,
+            "elapsed_sec": 0.188,
             "error": "",
             "first_signature": false,
-            "output_signature": "6ca96c1865a16f94b5fcb596",
-            "reason": "cadence_elapsed",
-            "refresh": true,
-            "status": "success"
+            "output_signature": "eceb00f38fa97ec593018a58",
+            "reason": "retained_not_due",
+            "refresh": false,
+            "status": "retained"
           },
           "economic_outcomes": {
-            "attempted_live": true,
+            "attempted_live": false,
             "changed": false,
-            "elapsed_sec": 8.75,
+            "elapsed_sec": 0.035,
             "error": "",
             "first_signature": false,
             "output_signature": "8f59cb11c343ceca8b804796",
-            "reason": "cadence_elapsed",
-            "refresh": true,
-            "status": "success"
+            "reason": "retained_not_due",
+            "refresh": false,
+            "status": "retained"
           },
           "edgar": {
             "attempted_live": true,
             "changed": true,
-            "elapsed_sec": 135.569,
+            "elapsed_sec": 75.48,
             "error": "",
             "first_signature": false,
-            "output_signature": "8b1cb8ae92e1070334772d98",
+            "output_signature": "a4cc1710a64ef2763e75e69c",
             "reason": "release_trigger_changed",
             "refresh": true,
             "status": "success"
@@ -1692,24 +1243,24 @@
           "fred": {
             "attempted_live": true,
             "changed": true,
-            "elapsed_sec": 17.101,
+            "elapsed_sec": 29.487,
             "error": "",
             "first_signature": false,
-            "output_signature": "fe0cf5caabd01fcde7ce1bbc",
+            "output_signature": "5a4e148763ed1fd540259721",
             "reason": "release_trigger_changed",
             "refresh": true,
             "status": "success"
           },
           "grid_storage": {
-            "attempted_live": true,
+            "attempted_live": false,
             "changed": true,
-            "elapsed_sec": 108.85,
+            "elapsed_sec": 0.748,
             "error": "",
             "first_signature": false,
-            "output_signature": "3fc1c157ccecfdded3f95780",
-            "reason": "cadence_elapsed",
-            "refresh": true,
-            "status": "success"
+            "output_signature": "902dfa7b3a3e182cf359ef55",
+            "reason": "retained_not_due",
+            "refresh": false,
+            "status": "retained"
           },
           "nyfed": {
             "attempted_live": false,
@@ -1723,78 +1274,78 @@
             "status": "retained"
           },
           "pe_industry": {
-            "attempted_live": true,
+            "attempted_live": false,
             "changed": false,
-            "elapsed_sec": 23.648,
+            "elapsed_sec": 0.0,
             "error": "",
             "first_signature": false,
             "output_signature": "b9dbd9d04b6f671cba11c987",
-            "reason": "cadence_elapsed",
-            "refresh": true,
-            "status": "success"
+            "reason": "retained_not_due",
+            "refresh": false,
+            "status": "retained"
           },
           "pe_us_liquidity": {
-            "attempted_live": true,
+            "attempted_live": false,
             "changed": false,
-            "elapsed_sec": 2.63,
+            "elapsed_sec": 0.0,
             "error": "",
             "first_signature": false,
             "output_signature": "84bbf674be0f16a8f0bfea67",
-            "reason": "cadence_elapsed",
-            "refresh": true,
-            "status": "success"
+            "reason": "retained_not_due",
+            "refresh": false,
+            "status": "retained"
           },
           "power_supply": {
             "attempted_live": false,
             "changed": true,
-            "elapsed_sec": 108.85,
+            "elapsed_sec": 0.748,
             "error": "",
             "first_signature": false,
-            "output_signature": "d763bdf9e25a517847a16c25",
+            "output_signature": "8cf8cc23afe371a9eb95cbf7",
             "reason": "retained_not_due",
             "refresh": false,
             "status": "retained"
           },
           "private_capital": {
-            "attempted_live": true,
+            "attempted_live": false,
             "changed": false,
-            "elapsed_sec": 1.772,
+            "elapsed_sec": 0.023,
             "error": "",
             "first_signature": false,
             "output_signature": "79472be7a564c800b0c7a33c",
-            "reason": "cadence_elapsed",
-            "refresh": true,
-            "status": "success"
+            "reason": "retained_not_due",
+            "refresh": false,
+            "status": "retained"
           },
           "water": {
             "attempted_live": true,
             "changed": true,
-            "elapsed_sec": 26.94,
+            "elapsed_sec": 27.39,
             "error": "",
             "first_signature": false,
-            "output_signature": "2304d5a6fd9aa9c88e60caa8",
-            "reason": "cadence_elapsed",
+            "output_signature": "db31efe3ae51e591a0cda397",
+            "reason": "dependency_changed:data_centers",
             "refresh": true,
             "status": "success"
           },
           "workforce": {
-            "attempted_live": true,
+            "attempted_live": false,
             "changed": false,
-            "elapsed_sec": 3.411,
+            "elapsed_sec": 0.078,
             "error": "",
             "first_signature": false,
             "output_signature": "ce0f7cc167463dcd79df1828",
-            "reason": "cadence_elapsed",
-            "refresh": true,
-            "status": "success"
+            "reason": "retained_not_due",
+            "refresh": false,
+            "status": "retained"
           },
           "yfinance": {
             "attempted_live": true,
             "changed": true,
-            "elapsed_sec": 134.919,
+            "elapsed_sec": 86.401,
             "error": "",
             "first_signature": false,
-            "output_signature": "9dc21685d9b1525890ab31f3",
+            "output_signature": "f0394a0d689514fb469e860d",
             "reason": "release_trigger_changed",
             "refresh": true,
             "status": "success"
@@ -1804,36 +1355,36 @@
           "current_context"
         ],
         "refreshed_nodes": [
-          "construction",
-          "compute",
-          "data_centers",
-          "grid_storage",
           "water",
-          "adoption",
-          "workforce",
-          "economic_outcomes",
           "yfinance",
           "edgar",
-          "private_capital",
-          "pe_industry",
-          "pe_us_liquidity",
           "fred",
           "current_context"
         ],
         "retained_nodes": [
+          "construction",
+          "compute",
+          "data_centers",
           "connectivity",
           "power_supply",
+          "grid_storage",
+          "adoption",
+          "workforce",
+          "economic_outcomes",
           "commercialization",
+          "private_capital",
+          "pe_industry",
+          "pe_us_liquidity",
           "nyfed"
         ],
         "state_status": "written"
       },
       "status": "passed",
       "subphases": {
-        "assemble + persist": 5.015,
-        "current context": 108.488,
-        "domain sources": 224.932,
-        "market sources": 193.749
+        "assemble + persist": 6.165,
+        "current context": 109.06,
+        "domain sources": 39.122,
+        "market sources": 127.861
       }
     },
     "evidence": {
@@ -1856,40 +1407,37 @@
         ],
         "current_event_ids": [
           "auto-2026-12-09-ccd98052cdc3",
-          "auto-2026-12-09-cf22e1423cf6",
           "auto-2026-12-11-50efbb612543",
+          "auto-2026-12-14-29ee43ddd393",
           "auto-2026-12-10-f6062f156e88",
+          "auto-2026-12-15-20d1463f5eb0",
+          "auto-2026-12-15-33ba0f556c7d",
+          "auto-2026-12-09-6c09114bb603",
           "auto-2026-12-14-cc6581e07aff",
           "auto-2026-12-14-9c3b0facb851",
           "auto-2026-12-11-2b153a29417a",
           "auto-2026-12-10-853736796520",
-          "auto-2026-12-09-895d4b8ef921",
-          "auto-2026-12-09-6c09114bb603",
           "auto-2026-12-04-c9ea241e3ea7",
-          "auto-2026-12-13-1bd4a71f4e8e",
+          "auto-2026-12-15-d8b35c206fcd",
           "auto-2026-12-02-f2b2961a4fe0",
           "auto-2026-12-14-c99066b16587",
           "auto-2026-12-14-987a057acafd",
           "auto-2026-12-14-3aee696d0fe8",
           "auto-2026-12-10-71f48a1077c5",
-          "auto-2026-12-09-8ddd1a41a098",
-          "auto-2026-12-14-d2415d462018",
+          "auto-2026-12-09-24572f0909a0",
+          "auto-2026-12-15-74234164bf28",
           "auto-2026-12-11-d67ed4cf5fc2",
-          "auto-2026-12-09-26153f70c47d",
-          "auto-2026-12-09-225227deb4b0",
+          "auto-2026-12-14-d2415d462018",
           "auto-2026-12-04-40f11ced1544",
+          "auto-2026-12-15-fb5c0812b1d2",
           "auto-2026-12-14-52b8eeb763be",
-          "auto-2026-12-09-9413208d15eb",
-          "auto-2026-12-11-df5535c17c87",
-          "auto-2026-12-09-20eaec6f87ac",
-          "auto-2026-12-10-9a69cf4f4858",
           "auto-2026-12-10-2f95b761c50b",
-          "auto-2026-12-14-8ebccae07c10",
-          "auto-2026-12-09-aeee141145ae",
           "auto-2026-12-10-d8a19e8f3247",
           "auto-2026-12-14-0a596d577ddb",
           "auto-2026-12-15-69ad425fe75a",
           "auto-2026-12-15-5b500d190a7b",
+          "auto-2026-12-15-1aaab2087c44",
+          "auto-2026-12-15-193aa4a9f18a",
           "auto-2026-12-11-faa2cfefc272",
           "auto-2026-12-11-dd51b145f4fb",
           "auto-2026-12-10-c493795e23fe",
@@ -1900,7 +1448,17 @@
           "auto-2026-12-11-8b87e6eaba04",
           "auto-2026-12-10-feb77c0954bd",
           "auto-2026-12-10-a0d65f52d94a",
+          "auto-2026-12-15-c6771c558801",
+          "auto-2026-12-15-bbb3d2a06919",
           "auto-2026-12-15-9d9e499f28b9",
+          "auto-2026-12-15-60506f0c7562",
+          "auto-2026-12-15-483c995b70f7",
+          "auto-2026-12-15-3a96f10ced7d",
+          "auto-2026-12-15-279837b8593c",
+          "auto-2026-12-15-254f4ac44d9b",
+          "auto-2026-12-15-1a44d5098bee",
+          "auto-2026-12-14-05751cca036c",
+          "auto-2026-12-14-038b94d8a612",
           "auto-2026-12-14-f475d7d4c17a",
           "auto-2026-12-14-ce46e7549cd6",
           "auto-2026-12-14-c9ee5a58d06b",
@@ -1918,21 +1476,13 @@
           "auto-2026-12-10-bb9ba239aff7",
           "auto-2026-12-10-4c078720d75e",
           "auto-2026-12-10-36b29187dcda",
-          "auto-2026-12-12-63af4799ced2",
-          "auto-2026-12-11-1fe7651ecade",
-          "auto-2026-12-10-db7db1a2dc8c",
-          "auto-2026-12-10-23539526e508",
-          "auto-2026-12-10-16ca62478628",
-          "auto-2026-12-09-e8c1db7ed3fe",
-          "auto-2026-12-09-e5bb25809469",
-          "auto-2026-12-09-d2215ad482df",
-          "auto-2026-12-09-a46ca054f60c",
-          "auto-2026-12-09-998199f5eb40",
           "auto-2026-12-08-d012ddf9069a",
-          "auto-2026-12-08-a9bf47e9ec7c",
-          "auto-2026-12-07-6154fc7aae67",
           "auto-2026-12-07-7419b76e0b51",
+          "auto-2026-12-15-d6b21d2dd748",
+          "auto-2026-12-15-85a71c9ee183",
           "auto-2026-12-15-710a6fa2591c",
+          "auto-2026-12-15-406a926a002e",
+          "auto-2026-12-15-2069b6ce0b41",
           "auto-2026-12-14-c10cb9c81023",
           "auto-2026-12-14-b77f653e3f86",
           "auto-2026-12-14-7a941be35666",
@@ -1951,36 +1501,18 @@
           "auto-2026-12-10-693a4491b8f4",
           "auto-2026-12-10-5c3646daa79a",
           "auto-2026-12-10-4952a00d929b",
-          "auto-2026-12-09-fb679121e8b7",
-          "auto-2026-12-09-ed25c0fd712f",
-          "auto-2026-12-09-df81d647d993",
-          "auto-2026-12-09-d02f4fe92207",
-          "auto-2026-12-09-cce39c1d79cd",
-          "auto-2026-12-09-bda960ccde4b",
-          "auto-2026-12-09-b8e7dacfc104",
-          "auto-2026-12-09-9c4ad3f2c65d",
-          "auto-2026-12-09-76dd60dd8799",
           "auto-2026-12-09-58228e6462cd",
-          "auto-2026-12-09-3d014deeccf9",
-          "auto-2026-12-09-2ddc794df25d",
-          "auto-2026-12-09-10e64e9670d7",
           "auto-2026-12-07-0a819e718c37",
           "auto-2026-12-15-855e8a5c3e00",
           "auto-2026-12-15-3936191ff0f3",
           "auto-2026-12-14-e9b2b2876ddf",
           "auto-2026-12-14-851036ff05bb",
+          "auto-2026-12-14-668b94279488",
           "auto-2026-12-14-36cde230207b",
           "auto-2026-12-11-a354f4191bca",
           "auto-2026-12-11-1262eb6592df",
           "auto-2026-12-10-d9397f865b0f",
-          "auto-2026-12-10-7548e1ebdccc",
-          "auto-2026-12-09-fa2e8ba1f0b0",
-          "auto-2026-12-09-b3892e27101b",
-          "auto-2026-12-09-ae8f74352492",
-          "auto-2026-12-09-8cf4b7d10588",
-          "auto-2026-12-09-712f5bb0f585",
-          "auto-2026-12-09-12d5bb81dbea",
-          "auto-2026-12-09-0c9644d77c36"
+          "auto-2026-12-10-7548e1ebdccc"
         ],
         "material_domains": [
           "market",
@@ -2002,39 +1534,36 @@
         ],
         "new_event_ids": [
           "auto-2026-12-09-ccd98052cdc3",
-          "auto-2026-12-09-cf22e1423cf6",
           "auto-2026-12-11-50efbb612543",
+          "auto-2026-12-14-29ee43ddd393",
           "auto-2026-12-10-f6062f156e88",
+          "auto-2026-12-15-20d1463f5eb0",
+          "auto-2026-12-15-33ba0f556c7d",
+          "auto-2026-12-09-6c09114bb603",
           "auto-2026-12-14-cc6581e07aff",
           "auto-2026-12-14-9c3b0facb851",
           "auto-2026-12-11-2b153a29417a",
           "auto-2026-12-10-853736796520",
-          "auto-2026-12-09-895d4b8ef921",
-          "auto-2026-12-09-6c09114bb603",
           "auto-2026-12-04-c9ea241e3ea7",
-          "auto-2026-12-13-1bd4a71f4e8e",
+          "auto-2026-12-15-d8b35c206fcd",
           "auto-2026-12-14-c99066b16587",
           "auto-2026-12-14-987a057acafd",
           "auto-2026-12-14-3aee696d0fe8",
           "auto-2026-12-10-71f48a1077c5",
-          "auto-2026-12-09-8ddd1a41a098",
-          "auto-2026-12-14-d2415d462018",
+          "auto-2026-12-09-24572f0909a0",
+          "auto-2026-12-15-74234164bf28",
           "auto-2026-12-11-d67ed4cf5fc2",
-          "auto-2026-12-09-26153f70c47d",
-          "auto-2026-12-09-225227deb4b0",
+          "auto-2026-12-14-d2415d462018",
           "auto-2026-12-04-40f11ced1544",
+          "auto-2026-12-15-fb5c0812b1d2",
           "auto-2026-12-14-52b8eeb763be",
-          "auto-2026-12-09-9413208d15eb",
-          "auto-2026-12-11-df5535c17c87",
-          "auto-2026-12-09-20eaec6f87ac",
-          "auto-2026-12-10-9a69cf4f4858",
           "auto-2026-12-10-2f95b761c50b",
-          "auto-2026-12-14-8ebccae07c10",
-          "auto-2026-12-09-aeee141145ae",
           "auto-2026-12-10-d8a19e8f3247",
           "auto-2026-12-14-0a596d577ddb",
           "auto-2026-12-15-69ad425fe75a",
           "auto-2026-12-15-5b500d190a7b",
+          "auto-2026-12-15-1aaab2087c44",
+          "auto-2026-12-15-193aa4a9f18a",
           "auto-2026-12-11-faa2cfefc272",
           "auto-2026-12-11-dd51b145f4fb",
           "auto-2026-12-10-c493795e23fe",
@@ -2044,7 +1573,17 @@
           "auto-2026-12-11-8b87e6eaba04",
           "auto-2026-12-10-feb77c0954bd",
           "auto-2026-12-10-a0d65f52d94a",
+          "auto-2026-12-15-c6771c558801",
+          "auto-2026-12-15-bbb3d2a06919",
           "auto-2026-12-15-9d9e499f28b9",
+          "auto-2026-12-15-60506f0c7562",
+          "auto-2026-12-15-483c995b70f7",
+          "auto-2026-12-15-3a96f10ced7d",
+          "auto-2026-12-15-279837b8593c",
+          "auto-2026-12-15-254f4ac44d9b",
+          "auto-2026-12-15-1a44d5098bee",
+          "auto-2026-12-14-05751cca036c",
+          "auto-2026-12-14-038b94d8a612",
           "auto-2026-12-14-f475d7d4c17a",
           "auto-2026-12-14-ce46e7549cd6",
           "auto-2026-12-14-c9ee5a58d06b",
@@ -2062,20 +1601,12 @@
           "auto-2026-12-10-bb9ba239aff7",
           "auto-2026-12-10-4c078720d75e",
           "auto-2026-12-10-36b29187dcda",
-          "auto-2026-12-12-63af4799ced2",
-          "auto-2026-12-11-1fe7651ecade",
-          "auto-2026-12-10-db7db1a2dc8c",
-          "auto-2026-12-10-23539526e508",
-          "auto-2026-12-10-16ca62478628",
-          "auto-2026-12-09-e8c1db7ed3fe",
-          "auto-2026-12-09-e5bb25809469",
-          "auto-2026-12-09-d2215ad482df",
-          "auto-2026-12-09-a46ca054f60c",
-          "auto-2026-12-09-998199f5eb40",
           "auto-2026-12-08-d012ddf9069a",
-          "auto-2026-12-08-a9bf47e9ec7c",
-          "auto-2026-12-07-6154fc7aae67",
+          "auto-2026-12-15-d6b21d2dd748",
+          "auto-2026-12-15-85a71c9ee183",
           "auto-2026-12-15-710a6fa2591c",
+          "auto-2026-12-15-406a926a002e",
+          "auto-2026-12-15-2069b6ce0b41",
           "auto-2026-12-14-c10cb9c81023",
           "auto-2026-12-14-b77f653e3f86",
           "auto-2026-12-14-7a941be35666",
@@ -2094,40 +1625,22 @@
           "auto-2026-12-10-693a4491b8f4",
           "auto-2026-12-10-5c3646daa79a",
           "auto-2026-12-10-4952a00d929b",
-          "auto-2026-12-09-fb679121e8b7",
-          "auto-2026-12-09-ed25c0fd712f",
-          "auto-2026-12-09-df81d647d993",
-          "auto-2026-12-09-d02f4fe92207",
-          "auto-2026-12-09-cce39c1d79cd",
-          "auto-2026-12-09-bda960ccde4b",
-          "auto-2026-12-09-b8e7dacfc104",
-          "auto-2026-12-09-9c4ad3f2c65d",
-          "auto-2026-12-09-76dd60dd8799",
           "auto-2026-12-09-58228e6462cd",
-          "auto-2026-12-09-3d014deeccf9",
-          "auto-2026-12-09-2ddc794df25d",
-          "auto-2026-12-09-10e64e9670d7",
           "auto-2026-12-15-855e8a5c3e00",
           "auto-2026-12-15-3936191ff0f3",
           "auto-2026-12-14-e9b2b2876ddf",
           "auto-2026-12-14-851036ff05bb",
+          "auto-2026-12-14-668b94279488",
           "auto-2026-12-14-36cde230207b",
           "auto-2026-12-11-a354f4191bca",
           "auto-2026-12-11-1262eb6592df",
           "auto-2026-12-10-d9397f865b0f",
-          "auto-2026-12-10-7548e1ebdccc",
-          "auto-2026-12-09-fa2e8ba1f0b0",
-          "auto-2026-12-09-b3892e27101b",
-          "auto-2026-12-09-ae8f74352492",
-          "auto-2026-12-09-8cf4b7d10588",
-          "auto-2026-12-09-712f5bb0f585",
-          "auto-2026-12-09-12d5bb81dbea",
-          "auto-2026-12-09-0c9644d77c36"
+          "auto-2026-12-10-7548e1ebdccc"
         ],
         "reason": "material_findings+new_developments",
         "refresh_needed": true
       },
-      "elapsed_sec": 0.246,
+      "elapsed_sec": 0.2,
       "materiality": {
         "baseline_available": true,
         "change_count": 25,
@@ -2247,7 +1760,7 @@
             "fact_id": "market.aei",
             "kind": "numeric_change",
             "material": true,
-            "new_value": 32.39277815189788,
+            "new_value": 32.392774586953756,
             "old_value": 37.67467150198872,
             "percentage_point_change": 5.300000000000004,
             "relative_change": 0.14058355437665793
@@ -2257,17 +1770,17 @@
             "fact_id": "market.effective_firms",
             "kind": "numeric_change",
             "material": false,
-            "new_value": 19.49775295908272,
+            "new_value": 19.49588303510882,
             "old_value": 19.001977169729138,
             "percentage_point_change": null,
-            "relative_change": 0.026090747553542633
+            "relative_change": 0.025992340742651495
           },
           {
             "domain": "market",
             "fact_id": "market.equal_weight_return",
             "kind": "numeric_change",
             "material": true,
-            "new_value": 0.0606380979734065,
+            "new_value": 0.06063810070242478,
             "old_value": 0.09514510249125939,
             "percentage_point_change": 3.4000000000000004,
             "relative_change": 0.3578947368421053
@@ -2297,7 +1810,7 @@
             "fact_id": "market.pressure",
             "kind": "numeric_change",
             "material": true,
-            "new_value": 40.85768921709273,
+            "new_value": 40.857993897094474,
             "old_value": 44.50629944442182,
             "percentage_point_change": 3.6000000000000014,
             "relative_change": 0.08089887640449442
@@ -2317,7 +1830,7 @@
             "fact_id": "market.top_10_share",
             "kind": "numeric_change",
             "material": false,
-            "new_value": 0.6244549391608175,
+            "new_value": 0.6244892139139221,
             "old_value": 0.6233753356444427,
             "percentage_point_change": 0.10000000000000142,
             "relative_change": 0.0016051364365971337
@@ -2383,7 +1896,7 @@
             "relative_change": 0.062097199764593124
           }
         ],
-        "current_snapshot_id": "fc17b904c67cf54ca96f7533",
+        "current_snapshot_id": "016035b0a285057271e620ce",
         "decision": "generate_material_change",
         "exact_match": false,
         "immaterial_change_count": 16,
@@ -2398,14 +1911,14 @@
     },
     "openai": {
       "api_status": "completed",
-      "attempt_id": "20261215T105339362112Z_fc17b904_8e04801a",
-      "elapsed_sec": 36.826,
+      "attempt_id": "20261216T063222963672Z_016035b0_c5ca6d96",
+      "elapsed_sec": 38.617,
       "generation_status": "rejected_hard_validation",
       "reason": "editorial validation returned rejected_hard_validation",
       "stage": "editorial_synthesis",
       "status": "retained_prior",
       "validation": {
-        "checked_passages": 17,
+        "checked_passages": 19,
         "diagnostics": [],
         "hard_errors": [
           "Passage contains numbers not present in its cited support.",
@@ -2442,20 +1955,20 @@
       "transaction_boundary": "git_commit"
     },
     "publication_lease": {
-      "expires_at": "2026-12-16T10:54:14.899776+00:00",
-      "published_at": "2026-12-15T10:54:14.899776+00:00",
+      "expires_at": "2026-12-17T06:33:00.504166+00:00",
+      "published_at": "2026-12-16T06:33:00.504166+00:00",
       "reason": "prior_publishable_read_retained_after_editorial_failure",
       "status": "renewed"
     }
   },
   "publish_ready": true,
   "result": "publish_ready",
-  "run_id": "20261215T104444Z_95e0c89a",
+  "run_id": "20261216T062737Z_674bbf26",
   "schedule": {
     "time": "08:07",
     "timezone": "America/New_York"
   },
-  "started_at_utc": "2026-12-15T10:44:44.188967+00:00",
+  "started_at_utc": "2026-12-16T06:27:37.578627+00:00",
   "trigger": "schedule",
   "warnings": [
     "refresh node current_context: Publisher feed contains no attributable article links",
