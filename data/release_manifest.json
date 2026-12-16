@@ -557,6 +557,10 @@
       "bytes": 10162,
       "sha256": "65e6f946f9fa320b5b2a92e72b5856b32eb00c019fd4b81a34127a574a2176f3"
     },
+    "data/canonical/observations/2026/12/4752d709e993573f58db63c7.parquet": {
+      "bytes": 10164,
+      "sha256": "d50eec446f821d97a49745dca180da47724f6499ed9ed0c80e82721f6a68c8f7"
+    },
     "data/canonical/observations/2026/12/4a8f132f85c73682cc1b2f3a.parquet": {
       "bytes": 10137,
       "sha256": "2a8b37a11647cc9166fb30a2db4be4179085e94c3d324d4b1aee2e77265f07a1"
@@ -841,6 +845,10 @@
       "bytes": 18215,
       "sha256": "dd353a3b5c43b72695d02e32d80ee24012f5ab6061cdff4f8fc25e619ee89cd6"
     },
+    "data/canonical/snapshots/2026/12/4752d709e993573f58db63c7.parquet": {
+      "bytes": 14994,
+      "sha256": "0c1f86efefd38c3a8abdd1042343a95a22061309e36d1ced8f472f5f2db7eeac"
+    },
     "data/canonical/snapshots/2026/12/4a8f132f85c73682cc1b2f3a.parquet": {
       "bytes": 18994,
       "sha256": "42046858cdaf67c1e8c81a560d7fd56179a841ed761ffc9d1f4234db585ac069"
@@ -1006,16 +1014,16 @@
     },
     "data/refresh_graph_state.json": {
       "bytes": 8191,
-      "sha256": "4cf459cad121fb4584cc1c7a69bc098e3aefb25efd2875646bafe389ecd0ad29"
+      "sha256": "6c0ef8063634d2320bfe8b1f832928c465b49ce0621299cba1ac5e4497c3de21"
     },
     "data/retained_state_manifest.json": {
-      "bytes": 97364,
-      "sha256": "fc83fc963a2933b83decd535a5f96af5ad13abcefb25bfacb253e0c5e55e5221"
+      "bytes": 98021,
+      "sha256": "cc1e90600b2c1de453a056e7cd0f199411d2cc21c0808f6170fe99b514826ad2"
     },
     "data/weekly_context_events.csv": {
-      "bytes": 246168,
-      "rows": 222,
-      "sha256": "2fcc46d878e043572bf29555db13c1aa77b66a5ea75bc14e02e94512447a7c02"
+      "bytes": 275752,
+      "rows": 247,
+      "sha256": "426bd4b5aadb502ca6d145cedde19c32cfe638f4e34357dcd1fa8214b2b90cc8"
     },
     "developer/load_report.py": {
       "bytes": 8466,
@@ -1394,7 +1402,7 @@
       "sha256": "2b9ae0161f752c70e05eddc4525626db07eb90da724270ce0d2adacd61b00966"
     }
   },
-  "generated_at_utc": "2026-12-16T06:32:21+00:00",
+  "generated_at_utc": "2026-12-16T21:41:08+00:00",
   "manifest_version": "1.0",
   "metric_versions": {
     "adi": "1.0",
@@ -1405,6 +1413,6 @@
     "power_stress": "3.0",
     "trading_pressure": "4.0"
   },
-  "release_id": "80d4ba966fde6798a300",
+  "release_id": "2711d6f63c3f07d56956",
   "scope": "Critical retained archives, analytical contracts, and identity decisions"
 }
