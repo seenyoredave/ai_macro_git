@@ -1,79 +1,133 @@
 {
   "artifact_version": "4.0.0",
-  "attempt_id": "20261209T000806827357Z_0c7de7b3_4d36b432",
+  "attempt_id": "20261222T200018640974Z_ac9a038c_b529a72a",
   "editorial_briefing_version": "2.0.0",
   "editorial_candidate_domains": [
     "market",
     "finance",
     "compute",
     "data_center",
+    "power",
+    "grid_storage",
     "water",
+    "adoption",
+    "workforce",
     "economic_impact"
   ],
   "editorial_context_event_ids": [
-    "auto-2026-12-04-ea489e8b0742",
-    "auto-2026-12-04-64cb5b6f6eb2",
-    "auto-2026-12-02-32a209417171",
-    "auto-2026-12-05-224d40c361e1",
-    "auto-2026-12-07-c023e34e855f",
-    "auto-2026-12-04-d1ea14375b0b",
-    "auto-2026-12-03-a6d462edf2e8",
-    "auto-2026-12-02-fa6782d28a35",
-    "auto-2026-12-02-f2b2961a4fe0",
-    "auto-2026-12-02-663bbf3ece80",
-    "auto-2026-12-04-b1e5aaf4719f",
-    "auto-2026-12-04-684a3df45f4e",
-    "auto-2026-12-02-76102d84d9d4",
-    "auto-2026-12-07-346682171b54",
-    "auto-2026-12-04-217c750324cb",
-    "auto-2026-12-08-e40cbad7bc07",
-    "auto-2026-12-07-c650c50baaac",
-    "auto-2026-12-07-b99b7e1a3ff3",
-    "auto-2026-12-07-a3762e4120ca",
-    "auto-2026-12-07-9a5693b28b79",
-    "auto-2026-12-07-7419b76e0b51",
-    "auto-2026-12-07-4a80f95ae7bd",
-    "auto-2026-12-07-4369c99cd220",
-    "auto-2026-12-07-10e6001d9aa3",
-    "auto-2026-12-04-5f77076ab1ac",
-    "auto-2026-12-04-19e4e8960587",
-    "auto-2026-12-02-dfc21f8d1d43",
-    "auto-2026-12-08-c66c27ed820a",
-    "auto-2026-12-08-ac994777ff2f",
-    "auto-2026-12-08-73a72966933d",
-    "auto-2026-12-08-335eb9559f58",
-    "auto-2026-12-08-0479055d9961",
-    "auto-2026-12-07-e7b7c13c7029",
-    "auto-2026-12-07-8c80a0a4a3ba",
-    "auto-2026-12-07-76ea38c2e2ff",
-    "auto-2026-12-07-3eff102fedee",
-    "auto-2026-12-07-1fd6716e4b3b",
-    "auto-2026-12-07-0a819e718c37",
-    "auto-2026-12-06-ac06d933f175",
-    "auto-2026-12-06-160845a32681",
-    "auto-2026-12-06-0fd70ca7f07d",
-    "auto-2026-12-05-664592f727a4",
-    "auto-2026-12-05-4b148bad5e10",
-    "auto-2026-12-05-3a411e4c840d",
-    "auto-2026-12-04-b5a058bd943a",
-    "auto-2026-12-04-83f1e857e2c9",
-    "auto-2026-12-04-1146a0a339df",
-    "auto-2026-12-04-09443280a472",
-    "auto-2026-12-04-062e1ae3dec1",
-    "auto-2026-12-08-bd7a9dd122f7",
-    "auto-2026-12-08-b50b9cb754eb",
-    "auto-2026-12-08-ab9fa02d24b9",
-    "auto-2026-12-08-80e7e7a40b7b",
-    "auto-2026-12-08-58894adb41f9",
-    "auto-2026-12-08-088c132a7df9",
-    "auto-2026-12-07-eba240ffffdc",
-    "auto-2026-12-03-f4e39b514ad9",
-    "auto-2026-12-03-6e138002567b",
-    "auto-2026-12-03-428b57e82d4c",
-    "auto-2026-12-03-3f8b04af0460",
-    "auto-2026-12-03-378b6ab026ac",
-    "auto-2026-12-03-26556326b6b5",
-    "auto-2026-12-02-a95e4f861527"
+    "auto-2026-12-16-3b0a73e03588",
+    "auto-2026-12-21-3e69e53ddcbc",
+    "auto-2026-12-16-93a24ad244bc",
+    "auto-2026-12-16-7f03ad7dbaba",
+    "auto-2026-12-17-9431c604e74d",
+    "auto-2026-12-22-69ad46405f1a",
+    "auto-2026-12-20-49800ff59556",
+    "auto-2026-12-16-dc95b9a0deeb",
+    "auto-2026-12-21-cd31e0575394",
+    "auto-2026-12-22-8ec6baab9659",
+    "auto-2026-12-17-47d0460defc3",
+    "auto-2026-12-16-cc0245b914ef",
+    "auto-2026-12-16-1f643ab5f1cc",
+    "auto-2026-12-22-ab733041ab18",
+    "auto-2026-12-21-f2f11543ce7b",
+    "auto-2026-12-17-dabb0c80da61",
+    "auto-2026-12-17-31a1ffdfe5e0",
+    "auto-2026-12-16-dc1dce8921f1",
+    "auto-2026-12-16-b8f56b710952",
+    "auto-2026-12-09-6c09114bb603",
+    "auto-2026-12-18-a9c3cb6e84ae",
+    "auto-2026-12-22-b38ae8c81df2",
+    "auto-2026-12-22-b0500f366e03",
+    "auto-2026-12-21-4eb2b3d0a8a8",
+    "auto-2026-12-14-c99066b16587",
+    "auto-2026-12-16-88ac5eed7488",
+    "auto-2026-12-18-f728bb6d95e9",
+    "auto-2026-12-21-9314289af7cc",
+    "auto-2026-12-21-601feaa2135e",
+    "auto-2026-12-18-ecfe6c9be618",
+    "auto-2026-12-17-a4a355a7202a",
+    "auto-2026-12-21-9a74e6838411",
+    "auto-2026-12-17-5d15f8c9ed54",
+    "auto-2026-12-17-477301d88ca9",
+    "auto-2026-12-18-5ebbadd7ce38",
+    "auto-2026-12-16-349cafd809ee",
+    "auto-2026-12-18-585ffd6b7fac",
+    "auto-2026-12-22-f507b7922917",
+    "auto-2026-12-21-1a0d2633cf0b",
+    "auto-2026-12-21-9ddcf0e13d41",
+    "auto-2026-12-17-8184bb8704d1",
+    "auto-2026-12-15-01a2da3f7389",
+    "auto-2026-12-22-44097c3e9a3c",
+    "auto-2026-12-21-e7b6a37515a0",
+    "auto-2026-12-21-966ec58562de",
+    "auto-2026-12-21-85111c00a13e",
+    "auto-2026-12-21-8135115995ac",
+    "auto-2026-12-21-2c1d7e98390f",
+    "auto-2026-12-19-8893793c3ddc",
+    "auto-2026-12-18-ed8fb59371d1",
+    "auto-2026-12-18-7f1c6e52941f",
+    "auto-2026-12-18-5f1697c09d82",
+    "auto-2026-12-17-d1cd16cbe34a",
+    "auto-2026-12-17-72a79a4109d3",
+    "auto-2026-12-16-eee109ef447e",
+    "auto-2026-12-16-a5107e5f616e",
+    "auto-2026-12-16-026207b259d8",
+    "auto-2026-12-15-60506f0c7562",
+    "auto-2026-12-15-1a44d5098bee",
+    "auto-2026-12-14-c2975979758e",
+    "auto-2026-12-12-63af4799ced2",
+    "auto-2026-12-11-1fe7651ecade",
+    "auto-2026-12-09-e5bb25809469",
+    "auto-2026-12-22-2f6c218c858d",
+    "auto-2026-12-22-fc0fd1503a5d",
+    "auto-2026-12-21-79408eea5cf7",
+    "auto-2026-12-21-461616c3bcbc",
+    "auto-2026-12-21-2f82965c8f52",
+    "auto-2026-12-21-1b2a3736d437",
+    "auto-2026-12-21-0db6da0001bb",
+    "auto-2026-12-20-aff5a3750861",
+    "auto-2026-12-18-f3fa755d0d70",
+    "auto-2026-12-18-dc242b452b9a",
+    "auto-2026-12-18-d2f0e8ae77e4",
+    "auto-2026-12-18-3fd4e5202699",
+    "auto-2026-12-18-1bd8deacbed2",
+    "auto-2026-12-18-01190e2b74ad",
+    "auto-2026-12-17-ed88bc27684f",
+    "auto-2026-12-17-b2d59ca51b49",
+    "auto-2026-12-17-a942833c67c8",
+    "auto-2026-12-17-a4a14d44e6dc",
+    "auto-2026-12-17-a345e07997ac",
+    "auto-2026-12-17-966c19e1905d",
+    "auto-2026-12-17-7419821dec7a",
+    "auto-2026-12-17-443d62da0f90",
+    "auto-2026-12-17-30a03a526b44",
+    "auto-2026-12-17-03ce4ca8b149",
+    "auto-2026-12-16-69b3ab6368ac",
+    "auto-2026-12-16-3ec542a90afd",
+    "auto-2026-12-16-3c5aff53e8ed",
+    "auto-2026-12-16-2609894cbfad",
+    "auto-2026-12-16-10104ff2c9c2",
+    "auto-2026-12-14-257a7d227acb",
+    "auto-2026-12-13-bedff6aca4f0",
+    "auto-2026-12-22-4bc7c9bf2959",
+    "auto-2026-12-21-cbe2bd6292fb",
+    "auto-2026-12-21-ba4047db7c87",
+    "auto-2026-12-21-a6b57f87eb3b",
+    "auto-2026-12-21-8dbee7932d9b",
+    "auto-2026-12-21-133f3b62db6f",
+    "auto-2026-12-18-e40b795a7354",
+    "auto-2026-12-18-b365ec817d95",
+    "auto-2026-12-18-5e1c72b5a2d3",
+    "auto-2026-12-18-0f32e8140f3d",
+    "auto-2026-12-17-c750b8f6d4ed",
+    "auto-2026-12-17-89c806d55806",
+    "auto-2026-12-17-3391728f6ff1",
+    "auto-2026-12-17-264490856b32",
+    "auto-2026-12-17-0e576b283628",
+    "auto-2026-12-17-04b8a756b8b0",
+    "auto-2026-12-16-dae85cf591c5",
+    "auto-2026-12-13-b16dd35300db",
+    "auto-2026-12-13-3af86a18aaa4"
   ],
   "editorial_refresh_plan": {
     "candidate_domains": [
@@ -81,105 +135,275 @@
       "finance",
       "compute",
       "data_center",
+      "power",
+      "grid_storage",
       "water",
+      "adoption",
+      "workforce",
       "economic_impact"
     ],
     "current_event_ids": [
-      "auto-2026-12-04-ea489e8b0742",
-      "auto-2026-12-04-64cb5b6f6eb2",
-      "auto-2026-12-02-32a209417171",
-      "auto-2026-12-05-224d40c361e1",
-      "auto-2026-12-07-c023e34e855f",
-      "auto-2026-12-04-d1ea14375b0b",
-      "auto-2026-12-03-a6d462edf2e8",
-      "auto-2026-12-02-fa6782d28a35",
-      "auto-2026-12-02-f2b2961a4fe0",
-      "auto-2026-12-02-663bbf3ece80",
-      "auto-2026-12-04-b1e5aaf4719f",
-      "auto-2026-12-04-684a3df45f4e",
-      "auto-2026-12-02-76102d84d9d4",
-      "auto-2026-12-07-346682171b54",
-      "auto-2026-12-04-217c750324cb",
-      "auto-2026-12-08-e40cbad7bc07",
-      "auto-2026-12-07-c650c50baaac",
-      "auto-2026-12-07-b99b7e1a3ff3",
-      "auto-2026-12-07-a3762e4120ca",
-      "auto-2026-12-07-9a5693b28b79",
-      "auto-2026-12-07-7419b76e0b51",
-      "auto-2026-12-07-4a80f95ae7bd",
-      "auto-2026-12-07-4369c99cd220",
-      "auto-2026-12-07-10e6001d9aa3",
-      "auto-2026-12-04-5f77076ab1ac",
-      "auto-2026-12-04-19e4e8960587",
-      "auto-2026-12-02-dfc21f8d1d43",
-      "auto-2026-12-08-c66c27ed820a",
-      "auto-2026-12-08-ac994777ff2f",
-      "auto-2026-12-08-73a72966933d",
-      "auto-2026-12-08-335eb9559f58",
-      "auto-2026-12-08-0479055d9961",
-      "auto-2026-12-07-e7b7c13c7029",
-      "auto-2026-12-07-8c80a0a4a3ba",
-      "auto-2026-12-07-76ea38c2e2ff",
-      "auto-2026-12-07-3eff102fedee",
-      "auto-2026-12-07-1fd6716e4b3b",
-      "auto-2026-12-07-0a819e718c37",
-      "auto-2026-12-06-ac06d933f175",
-      "auto-2026-12-06-160845a32681",
-      "auto-2026-12-06-0fd70ca7f07d",
-      "auto-2026-12-05-664592f727a4",
-      "auto-2026-12-05-4b148bad5e10",
-      "auto-2026-12-05-3a411e4c840d",
-      "auto-2026-12-04-b5a058bd943a",
-      "auto-2026-12-04-83f1e857e2c9",
-      "auto-2026-12-04-1146a0a339df",
-      "auto-2026-12-04-09443280a472",
-      "auto-2026-12-04-062e1ae3dec1",
-      "auto-2026-12-08-bd7a9dd122f7",
-      "auto-2026-12-08-b50b9cb754eb",
-      "auto-2026-12-08-ab9fa02d24b9",
-      "auto-2026-12-08-80e7e7a40b7b",
-      "auto-2026-12-08-58894adb41f9",
-      "auto-2026-12-08-088c132a7df9",
-      "auto-2026-12-07-eba240ffffdc",
-      "auto-2026-12-03-f4e39b514ad9",
-      "auto-2026-12-03-6e138002567b",
-      "auto-2026-12-03-428b57e82d4c",
-      "auto-2026-12-03-3f8b04af0460",
-      "auto-2026-12-03-378b6ab026ac",
-      "auto-2026-12-03-26556326b6b5",
-      "auto-2026-12-02-a95e4f861527"
+      "auto-2026-12-16-3b0a73e03588",
+      "auto-2026-12-21-3e69e53ddcbc",
+      "auto-2026-12-16-93a24ad244bc",
+      "auto-2026-12-16-7f03ad7dbaba",
+      "auto-2026-12-17-9431c604e74d",
+      "auto-2026-12-22-69ad46405f1a",
+      "auto-2026-12-20-49800ff59556",
+      "auto-2026-12-16-dc95b9a0deeb",
+      "auto-2026-12-21-cd31e0575394",
+      "auto-2026-12-22-8ec6baab9659",
+      "auto-2026-12-17-47d0460defc3",
+      "auto-2026-12-16-cc0245b914ef",
+      "auto-2026-12-16-1f643ab5f1cc",
+      "auto-2026-12-22-ab733041ab18",
+      "auto-2026-12-21-f2f11543ce7b",
+      "auto-2026-12-17-dabb0c80da61",
+      "auto-2026-12-17-31a1ffdfe5e0",
+      "auto-2026-12-16-dc1dce8921f1",
+      "auto-2026-12-16-b8f56b710952",
+      "auto-2026-12-09-6c09114bb603",
+      "auto-2026-12-18-a9c3cb6e84ae",
+      "auto-2026-12-22-b38ae8c81df2",
+      "auto-2026-12-22-b0500f366e03",
+      "auto-2026-12-21-4eb2b3d0a8a8",
+      "auto-2026-12-14-c99066b16587",
+      "auto-2026-12-16-88ac5eed7488",
+      "auto-2026-12-18-f728bb6d95e9",
+      "auto-2026-12-21-9314289af7cc",
+      "auto-2026-12-21-601feaa2135e",
+      "auto-2026-12-18-ecfe6c9be618",
+      "auto-2026-12-17-a4a355a7202a",
+      "auto-2026-12-21-9a74e6838411",
+      "auto-2026-12-17-5d15f8c9ed54",
+      "auto-2026-12-17-477301d88ca9",
+      "auto-2026-12-18-5ebbadd7ce38",
+      "auto-2026-12-16-349cafd809ee",
+      "auto-2026-12-18-585ffd6b7fac",
+      "auto-2026-12-22-f507b7922917",
+      "auto-2026-12-21-1a0d2633cf0b",
+      "auto-2026-12-21-9ddcf0e13d41",
+      "auto-2026-12-17-8184bb8704d1",
+      "auto-2026-12-15-01a2da3f7389",
+      "auto-2026-12-22-44097c3e9a3c",
+      "auto-2026-12-21-e7b6a37515a0",
+      "auto-2026-12-21-966ec58562de",
+      "auto-2026-12-21-85111c00a13e",
+      "auto-2026-12-21-8135115995ac",
+      "auto-2026-12-21-2c1d7e98390f",
+      "auto-2026-12-19-8893793c3ddc",
+      "auto-2026-12-18-ed8fb59371d1",
+      "auto-2026-12-18-7f1c6e52941f",
+      "auto-2026-12-18-5f1697c09d82",
+      "auto-2026-12-17-d1cd16cbe34a",
+      "auto-2026-12-17-72a79a4109d3",
+      "auto-2026-12-16-eee109ef447e",
+      "auto-2026-12-16-a5107e5f616e",
+      "auto-2026-12-16-026207b259d8",
+      "auto-2026-12-15-60506f0c7562",
+      "auto-2026-12-15-1a44d5098bee",
+      "auto-2026-12-14-c2975979758e",
+      "auto-2026-12-12-63af4799ced2",
+      "auto-2026-12-11-1fe7651ecade",
+      "auto-2026-12-09-e5bb25809469",
+      "auto-2026-12-22-2f6c218c858d",
+      "auto-2026-12-22-fc0fd1503a5d",
+      "auto-2026-12-21-79408eea5cf7",
+      "auto-2026-12-21-461616c3bcbc",
+      "auto-2026-12-21-2f82965c8f52",
+      "auto-2026-12-21-1b2a3736d437",
+      "auto-2026-12-21-0db6da0001bb",
+      "auto-2026-12-20-aff5a3750861",
+      "auto-2026-12-18-f3fa755d0d70",
+      "auto-2026-12-18-dc242b452b9a",
+      "auto-2026-12-18-d2f0e8ae77e4",
+      "auto-2026-12-18-3fd4e5202699",
+      "auto-2026-12-18-1bd8deacbed2",
+      "auto-2026-12-18-01190e2b74ad",
+      "auto-2026-12-17-ed88bc27684f",
+      "auto-2026-12-17-b2d59ca51b49",
+      "auto-2026-12-17-a942833c67c8",
+      "auto-2026-12-17-a4a14d44e6dc",
+      "auto-2026-12-17-a345e07997ac",
+      "auto-2026-12-17-966c19e1905d",
+      "auto-2026-12-17-7419821dec7a",
+      "auto-2026-12-17-443d62da0f90",
+      "auto-2026-12-17-30a03a526b44",
+      "auto-2026-12-17-03ce4ca8b149",
+      "auto-2026-12-16-69b3ab6368ac",
+      "auto-2026-12-16-3ec542a90afd",
+      "auto-2026-12-16-3c5aff53e8ed",
+      "auto-2026-12-16-2609894cbfad",
+      "auto-2026-12-16-10104ff2c9c2",
+      "auto-2026-12-14-257a7d227acb",
+      "auto-2026-12-13-bedff6aca4f0",
+      "auto-2026-12-22-4bc7c9bf2959",
+      "auto-2026-12-21-cbe2bd6292fb",
+      "auto-2026-12-21-ba4047db7c87",
+      "auto-2026-12-21-a6b57f87eb3b",
+      "auto-2026-12-21-8dbee7932d9b",
+      "auto-2026-12-21-133f3b62db6f",
+      "auto-2026-12-18-e40b795a7354",
+      "auto-2026-12-18-b365ec817d95",
+      "auto-2026-12-18-5e1c72b5a2d3",
+      "auto-2026-12-18-0f32e8140f3d",
+      "auto-2026-12-17-c750b8f6d4ed",
+      "auto-2026-12-17-89c806d55806",
+      "auto-2026-12-17-3391728f6ff1",
+      "auto-2026-12-17-264490856b32",
+      "auto-2026-12-17-0e576b283628",
+      "auto-2026-12-17-04b8a756b8b0",
+      "auto-2026-12-16-dae85cf591c5",
+      "auto-2026-12-13-b16dd35300db",
+      "auto-2026-12-13-3af86a18aaa4"
     ],
     "material_domains": [
       "market",
-      "economic_impact"
+      "finance",
+      "compute",
+      "water",
+      "adoption"
     ],
     "new_event_domains": [
       "market",
       "finance",
       "compute",
       "data_center",
-      "water"
+      "power",
+      "grid_storage",
+      "water",
+      "adoption",
+      "workforce",
+      "economic_impact"
     ],
     "new_event_ids": [
-      "auto-2026-12-08-e40cbad7bc07",
-      "auto-2026-12-08-c66c27ed820a",
-      "auto-2026-12-08-ac994777ff2f",
-      "auto-2026-12-08-73a72966933d",
-      "auto-2026-12-08-335eb9559f58",
-      "auto-2026-12-08-0479055d9961",
-      "auto-2026-12-08-bd7a9dd122f7",
-      "auto-2026-12-08-b50b9cb754eb",
-      "auto-2026-12-08-ab9fa02d24b9",
-      "auto-2026-12-08-80e7e7a40b7b",
-      "auto-2026-12-08-58894adb41f9",
-      "auto-2026-12-08-088c132a7df9"
+      "auto-2026-12-16-3b0a73e03588",
+      "auto-2026-12-21-3e69e53ddcbc",
+      "auto-2026-12-16-93a24ad244bc",
+      "auto-2026-12-16-7f03ad7dbaba",
+      "auto-2026-12-17-9431c604e74d",
+      "auto-2026-12-22-69ad46405f1a",
+      "auto-2026-12-20-49800ff59556",
+      "auto-2026-12-16-dc95b9a0deeb",
+      "auto-2026-12-21-cd31e0575394",
+      "auto-2026-12-22-8ec6baab9659",
+      "auto-2026-12-17-47d0460defc3",
+      "auto-2026-12-16-cc0245b914ef",
+      "auto-2026-12-16-1f643ab5f1cc",
+      "auto-2026-12-22-ab733041ab18",
+      "auto-2026-12-21-f2f11543ce7b",
+      "auto-2026-12-17-dabb0c80da61",
+      "auto-2026-12-17-31a1ffdfe5e0",
+      "auto-2026-12-16-dc1dce8921f1",
+      "auto-2026-12-16-b8f56b710952",
+      "auto-2026-12-09-6c09114bb603",
+      "auto-2026-12-18-a9c3cb6e84ae",
+      "auto-2026-12-22-b38ae8c81df2",
+      "auto-2026-12-22-b0500f366e03",
+      "auto-2026-12-21-4eb2b3d0a8a8",
+      "auto-2026-12-14-c99066b16587",
+      "auto-2026-12-16-88ac5eed7488",
+      "auto-2026-12-18-f728bb6d95e9",
+      "auto-2026-12-21-9314289af7cc",
+      "auto-2026-12-21-601feaa2135e",
+      "auto-2026-12-18-ecfe6c9be618",
+      "auto-2026-12-17-a4a355a7202a",
+      "auto-2026-12-21-9a74e6838411",
+      "auto-2026-12-17-5d15f8c9ed54",
+      "auto-2026-12-17-477301d88ca9",
+      "auto-2026-12-18-5ebbadd7ce38",
+      "auto-2026-12-16-349cafd809ee",
+      "auto-2026-12-18-585ffd6b7fac",
+      "auto-2026-12-22-f507b7922917",
+      "auto-2026-12-21-1a0d2633cf0b",
+      "auto-2026-12-21-9ddcf0e13d41",
+      "auto-2026-12-17-8184bb8704d1",
+      "auto-2026-12-15-01a2da3f7389",
+      "auto-2026-12-22-44097c3e9a3c",
+      "auto-2026-12-21-e7b6a37515a0",
+      "auto-2026-12-21-966ec58562de",
+      "auto-2026-12-21-85111c00a13e",
+      "auto-2026-12-21-8135115995ac",
+      "auto-2026-12-21-2c1d7e98390f",
+      "auto-2026-12-19-8893793c3ddc",
+      "auto-2026-12-18-ed8fb59371d1",
+      "auto-2026-12-18-7f1c6e52941f",
+      "auto-2026-12-18-5f1697c09d82",
+      "auto-2026-12-17-d1cd16cbe34a",
+      "auto-2026-12-17-72a79a4109d3",
+      "auto-2026-12-16-eee109ef447e",
+      "auto-2026-12-16-a5107e5f616e",
+      "auto-2026-12-16-026207b259d8",
+      "auto-2026-12-15-60506f0c7562",
+      "auto-2026-12-15-1a44d5098bee",
+      "auto-2026-12-14-c2975979758e",
+      "auto-2026-12-12-63af4799ced2",
+      "auto-2026-12-11-1fe7651ecade",
+      "auto-2026-12-09-e5bb25809469",
+      "auto-2026-12-22-2f6c218c858d",
+      "auto-2026-12-22-fc0fd1503a5d",
+      "auto-2026-12-21-79408eea5cf7",
+      "auto-2026-12-21-461616c3bcbc",
+      "auto-2026-12-21-2f82965c8f52",
+      "auto-2026-12-21-1b2a3736d437",
+      "auto-2026-12-21-0db6da0001bb",
+      "auto-2026-12-20-aff5a3750861",
+      "auto-2026-12-18-f3fa755d0d70",
+      "auto-2026-12-18-dc242b452b9a",
+      "auto-2026-12-18-d2f0e8ae77e4",
+      "auto-2026-12-18-3fd4e5202699",
+      "auto-2026-12-18-1bd8deacbed2",
+      "auto-2026-12-18-01190e2b74ad",
+      "auto-2026-12-17-ed88bc27684f",
+      "auto-2026-12-17-b2d59ca51b49",
+      "auto-2026-12-17-a942833c67c8",
+      "auto-2026-12-17-a4a14d44e6dc",
+      "auto-2026-12-17-a345e07997ac",
+      "auto-2026-12-17-966c19e1905d",
+      "auto-2026-12-17-7419821dec7a",
+      "auto-2026-12-17-443d62da0f90",
+      "auto-2026-12-17-30a03a526b44",
+      "auto-2026-12-17-03ce4ca8b149",
+      "auto-2026-12-16-69b3ab6368ac",
+      "auto-2026-12-16-3ec542a90afd",
+      "auto-2026-12-16-3c5aff53e8ed",
+      "auto-2026-12-16-2609894cbfad",
+      "auto-2026-12-16-10104ff2c9c2",
+      "auto-2026-12-14-257a7d227acb",
+      "auto-2026-12-13-bedff6aca4f0",
+      "auto-2026-12-22-4bc7c9bf2959",
+      "auto-2026-12-21-cbe2bd6292fb",
+      "auto-2026-12-21-ba4047db7c87",
+      "auto-2026-12-21-a6b57f87eb3b",
+      "auto-2026-12-21-8dbee7932d9b",
+      "auto-2026-12-21-133f3b62db6f",
+      "auto-2026-12-18-e40b795a7354",
+      "auto-2026-12-18-b365ec817d95",
+      "auto-2026-12-18-5e1c72b5a2d3",
+      "auto-2026-12-18-0f32e8140f3d",
+      "auto-2026-12-17-c750b8f6d4ed",
+      "auto-2026-12-17-89c806d55806",
+      "auto-2026-12-17-3391728f6ff1",
+      "auto-2026-12-17-264490856b32",
+      "auto-2026-12-17-0e576b283628",
+      "auto-2026-12-17-04b8a756b8b0",
+      "auto-2026-12-16-dae85cf591c5",
+      "auto-2026-12-13-b16dd35300db",
+      "auto-2026-12-13-3af86a18aaa4"
     ],
     "reason": "material_findings+new_developments",
     "refresh_needed": true
   },
   "editorial_update_domains": [
     "market",
-    "economic_impact"
+    "finance",
+    "compute",
+    "data_center",
+    "power",
+    "grid_storage",
+    "water",
+    "adoption",
+    "workforce"
   ],
   "evidence_packets": {
     "adoption": {
@@ -193,24 +417,31 @@
       "facts": [
         {
           "context": "",
-          "display": "24.6%",
+          "display": "24.7%",
           "id": "adoption.current_business_use_pct",
           "label": "Businesses reporting current AI use",
-          "value": 24.6
+          "value": 24.7
         },
         {
           "context": "",
-          "display": "28.3%",
+          "display": "29.0%",
           "id": "adoption.expected_business_use_pct",
           "label": "Businesses expecting AI use within six months",
-          "value": 28.3
+          "value": 29.0
         },
         {
           "context": "",
-          "display": "3.7 percentage points",
+          "display": "4.3 percentage points",
           "id": "adoption.expected_adoption_gap_ppts",
           "label": "Expected-minus-current business AI-use gap",
-          "value": 3.6999999999999993
+          "value": 4.300000000000001
+        },
+        {
+          "context": "",
+          "display": "7.4 percentage points",
+          "id": "adoption.annual_change_ppts",
+          "label": "Annual change in current business AI use",
+          "value": 7.399999999999999
         },
         {
           "context": "",
@@ -270,10 +501,10 @@
         },
         {
           "context": "",
-          "display": "45.9%",
+          "display": "48.7%",
           "id": "adoption.leading_sector_use_pct",
           "label": "Highest BTOS sector current AI-use reading",
-          "value": 45.9
+          "value": 48.7
         },
         {
           "context": "",
@@ -433,31 +664,31 @@
       "facts": [
         {
           "context": "",
-          "display": "22.9%",
+          "display": "19.5%",
           "id": "compute.computer_output_growth",
           "label": "Computer and peripheral equipment output growth",
-          "value": 0.22913936571835491
+          "value": 0.19497177160314916
         },
         {
           "context": "",
-          "display": "13.5%",
+          "display": "13.7%",
           "id": "compute.semiconductor_output_growth",
           "label": "Semiconductor and electronic component output growth",
-          "value": 0.13495661992660501
+          "value": 0.1367456927799433
         },
         {
           "context": "",
-          "display": "80.6%",
+          "display": "78.4%",
           "id": "compute.computer_utilization",
           "label": "Computer and peripheral equipment capacity utilization",
-          "value": 80.5602
+          "value": 78.438
         },
         {
           "context": "",
-          "display": "80.3%",
+          "display": "80.0%",
           "id": "compute.semiconductor_utilization",
           "label": "Semiconductor capacity utilization",
-          "value": 80.3482
+          "value": 80.0252
         },
         {
           "context": "",
@@ -583,24 +814,24 @@
         },
         {
           "context": "",
-          "display": "122",
+          "display": "123",
           "id": "connectivity.us_connected_cable_catalog_entries",
           "label": "U.S.-connected cable catalog entries",
-          "value": 122.0
+          "value": 123.0
         },
         {
           "context": "",
-          "display": "35",
+          "display": "36",
           "id": "connectivity.future_or_current_year_cable_entries",
           "label": "Future or current-year cable entries",
-          "value": 35.0
+          "value": 36.0
         },
         {
           "context": "",
-          "display": "1,382",
+          "display": "1,383",
           "id": "connectivity.interconnection_facilities_or_floor",
           "label": "PeeringDB interconnection facilities or coverage floor",
-          "value": 1382.0
+          "value": 1383.0
         },
         {
           "context": "",
@@ -904,59 +1135,59 @@
       "facts": [
         {
           "context": "",
-          "display": "25.8",
+          "display": "27.4",
           "id": "finance.borrower_strain",
           "label": "Borrower strain",
-          "value": 25.84981098385157
+          "value": 27.382418477616696
         },
         {
           "context": "",
-          "display": "18.1",
+          "display": "24.8",
           "id": "finance.lender_strain",
           "label": "Lender strain",
-          "value": 18.14996338580845
+          "value": 24.82306838996204
         },
         {
           "context": "",
           "display": "1.23x",
           "id": "finance.internal_funding_coverage",
           "label": "Operating cash flow coverage of current CapEx",
-          "value": 1.2307539474762172
+          "value": 1.233897924593683
         },
         {
           "context": "",
-          "display": "0.69 years",
+          "display": "0.67 years",
           "id": "finance.cash_reserve_coverage_years",
           "label": "Cash reserves relative to current CapEx",
-          "value": 0.6856369058017818
+          "value": 0.671017283645348
         },
         {
           "context": "",
-          "display": "4.12x",
+          "display": "4.00x",
           "id": "finance.forward_commitment_load",
           "label": "Forward commitments relative to current CapEx",
-          "value": 4.120346491620215
+          "value": 3.998110874759093
         },
         {
           "context": "",
           "display": "0.5",
           "id": "finance.debt_financing_pulse",
           "label": "Definition-matched debt financing pulse",
-          "value": 0.48764593618995844
+          "value": 0.46166309830970986
         },
         {
           "context": "",
-          "display": "-0.41",
+          "display": "-0.43",
           "id": "finance.nfci",
           "label": "Chicago Fed NFCI",
-          "value": -0.407
+          "value": -0.433
         },
         {
           "context": "",
-          "display": "0.14",
+          "display": "0.10",
           "id": "finance.nfci_change",
           "label": "Three-month change in NFCI",
-          "value": 0.13800000000000007
+          "value": 0.09800000000000003
         },
         {
           "context": "",
@@ -1127,7 +1358,7 @@
           "value": 560.8
         }
       ],
-      "importance": 75.0,
+      "importance": 74.95277186897734,
       "label": "Finance",
       "references": [
         {
@@ -1311,69 +1542,69 @@
       "facts": [
         {
           "context": "",
-          "display": "37.7",
+          "display": "39.2",
           "id": "market.aei",
           "label": "AI Equity Index",
-          "value": 37.67467150198872
+          "value": 39.19275612133395
         },
         {
           "context": "",
-          "display": "44.5",
+          "display": "44.1",
           "id": "market.pressure",
           "label": "Average sector trading pressure",
-          "value": 44.50629944442182
+          "value": 44.1001755326494
         },
         {
           "context": "",
-          "display": "59.1%",
+          "display": "61.6%",
           "id": "market.positive_breadth",
           "label": "Covered companies with positive one-year returns",
-          "value": 0.5911330049261084
+          "value": 0.6157635467980296
         },
         {
           "context": "",
-          "display": "11.3%",
+          "display": "11.1%",
           "id": "market.median_return",
           "label": "Median one-year return",
-          "value": 0.11338865385268049
+          "value": 0.11110293355936696
         },
         {
           "context": "",
-          "display": "9.5%",
+          "display": "12.9%",
           "id": "market.equal_weight_return",
           "label": "Equal-weight one-year return",
-          "value": 0.09514510249125939
+          "value": 0.129086255194232
         },
         {
           "context": "",
-          "display": "62.3%",
+          "display": "62.5%",
           "id": "market.top_10_share",
           "label": "Top-ten share of covered market value",
-          "value": 0.6233753356444427
+          "value": 0.6245140992657904
         },
         {
           "context": "",
-          "display": "19.0",
+          "display": "19.8",
           "id": "market.effective_firms",
           "label": "Effective firm count",
-          "value": 19.001977169729138
-        },
-        {
-          "context": "",
-          "display": "2",
-          "id": "market.strong_sector_count",
-          "label": "Sectors above the strong-equity threshold",
-          "value": 2.0
+          "value": 19.771125290317123
         },
         {
           "context": "",
           "display": "1",
+          "id": "market.strong_sector_count",
+          "label": "Sectors above the strong-equity threshold",
+          "value": 1.0
+        },
+        {
+          "context": "",
+          "display": "2",
           "id": "market.crowded_sector_count",
           "label": "Sectors above the high-pressure threshold",
-          "value": 1.0
+          "value": 2.0
         }
       ],
-      "importance": 17.33753356444427,
+      "importance": 17.45140992657904,
       "label": "Market",
       "references": [
         {
@@ -1482,31 +1713,31 @@
         },
         {
           "context": "",
-          "display": "218",
+          "display": "183",
           "id": "water.campuses_in_counties_with_d2_area",
           "label": "Campuses in counties with some D2-or-worse drought area",
-          "value": 218.0
+          "value": 183.0
         },
         {
           "context": "",
-          "display": "14.6%",
+          "display": "12.3%",
           "id": "water.campuses_in_counties_with_d2_share_pct",
           "label": "Share of campuses with county drought data in counties with some D2-or-worse drought area",
-          "value": 0.14630872483221477
+          "value": 0.12281879194630872
         },
         {
           "context": "",
-          "display": "114",
+          "display": "138",
           "id": "water.campuses_in_counties_with_25pct_d2_area",
           "label": "Campuses in counties with at least 25% D2-or-worse drought area",
-          "value": 114.0
+          "value": 138.0
         },
         {
           "context": "",
-          "display": "7.7%",
+          "display": "9.3%",
           "id": "water.campuses_in_counties_with_25pct_d2_share_pct",
           "label": "Share of campuses with county drought data in counties with at least 25% D2-or-worse drought area",
-          "value": 0.07651006711409396
+          "value": 0.09261744966442953
         },
         {
           "context": "",
@@ -1615,17 +1846,17 @@
         },
         {
           "context": "",
-          "display": "52.6 GW",
+          "display": "40.5 GW",
           "id": "water.published_capacity_in_counties_with_d2_gw",
           "label": "Published data-center campus capacity in counties with D2-or-worse drought",
-          "value": 52.62379
+          "value": 40.4765
         },
         {
           "context": "",
-          "display": "35.1 GW",
+          "display": "32.3 GW",
           "id": "water.published_capacity_in_counties_with_25pct_d2_gw",
           "label": "Published data-center campus capacity in counties with at least 25% D2-or-worse drought",
-          "value": 35.06158
+          "value": 32.3
         },
         {
           "context": "",
@@ -1663,7 +1894,7 @@
           "value": 2.5526872213114755
         }
       ],
-      "importance": 49.65199035506925,
+      "importance": 49.8633997510424,
       "label": "Water",
       "references": [
         {
@@ -1793,22 +2024,22 @@
       "version": "1.3.0"
     }
   },
-  "evidence_snapshot_id": "0c7de7b3316ee48c07645d52",
-  "generated_at": "2026-12-09T00:08:46.636603+00:00",
+  "evidence_snapshot_id": "ac9a038ca8d581bb28ef41e9",
+  "generated_at": "2026-12-22T20:00:59.056956+00:00",
   "generation": {
     "editorial_synthesis": {
       "cached_input_tokens": 0,
-      "elapsed_sec": 39.78861732100006,
-      "input_tokens": 8006,
+      "elapsed_sec": 40.364876402999926,
+      "input_tokens": 10753,
       "model": "gpt-5.6-sol",
-      "non_reasoning_output_tokens": 971,
-      "output_tokens": 3527,
+      "non_reasoning_output_tokens": 2248,
+      "output_tokens": 4135,
       "poll_attempts": 18,
       "poll_errors": [],
-      "reasoning_tokens": 2556,
-      "response_id": "resp_0280328ffc61e888006b189be7cefc87d2b23a62d2d9b8ad18",
+      "reasoning_tokens": 1887,
+      "response_id": "resp_0d988f3eceb0ae74006b2ad6d389f887d19addfc5084aaafa8",
       "terminal_status": "completed",
-      "total_tokens": 11533
+      "total_tokens": 14888
     }
   },
   "model": "gpt-5.6",
@@ -1818,354 +2049,13 @@
     "generator": "8.0.2"
   },
   "publication": {
-    "current_evidence_snapshot_id": "ae065c3e604904641ebd30bd",
-    "expires_at": "2026-12-22T21:46:33.039263+00:00",
+    "current_evidence_snapshot_id": "ac9a038ca8d581bb28ef41e9",
+    "expires_at": "2026-12-23T20:00:59.060751+00:00",
     "lease_hours": 24,
-    "materiality": {
-      "baseline_available": true,
-      "change_count": 33,
-      "changes": [
-        {
-          "domain": "adoption",
-          "fact_id": "adoption.annual_change_ppts",
-          "kind": "fact_added",
-          "material": true
-        },
-        {
-          "domain": "adoption",
-          "fact_id": "adoption.current_business_use_pct",
-          "kind": "numeric_change",
-          "material": false,
-          "new_value": 24.7,
-          "old_value": 24.6,
-          "percentage_point_change": 0.09999999999999787,
-          "relative_change": 0.004065040650406417
-        },
-        {
-          "domain": "adoption",
-          "fact_id": "adoption.expected_adoption_gap_ppts",
-          "kind": "numeric_change",
-          "material": true,
-          "new_value": 4.300000000000001,
-          "old_value": 3.6999999999999993,
-          "percentage_point_change": 0.5999999999999996,
-          "relative_change": 0.16216216216216206
-        },
-        {
-          "domain": "adoption",
-          "fact_id": "adoption.expected_business_use_pct",
-          "kind": "numeric_change",
-          "material": false,
-          "new_value": 29.0,
-          "old_value": 28.3,
-          "percentage_point_change": 0.6999999999999993,
-          "relative_change": 0.02473498233215545
-        },
-        {
-          "domain": "adoption",
-          "fact_id": "adoption.leading_sector_use_pct",
-          "kind": "numeric_change",
-          "material": true,
-          "new_value": 48.7,
-          "old_value": 45.9,
-          "percentage_point_change": 2.8000000000000043,
-          "relative_change": 0.06100217864923757
-        },
-        {
-          "domain": "compute",
-          "fact_id": "compute.computer_output_growth",
-          "kind": "numeric_change",
-          "material": true,
-          "new_value": 0.19497177160314916,
-          "old_value": 0.22913936571835491,
-          "percentage_point_change": 3.3999999999999986,
-          "relative_change": 0.14847161572052398
-        },
-        {
-          "domain": "compute",
-          "fact_id": "compute.computer_utilization",
-          "kind": "numeric_change",
-          "material": true,
-          "new_value": 78.438,
-          "old_value": 80.5602,
-          "percentage_point_change": 2.1999999999999886,
-          "relative_change": 0.02729528535980135
-        },
-        {
-          "domain": "compute",
-          "fact_id": "compute.semiconductor_output_growth",
-          "kind": "numeric_change",
-          "material": false,
-          "new_value": 0.1367456927799433,
-          "old_value": 0.13495661992660501,
-          "percentage_point_change": 0.1999999999999993,
-          "relative_change": 0.014814814814814762
-        },
-        {
-          "domain": "compute",
-          "fact_id": "compute.semiconductor_utilization",
-          "kind": "numeric_change",
-          "material": false,
-          "new_value": 80.0252,
-          "old_value": 80.3482,
-          "percentage_point_change": 0.29999999999999716,
-          "relative_change": 0.003735990037359865
-        },
-        {
-          "domain": "connectivity",
-          "fact_id": "connectivity.future_or_current_year_cable_entries",
-          "kind": "numeric_change",
-          "material": false,
-          "new_value": 36.0,
-          "old_value": 35.0,
-          "percentage_point_change": null,
-          "relative_change": 0.02857142857142857
-        },
-        {
-          "domain": "connectivity",
-          "fact_id": "connectivity.us_connected_cable_catalog_entries",
-          "kind": "numeric_change",
-          "material": false,
-          "new_value": 123.0,
-          "old_value": 122.0,
-          "percentage_point_change": null,
-          "relative_change": 0.00819672131147541
-        },
-        {
-          "domain": "finance",
-          "fact_id": "finance.borrower_strain",
-          "kind": "numeric_change",
-          "material": false,
-          "new_value": 27.382418477616696,
-          "old_value": 25.84981098385157,
-          "percentage_point_change": 1.5999999999999979,
-          "relative_change": 0.06201550387596891
-        },
-        {
-          "domain": "finance",
-          "fact_id": "finance.cash_reserve_coverage_years",
-          "kind": "numeric_change",
-          "material": false,
-          "new_value": 0.671017283645348,
-          "old_value": 0.6856369058017818,
-          "percentage_point_change": null,
-          "relative_change": 0.02132268848529634
-        },
-        {
-          "domain": "finance",
-          "fact_id": "finance.debt_financing_pulse",
-          "kind": "numeric_change",
-          "material": false,
-          "new_value": 0.46166309830970986,
-          "old_value": 0.48764593618995844,
-          "percentage_point_change": 0.0,
-          "relative_change": 0.0
-        },
-        {
-          "domain": "finance",
-          "fact_id": "finance.forward_commitment_load",
-          "kind": "numeric_change",
-          "material": false,
-          "new_value": 3.998110874759093,
-          "old_value": 4.120346491620215,
-          "percentage_point_change": null,
-          "relative_change": 0.02966634410715692
-        },
-        {
-          "domain": "finance",
-          "fact_id": "finance.internal_funding_coverage",
-          "kind": "numeric_change",
-          "material": false,
-          "new_value": 1.233897924593683,
-          "old_value": 1.2307539474762172,
-          "percentage_point_change": null,
-          "relative_change": 0.0025545131290561855
-        },
-        {
-          "domain": "finance",
-          "fact_id": "finance.lender_strain",
-          "kind": "numeric_change",
-          "material": true,
-          "new_value": 24.82306838996204,
-          "old_value": 18.14996338580845,
-          "percentage_point_change": 6.699999999999999,
-          "relative_change": 0.37016574585635353
-        },
-        {
-          "domain": "finance",
-          "fact_id": "finance.nfci",
-          "kind": "numeric_change",
-          "material": false,
-          "new_value": -0.433,
-          "old_value": -0.407,
-          "percentage_point_change": null,
-          "relative_change": 0.06388206388206394
-        },
-        {
-          "domain": "finance",
-          "fact_id": "finance.nfci_change",
-          "kind": "numeric_change",
-          "material": true,
-          "new_value": 0.09800000000000003,
-          "old_value": 0.13800000000000007,
-          "percentage_point_change": null,
-          "relative_change": 0.28985507246376824
-        },
-        {
-          "domain": "market",
-          "fact_id": "market.aei",
-          "kind": "numeric_change",
-          "material": false,
-          "new_value": 38.91081809802915,
-          "old_value": 37.67467150198872,
-          "percentage_point_change": 1.1999999999999957,
-          "relative_change": 0.03183023872679033
-        },
-        {
-          "domain": "market",
-          "fact_id": "market.crowded_sector_count",
-          "kind": "numeric_change",
-          "material": true,
-          "new_value": 2.0,
-          "old_value": 1.0,
-          "percentage_point_change": null,
-          "relative_change": 1.0
-        },
-        {
-          "domain": "market",
-          "fact_id": "market.effective_firms",
-          "kind": "numeric_change",
-          "material": false,
-          "new_value": 19.933884622198796,
-          "old_value": 19.001977169729138,
-          "percentage_point_change": null,
-          "relative_change": 0.04904265720065291
-        },
-        {
-          "domain": "market",
-          "fact_id": "market.equal_weight_return",
-          "kind": "numeric_change",
-          "material": true,
-          "new_value": 0.16911413235530368,
-          "old_value": 0.09514510249125939,
-          "percentage_point_change": 7.399999999999999,
-          "relative_change": 0.7789473684210525
-        },
-        {
-          "domain": "market",
-          "fact_id": "market.median_return",
-          "kind": "numeric_change",
-          "material": true,
-          "new_value": 0.12518008950395387,
-          "old_value": 0.11338865385268049,
-          "percentage_point_change": 1.1999999999999993,
-          "relative_change": 0.10619469026548665
-        },
-        {
-          "domain": "market",
-          "fact_id": "market.positive_breadth",
-          "kind": "numeric_change",
-          "material": true,
-          "new_value": 0.645320197044335,
-          "old_value": 0.5911330049261084,
-          "percentage_point_change": 5.399999999999999,
-          "relative_change": 0.09137055837563449
-        },
-        {
-          "domain": "market",
-          "fact_id": "market.pressure",
-          "kind": "numeric_change",
-          "material": false,
-          "new_value": 45.37223580557906,
-          "old_value": 44.50629944442182,
-          "percentage_point_change": 0.8999999999999986,
-          "relative_change": 0.020224719101123563
-        },
-        {
-          "domain": "market",
-          "fact_id": "market.top_10_share",
-          "kind": "numeric_change",
-          "material": false,
-          "new_value": 0.6224235444370432,
-          "old_value": 0.6233753356444427,
-          "percentage_point_change": 0.09999999999999432,
-          "relative_change": 0.0016051364365970197
-        },
-        {
-          "domain": "water",
-          "fact_id": "water.campuses_in_counties_with_25pct_d2_area",
-          "kind": "numeric_change",
-          "material": true,
-          "new_value": 138.0,
-          "old_value": 114.0,
-          "percentage_point_change": null,
-          "relative_change": 0.21052631578947367
-        },
-        {
-          "domain": "water",
-          "fact_id": "water.campuses_in_counties_with_25pct_d2_share_pct",
-          "kind": "numeric_change",
-          "material": true,
-          "new_value": 0.09261744966442953,
-          "old_value": 0.07651006711409396,
-          "percentage_point_change": 1.6000000000000005,
-          "relative_change": 0.20779220779220786
-        },
-        {
-          "domain": "water",
-          "fact_id": "water.campuses_in_counties_with_d2_area",
-          "kind": "numeric_change",
-          "material": true,
-          "new_value": 183.0,
-          "old_value": 218.0,
-          "percentage_point_change": null,
-          "relative_change": 0.16055045871559634
-        },
-        {
-          "domain": "water",
-          "fact_id": "water.campuses_in_counties_with_d2_share_pct",
-          "kind": "numeric_change",
-          "material": true,
-          "new_value": 0.12281879194630872,
-          "old_value": 0.14630872483221477,
-          "percentage_point_change": 2.299999999999999,
-          "relative_change": 0.1575342465753424
-        },
-        {
-          "domain": "water",
-          "fact_id": "water.published_capacity_in_counties_with_25pct_d2_gw",
-          "kind": "numeric_change",
-          "material": false,
-          "new_value": 32.3,
-          "old_value": 35.06158,
-          "percentage_point_change": null,
-          "relative_change": 0.07876370659850475
-        },
-        {
-          "domain": "water",
-          "fact_id": "water.published_capacity_in_counties_with_d2_gw",
-          "kind": "numeric_change",
-          "material": true,
-          "new_value": 40.4765,
-          "old_value": 52.62379,
-          "percentage_point_change": null,
-          "relative_change": 0.23083267092697046
-        }
-      ],
-      "current_snapshot_id": "ae065c3e604904641ebd30bd",
-      "decision": "generate_material_change",
-      "exact_match": false,
-      "immaterial_change_count": 17,
-      "material": true,
-      "material_change_count": 16,
-      "percentage_point_threshold": 2.0,
-      "previous_snapshot_id": "0c7de7b3316ee48c07645d52",
-      "relative_change_threshold": 0.1,
-      "version": "1.2.0"
-    },
-    "published_at": "2026-12-21T21:46:33.039263+00:00",
-    "renewal_count": 9,
-    "source": "automation_generation_fallback"
+    "materiality": {},
+    "published_at": "2026-12-22T20:00:59.060751+00:00",
+    "renewal_count": 0,
+    "source": "generation"
   },
   "raw_responses": {
     "editorial_synthesis": {
@@ -2174,21 +2064,21 @@
         "poll_attempts": 18,
         "poll_errors": [],
         "request_timeout_seconds": 60.0,
-        "response_id": "resp_0280328ffc61e888006b189be7cefc87d2b23a62d2d9b8ad18",
+        "response_id": "resp_0d988f3eceb0ae74006b2ad6d389f887d19addfc5084aaafa8",
         "terminal_status": "completed"
       },
-      "_ai_macro_output_text": "{\"domain_reads\":[{\"domain\":\"market\",\"body\":{\"text\":\"AI equity breadth improved after the prior retreat. The equal-weight one-year return increased materially to 9.5%, and the median edged up to 11.3%, with 59.1% of covered companies positive over one year. Concentration signals remain mixed: the top ten companies\u2019 share of covered market value declined slightly to 62.3%, while the effective firm count also slipped to 19.\",\"event_ids\":[],\"fact_ids\":[\"F3\",\"F4\",\"F5\",\"F6\",\"F7\"]},\"headline\":{\"text\":\"Equal-weight returns rebound, though concentration signals remain mixed\",\"event_ids\":[],\"fact_ids\":[\"F4\",\"F5\",\"F6\",\"F7\"]}},{\"domain\":\"economic_impact\",\"body\":{\"text\":\"Nonfarm-business productivity growth increased materially to 2.4% and real output growth reached 2.6%, but real hourly compensation growth fell materially to 0.7%. Since 2020, productivity has risen 16.8% against 4.9% for real hourly compensation, widening the gap to 12.0 percentage points; the labor-share index has declined 8.7%. These economy-wide measures do not isolate AI\u2019s contribution, despite 22.7% growth in information-processing investment.\",\"event_ids\":[],\"fact_ids\":[\"F162\",\"F163\",\"F164\",\"F166\",\"F167\",\"F168\",\"F169\",\"F170\"]},\"headline\":{\"text\":\"Productivity accelerates while real compensation growth weakens\",\"event_ids\":[],\"fact_ids\":[\"F162\",\"F164\",\"F169\"]}}],\"macro_read\":{\"headline\":{\"text\":\"Productivity accelerates, but real pay lags as the infrastructure wager grows\",\"event_ids\":[],\"fact_ids\":[\"F162\",\"F164\",\"F169\",\"F47\"]},\"paragraphs\":[{\"text\":\"The strongest measured change is an acceleration in economy-wide productivity, accompanied by weaker real pay growth. Nonfarm-business productivity grew 2.4%, while real output rose 2.6%; both increased materially. Real hourly compensation growth fell materially to 0.7%, and unit labor cost growth eased to 1.8%. Since 2020, productivity has risen 16.8% against 4.9% for real hourly compensation, widening the cumulative gap to 12.0 percentage points. These are aggregate measures and do not isolate AI\u2019s contribution, but they sharpen the central question of how gains from the investment cycle are distributed.\",\"event_ids\":[],\"fact_ids\":[\"F162\",\"F163\",\"F164\",\"F165\",\"F167\",\"F168\",\"F169\"]},{\"text\":\"The investment cycle itself remains forceful. Information-processing investment is growing 22.7%, and computer and peripheral-equipment output is up 22.9%. CNBC reported that TSMC is adding $100 billion to its Arizona chipmaking buildout, within a tracked U.S. compute-manufacturing pipeline representing $362 billion of expected investment. Capital is also moving toward supporting systems: CNBC reported that Samsung plans to acquire Modexus Solutions for $14.5 billion in an AI-cooling push. The proposed deal remains an announcement, while the manufacturing figures describe commitments rather than operating capacity.\",\"event_ids\":[\"N1\",\"N28\"],\"fact_ids\":[\"F42\",\"F46\",\"F47\"]},{\"text\":\"Physical delivery remains the harder test. Data-center development records carry 287.2 GW of published capacity, compared with 22.9 GW at operating sites, although only 41.3% of active campus records disclose capacity. The active interconnection queue totals 2,061 GW, but just 24.2% is in executed-agreement or construction stages, and projects completed in 2025 took a median five years from request to commercial operation. New England\u2019s extreme-conditions reserve margin is already negative at 0.9%. Large project inventories therefore say more about demand for infrastructure than about the timing of usable power and compute.\",\"event_ids\":[],\"fact_ids\":[\"F59\",\"F60\",\"F61\",\"F79\",\"F80\",\"F84\",\"F86\",\"F87\"]},{\"text\":\"Markets are sending a less uniformly negative signal than recent selloff headlines suggest. The covered universe\u2019s equal-weight one-year return increased materially to 9.5%, while the median edged up to 11.3%; 59.1% of companies remain positive over one year. Reuters nevertheless reported a Wall Street decline as worries about AI growth mounted. Improving breadth does not resolve concern over whether current capital commitments will earn durable returns.\",\"event_ids\":[\"N14\"],\"fact_ids\":[\"F3\",\"F4\",\"F5\"]}]}}",
+      "_ai_macro_output_text": "{\"domain_reads\":[{\"domain\":\"market\",\"body\":{\"text\":\"Congressional action has become a more immediate constraint on the chip market: CNBC reported that the House passed legislation tightening AI export controls and sent it to the president. Meanwhile, market participation improved, with 61.6% of covered companies posting positive one-year returns and the equal-weight return rising materially to 12.9%. Yet only one sector exceeds the strong-equity threshold, while two exceed the high-pressure threshold, indicating that broader gains have not produced uniformly strong conditions.\",\"event_ids\":[\"N24\"],\"fact_ids\":[\"F3\",\"F5\",\"F8\",\"F9\"]},\"headline\":{\"text\":\"Export-control legislation advances as AI equity breadth improves\",\"event_ids\":[\"N24\"],\"fact_ids\":[\"F3\",\"F5\"]}},{\"domain\":\"finance\",\"body\":{\"text\":\"Lender strain increased materially to 24.8, approaching borrower strain of 27.4. Covered issuers hold cash reserves equivalent to 0.67 years of current capital spending, down slightly, while forward commitments remain four times current CapEx. Operating cash flow coverage improved slightly to 1.23 times current CapEx, but the definition-matched debt-financing pulse weakened. CNBC separately reported that the 10-year Treasury yield remained above 5%, adding a demanding market backdrop for long-lived investment.\",\"event_ids\":[\"N64\"],\"fact_ids\":[\"F10\",\"F11\",\"F12\",\"F13\",\"F14\",\"F15\"]},\"headline\":{\"text\":\"Lender strain rises as cash reserves recede and long yields exceed 5%\",\"event_ids\":[\"N64\"],\"fact_ids\":[\"F11\",\"F13\"]}},{\"domain\":\"compute\",\"body\":{\"text\":\"CNBC reported that Samsung increased its planned Texas investment to $133 billion, including three additional chip fabs, while Data Center Dynamics reported a separate $22.6 billion TSMC manufacturing hub in Brazos County. The tracked U.S. compute-manufacturing pipeline already contains 17 announced sites representing $362 billion of expected investment, though announcements do not establish operating capacity. Current production signals are mixed: computer and peripheral-equipment output growth slowed materially to 19.5%, while semiconductor and electronic-component output growth edged up to 13.7%.\",\"event_ids\":[\"N1\",\"N3\"],\"fact_ids\":[\"F42\",\"F43\",\"F47\",\"F48\"]},\"headline\":{\"text\":\"Samsung and TSMC announce major Texas chip investments as computer-output growth slows\",\"event_ids\":[\"N1\",\"N3\"],\"fact_ids\":[\"F42\"]}},{\"domain\":\"data_center\",\"body\":{\"text\":\"Project execution remains uneven. Data Center Dynamics reported that TeraWulf completed a 168 MW data-center building at its New York campus, but completion does not by itself establish energized load. In Virginia, Loudoun County rejected a proposed substation for Stack\u2019s planned 144 MW campus, demonstrating how supporting infrastructure can constrain development. The broader registry contains 1,556 development sites associated with 287.2 GW of published capacity, although capacity is available for only 41.3% of active campus records.\",\"event_ids\":[\"N5\",\"N33\"],\"fact_ids\":[\"F56\",\"F59\",\"F61\"]},\"headline\":{\"text\":\"A 168 MW building is completed as a Virginia substation rejection exposes delivery risk\",\"event_ids\":[\"N5\",\"N33\"],\"fact_ids\":[]}},{\"domain\":\"power\",\"body\":{\"text\":\"Large technology companies are pursuing several routes to firm power. Utility Dive reported Texas approval of an Amazon\u2013Vistra nuclear co-location agreement, while Data Center Dynamics reported that Amazon, Vistra and X-energy are partnering on a 960 MW small-modular-reactor project at Pennsylvania\u2019s Beaver Valley plant. The U.S. Energy Information Administration said nuclear uprates in PJM are largely driven by power-purchase agreements between utilities and large technology companies. These initiatives remain distinct from the 227.4 GW planned-generation pipeline through 2030, which does not represent capacity already in service.\",\"event_ids\":[\"N6\",\"N35\",\"N47\"],\"fact_ids\":[\"F75\",\"F78\"]},\"headline\":{\"text\":\"Technology companies pursue nuclear capacity as large-load power needs grow\",\"event_ids\":[\"N6\",\"N35\",\"N47\"],\"fact_ids\":[]}},{\"domain\":\"grid_storage\",\"body\":{\"text\":\"Utility Dive reported that Texas will require large loads to pay transmission costs based on 85% of peak demand, shifting more network costs toward facilities that drive system requirements. The rule arrives while the active interconnection queue stands at 2,061 GW, but only 24.2% is in executed-agreement or construction stages. Historical conversion remains low, and projects completed in 2025 took a median five years from request to commercial operation.\",\"event_ids\":[\"N46\"],\"fact_ids\":[\"F79\",\"F80\",\"F82\",\"F84\"]},\"headline\":{\"text\":\"Texas assigns more transmission costs to large loads as grid delays persist\",\"event_ids\":[\"N46\"],\"fact_ids\":[\"F84\"]}},{\"domain\":\"water\",\"body\":{\"text\":\"Drought exposure moved in opposite directions depending on severity. Among campuses with current county data, 12.3% are in counties containing some D2-or-worse drought area, down materially, but 9.3% are in counties where at least one-quarter of the area is at D2 or worse, up materially. Published capacity in the latter counties totals 32.3 GW. Direct water evidence still exists for only 34 campuses, with no quantified withdrawal or consumption records, leaving actual demand largely unmeasured.\",\"event_ids\":[],\"fact_ids\":[\"F95\",\"F96\",\"F97\",\"F98\",\"F101\",\"F103\",\"F104\",\"F115\"]},\"headline\":{\"text\":\"Broader drought exposure declines, but more campuses face concentrated severe drought\",\"event_ids\":[],\"fact_ids\":[\"F96\",\"F98\"]}},{\"domain\":\"adoption\",\"body\":{\"text\":\"Current AI use among businesses edged up to 24.7%, an increase of 7.4 percentage points over the year. Expected use within six months rose to 29.0%, widening the gap over current use materially to 4.3 percentage points. Deployment remains relatively narrow: 57% of functional adopters use AI in no more than three business functions, while 95.7% of AI-using businesses report no AI-related employment change.\",\"event_ids\":[],\"fact_ids\":[\"F121\",\"F122\",\"F123\",\"F124\",\"F136\",\"F147\"]},\"headline\":{\"text\":\"Business AI use rises, but near-term adoption intentions pull further ahead\",\"event_ids\":[],\"fact_ids\":[\"F121\",\"F122\",\"F123\",\"F124\"]}},{\"domain\":\"workforce\",\"body\":{\"text\":\"Actual employment remains weak across most tracked AI-linked channels: semiconductor manufacturing is the only channel with positive growth, at 2.2%, while computing-infrastructure employment is down 5.4%. Perceptions are also shifting. Liberty Street Economics reported that people in more AI-exposed occupations assigned a 53% higher probability that U.S. unemployment would be higher in twelve months. That expectation does not establish realized displacement, but it shows that exposure is affecting workers\u2019 assessment of labor-market risk.\",\"event_ids\":[\"N36\"],\"fact_ids\":[\"F152\",\"F154\",\"F155\",\"F156\",\"F157\"]},\"headline\":{\"text\":\"Employment growth remains narrow as AI-exposed workers report greater unemployment concern\",\"event_ids\":[\"N36\"],\"fact_ids\":[\"F152\",\"F155\",\"F157\"]}}],\"macro_read\":{\"headline\":{\"text\":\"Chip commitments deepen while power access and cost allocation shape the buildout\",\"event_ids\":[\"N1\",\"N3\",\"N46\"],\"fact_ids\":[\"F47\"]},\"paragraphs\":[{\"text\":\"The latest investment commitments place Texas at the center of another large expansion in domestic chipmaking. CNBC reported that Samsung increased its planned Texas investment to $133 billion and intends to build three more fabs; Data Center Dynamics reported a separate $22.6 billion TSMC manufacturing hub in Brazos County. The tracked U.S. compute-manufacturing pipeline already comprises 17 announced sites and $362 billion of expected investment. These remain commitments rather than operating capacity, and computer and peripheral-equipment output growth slowed materially to 19.5%, even as semiconductor output growth edged up to 13.7%.\",\"event_ids\":[\"N1\",\"N3\"],\"fact_ids\":[\"F42\",\"F43\",\"F47\",\"F48\"]},{\"text\":\"Power access is increasingly determining where that capital can become productive. FERC approved a natural-gas pipeline intended to supply Oracle\u2019s 2.5 GW Project Jupiter in New Mexico, according to Data Center Dynamics. Texas approved an Amazon\u2013Vistra nuclear co-location agreement, while Amazon, Vistra and X-energy announced a 960 MW small-modular-reactor project in Pennsylvania. Texas will also require large loads to pay transmission costs based on 85% of peak demand. The active interconnection queue remains 2,061 GW, but only 24.2% has reached executed-agreement or construction stages, and 2025 completions took a median five years.\",\"event_ids\":[\"N2\",\"N6\",\"N46\",\"N47\"],\"fact_ids\":[\"F79\",\"F80\",\"F84\"]},{\"text\":\"The financing position is becoming less comfortable even as spending commitments remain large. Lender strain increased materially to 24.8, close to borrower strain of 27.4. Covered issuers\u2019 cash reserves slipped to 0.67 years of current capital spending, while forward commitments remain four times current CapEx. Operating cash flow still covers current CapEx by 1.23 times, but the debt-financing pulse weakened. CNBC also reported that the 10-year Treasury yield remained above 5%, raising the market hurdle facing projects with long construction and payback periods.\",\"event_ids\":[\"N64\"],\"fact_ids\":[\"F10\",\"F11\",\"F12\",\"F13\",\"F14\",\"F15\"]},{\"text\":\"The economic results remain divided between stronger output and limited transmission to workers. Nonfarm-business productivity is growing 2.4% and real output 2.6%, while real hourly compensation is growing only 0.7%. Business AI use has risen 7.4 percentage points over the year to 24.7%, yet 95.7% of AI-using businesses report no AI-related employment change. At the same time, Liberty Street Economics found that people in more AI-exposed occupations assigned a 53% higher probability that U.S. unemployment would be higher in twelve months. The aggregate data do not identify AI as the cause of productivity growth, but adoption and worker expectations are now moving alongside the investment cycle.\",\"event_ids\":[\"N36\"],\"fact_ids\":[\"F121\",\"F124\",\"F147\",\"F163\",\"F164\",\"F165\"]}]}}",
       "access_programs": null,
       "background": true,
       "billing": {
         "payer": "developer"
       },
-      "completed_at": 1796774925.0,
+      "completed_at": 1797969657.0,
       "conversation": null,
-      "created_at": 1796774887.0,
+      "created_at": 1797969619.0,
       "error": null,
       "frequency_penalty": 0.0,
-      "id": "resp_0280328ffc61e888006b189be7cefc87d2b23a62d2d9b8ad18",
+      "id": "resp_0d988f3eceb0ae74006b2ad6d389f887d19addfc5084aaafa8",
       "image": {
         "context_compression": "disabled"
       },
@@ -2205,7 +2095,7 @@
         {
           "content": [],
           "encrypted_content": null,
-          "id": "rs_0280328ffc61e888006b189bea59ec87d291290bd1bfe6ac57",
+          "id": "rs_0d988f3eceb0ae74006b2ad6d5902087d19522ddf290be7ed4",
           "status": null,
           "summary": [],
           "type": "reasoning"
@@ -2213,7 +2103,7 @@
         {
           "content": [],
           "encrypted_content": null,
-          "id": "rs_0280328ffc61e888006b189bf1865c87d2b6539383f0d6b1b3",
+          "id": "rs_0d988f3eceb0ae74006b2ad6daf53c87d18be6ec525e970388",
           "status": null,
           "summary": [],
           "type": "reasoning"
@@ -2221,7 +2111,7 @@
         {
           "content": [],
           "encrypted_content": null,
-          "id": "rs_0280328ffc61e888006b189bf713e887d2a814fcc7ef10ce41",
+          "id": "rs_0d988f3eceb0ae74006b2ad6e093d087d1b3e38a209dc84a04",
           "status": null,
           "summary": [],
           "type": "reasoning"
@@ -2229,15 +2119,7 @@
         {
           "content": [],
           "encrypted_content": null,
-          "id": "rs_0280328ffc61e888006b189bfbd9f887d295118d4623e81345",
-          "status": null,
-          "summary": [],
-          "type": "reasoning"
-        },
-        {
-          "content": [],
-          "encrypted_content": null,
-          "id": "rs_0280328ffc61e888006b189c011a0487d28630a73520e51523",
+          "id": "rs_0d988f3eceb0ae74006b2ad6e5963887d1bb2441f721bf6c75",
           "status": null,
           "summary": [],
           "type": "reasoning"
@@ -2247,11 +2129,11 @@
             {
               "annotations": [],
               "logprobs": [],
-              "text": "{\"domain_reads\":[{\"domain\":\"market\",\"body\":{\"text\":\"AI equity breadth improved after the prior retreat. The equal-weight one-year return increased materially to 9.5%, and the median edged up to 11.3%, with 59.1% of covered companies positive over one year. Concentration signals remain mixed: the top ten companies\u2019 share of covered market value declined slightly to 62.3%, while the effective firm count also slipped to 19.\",\"event_ids\":[],\"fact_ids\":[\"F3\",\"F4\",\"F5\",\"F6\",\"F7\"]},\"headline\":{\"text\":\"Equal-weight returns rebound, though concentration signals remain mixed\",\"event_ids\":[],\"fact_ids\":[\"F4\",\"F5\",\"F6\",\"F7\"]}},{\"domain\":\"economic_impact\",\"body\":{\"text\":\"Nonfarm-business productivity growth increased materially to 2.4% and real output growth reached 2.6%, but real hourly compensation growth fell materially to 0.7%. Since 2020, productivity has risen 16.8% against 4.9% for real hourly compensation, widening the gap to 12.0 percentage points; the labor-share index has declined 8.7%. These economy-wide measures do not isolate AI\u2019s contribution, despite 22.7% growth in information-processing investment.\",\"event_ids\":[],\"fact_ids\":[\"F162\",\"F163\",\"F164\",\"F166\",\"F167\",\"F168\",\"F169\",\"F170\"]},\"headline\":{\"text\":\"Productivity accelerates while real compensation growth weakens\",\"event_ids\":[],\"fact_ids\":[\"F162\",\"F164\",\"F169\"]}}],\"macro_read\":{\"headline\":{\"text\":\"Productivity accelerates, but real pay lags as the infrastructure wager grows\",\"event_ids\":[],\"fact_ids\":[\"F162\",\"F164\",\"F169\",\"F47\"]},\"paragraphs\":[{\"text\":\"The strongest measured change is an acceleration in economy-wide productivity, accompanied by weaker real pay growth. Nonfarm-business productivity grew 2.4%, while real output rose 2.6%; both increased materially. Real hourly compensation growth fell materially to 0.7%, and unit labor cost growth eased to 1.8%. Since 2020, productivity has risen 16.8% against 4.9% for real hourly compensation, widening the cumulative gap to 12.0 percentage points. These are aggregate measures and do not isolate AI\u2019s contribution, but they sharpen the central question of how gains from the investment cycle are distributed.\",\"event_ids\":[],\"fact_ids\":[\"F162\",\"F163\",\"F164\",\"F165\",\"F167\",\"F168\",\"F169\"]},{\"text\":\"The investment cycle itself remains forceful. Information-processing investment is growing 22.7%, and computer and peripheral-equipment output is up 22.9%. CNBC reported that TSMC is adding $100 billion to its Arizona chipmaking buildout, within a tracked U.S. compute-manufacturing pipeline representing $362 billion of expected investment. Capital is also moving toward supporting systems: CNBC reported that Samsung plans to acquire Modexus Solutions for $14.5 billion in an AI-cooling push. The proposed deal remains an announcement, while the manufacturing figures describe commitments rather than operating capacity.\",\"event_ids\":[\"N1\",\"N28\"],\"fact_ids\":[\"F42\",\"F46\",\"F47\"]},{\"text\":\"Physical delivery remains the harder test. Data-center development records carry 287.2 GW of published capacity, compared with 22.9 GW at operating sites, although only 41.3% of active campus records disclose capacity. The active interconnection queue totals 2,061 GW, but just 24.2% is in executed-agreement or construction stages, and projects completed in 2025 took a median five years from request to commercial operation. New England\u2019s extreme-conditions reserve margin is already negative at 0.9%. Large project inventories therefore say more about demand for infrastructure than about the timing of usable power and compute.\",\"event_ids\":[],\"fact_ids\":[\"F59\",\"F60\",\"F61\",\"F79\",\"F80\",\"F84\",\"F86\",\"F87\"]},{\"text\":\"Markets are sending a less uniformly negative signal than recent selloff headlines suggest. The covered universe\u2019s equal-weight one-year return increased materially to 9.5%, while the median edged up to 11.3%; 59.1% of companies remain positive over one year. Reuters nevertheless reported a Wall Street decline as worries about AI growth mounted. Improving breadth does not resolve concern over whether current capital commitments will earn durable returns.\",\"event_ids\":[\"N14\"],\"fact_ids\":[\"F3\",\"F4\",\"F5\"]}]}}",
+              "text": "{\"domain_reads\":[{\"domain\":\"market\",\"body\":{\"text\":\"Congressional action has become a more immediate constraint on the chip market: CNBC reported that the House passed legislation tightening AI export controls and sent it to the president. Meanwhile, market participation improved, with 61.6% of covered companies posting positive one-year returns and the equal-weight return rising materially to 12.9%. Yet only one sector exceeds the strong-equity threshold, while two exceed the high-pressure threshold, indicating that broader gains have not produced uniformly strong conditions.\",\"event_ids\":[\"N24\"],\"fact_ids\":[\"F3\",\"F5\",\"F8\",\"F9\"]},\"headline\":{\"text\":\"Export-control legislation advances as AI equity breadth improves\",\"event_ids\":[\"N24\"],\"fact_ids\":[\"F3\",\"F5\"]}},{\"domain\":\"finance\",\"body\":{\"text\":\"Lender strain increased materially to 24.8, approaching borrower strain of 27.4. Covered issuers hold cash reserves equivalent to 0.67 years of current capital spending, down slightly, while forward commitments remain four times current CapEx. Operating cash flow coverage improved slightly to 1.23 times current CapEx, but the definition-matched debt-financing pulse weakened. CNBC separately reported that the 10-year Treasury yield remained above 5%, adding a demanding market backdrop for long-lived investment.\",\"event_ids\":[\"N64\"],\"fact_ids\":[\"F10\",\"F11\",\"F12\",\"F13\",\"F14\",\"F15\"]},\"headline\":{\"text\":\"Lender strain rises as cash reserves recede and long yields exceed 5%\",\"event_ids\":[\"N64\"],\"fact_ids\":[\"F11\",\"F13\"]}},{\"domain\":\"compute\",\"body\":{\"text\":\"CNBC reported that Samsung increased its planned Texas investment to $133 billion, including three additional chip fabs, while Data Center Dynamics reported a separate $22.6 billion TSMC manufacturing hub in Brazos County. The tracked U.S. compute-manufacturing pipeline already contains 17 announced sites representing $362 billion of expected investment, though announcements do not establish operating capacity. Current production signals are mixed: computer and peripheral-equipment output growth slowed materially to 19.5%, while semiconductor and electronic-component output growth edged up to 13.7%.\",\"event_ids\":[\"N1\",\"N3\"],\"fact_ids\":[\"F42\",\"F43\",\"F47\",\"F48\"]},\"headline\":{\"text\":\"Samsung and TSMC announce major Texas chip investments as computer-output growth slows\",\"event_ids\":[\"N1\",\"N3\"],\"fact_ids\":[\"F42\"]}},{\"domain\":\"data_center\",\"body\":{\"text\":\"Project execution remains uneven. Data Center Dynamics reported that TeraWulf completed a 168 MW data-center building at its New York campus, but completion does not by itself establish energized load. In Virginia, Loudoun County rejected a proposed substation for Stack\u2019s planned 144 MW campus, demonstrating how supporting infrastructure can constrain development. The broader registry contains 1,556 development sites associated with 287.2 GW of published capacity, although capacity is available for only 41.3% of active campus records.\",\"event_ids\":[\"N5\",\"N33\"],\"fact_ids\":[\"F56\",\"F59\",\"F61\"]},\"headline\":{\"text\":\"A 168 MW building is completed as a Virginia substation rejection exposes delivery risk\",\"event_ids\":[\"N5\",\"N33\"],\"fact_ids\":[]}},{\"domain\":\"power\",\"body\":{\"text\":\"Large technology companies are pursuing several routes to firm power. Utility Dive reported Texas approval of an Amazon\u2013Vistra nuclear co-location agreement, while Data Center Dynamics reported that Amazon, Vistra and X-energy are partnering on a 960 MW small-modular-reactor project at Pennsylvania\u2019s Beaver Valley plant. The U.S. Energy Information Administration said nuclear uprates in PJM are largely driven by power-purchase agreements between utilities and large technology companies. These initiatives remain distinct from the 227.4 GW planned-generation pipeline through 2030, which does not represent capacity already in service.\",\"event_ids\":[\"N6\",\"N35\",\"N47\"],\"fact_ids\":[\"F75\",\"F78\"]},\"headline\":{\"text\":\"Technology companies pursue nuclear capacity as large-load power needs grow\",\"event_ids\":[\"N6\",\"N35\",\"N47\"],\"fact_ids\":[]}},{\"domain\":\"grid_storage\",\"body\":{\"text\":\"Utility Dive reported that Texas will require large loads to pay transmission costs based on 85% of peak demand, shifting more network costs toward facilities that drive system requirements. The rule arrives while the active interconnection queue stands at 2,061 GW, but only 24.2% is in executed-agreement or construction stages. Historical conversion remains low, and projects completed in 2025 took a median five years from request to commercial operation.\",\"event_ids\":[\"N46\"],\"fact_ids\":[\"F79\",\"F80\",\"F82\",\"F84\"]},\"headline\":{\"text\":\"Texas assigns more transmission costs to large loads as grid delays persist\",\"event_ids\":[\"N46\"],\"fact_ids\":[\"F84\"]}},{\"domain\":\"water\",\"body\":{\"text\":\"Drought exposure moved in opposite directions depending on severity. Among campuses with current county data, 12.3% are in counties containing some D2-or-worse drought area, down materially, but 9.3% are in counties where at least one-quarter of the area is at D2 or worse, up materially. Published capacity in the latter counties totals 32.3 GW. Direct water evidence still exists for only 34 campuses, with no quantified withdrawal or consumption records, leaving actual demand largely unmeasured.\",\"event_ids\":[],\"fact_ids\":[\"F95\",\"F96\",\"F97\",\"F98\",\"F101\",\"F103\",\"F104\",\"F115\"]},\"headline\":{\"text\":\"Broader drought exposure declines, but more campuses face concentrated severe drought\",\"event_ids\":[],\"fact_ids\":[\"F96\",\"F98\"]}},{\"domain\":\"adoption\",\"body\":{\"text\":\"Current AI use among businesses edged up to 24.7%, an increase of 7.4 percentage points over the year. Expected use within six months rose to 29.0%, widening the gap over current use materially to 4.3 percentage points. Deployment remains relatively narrow: 57% of functional adopters use AI in no more than three business functions, while 95.7% of AI-using businesses report no AI-related employment change.\",\"event_ids\":[],\"fact_ids\":[\"F121\",\"F122\",\"F123\",\"F124\",\"F136\",\"F147\"]},\"headline\":{\"text\":\"Business AI use rises, but near-term adoption intentions pull further ahead\",\"event_ids\":[],\"fact_ids\":[\"F121\",\"F122\",\"F123\",\"F124\"]}},{\"domain\":\"workforce\",\"body\":{\"text\":\"Actual employment remains weak across most tracked AI-linked channels: semiconductor manufacturing is the only channel with positive growth, at 2.2%, while computing-infrastructure employment is down 5.4%. Perceptions are also shifting. Liberty Street Economics reported that people in more AI-exposed occupations assigned a 53% higher probability that U.S. unemployment would be higher in twelve months. That expectation does not establish realized displacement, but it shows that exposure is affecting workers\u2019 assessment of labor-market risk.\",\"event_ids\":[\"N36\"],\"fact_ids\":[\"F152\",\"F154\",\"F155\",\"F156\",\"F157\"]},\"headline\":{\"text\":\"Employment growth remains narrow as AI-exposed workers report greater unemployment concern\",\"event_ids\":[\"N36\"],\"fact_ids\":[\"F152\",\"F155\",\"F157\"]}}],\"macro_read\":{\"headline\":{\"text\":\"Chip commitments deepen while power access and cost allocation shape the buildout\",\"event_ids\":[\"N1\",\"N3\",\"N46\"],\"fact_ids\":[\"F47\"]},\"paragraphs\":[{\"text\":\"The latest investment commitments place Texas at the center of another large expansion in domestic chipmaking. CNBC reported that Samsung increased its planned Texas investment to $133 billion and intends to build three more fabs; Data Center Dynamics reported a separate $22.6 billion TSMC manufacturing hub in Brazos County. The tracked U.S. compute-manufacturing pipeline already comprises 17 announced sites and $362 billion of expected investment. These remain commitments rather than operating capacity, and computer and peripheral-equipment output growth slowed materially to 19.5%, even as semiconductor output growth edged up to 13.7%.\",\"event_ids\":[\"N1\",\"N3\"],\"fact_ids\":[\"F42\",\"F43\",\"F47\",\"F48\"]},{\"text\":\"Power access is increasingly determining where that capital can become productive. FERC approved a natural-gas pipeline intended to supply Oracle\u2019s 2.5 GW Project Jupiter in New Mexico, according to Data Center Dynamics. Texas approved an Amazon\u2013Vistra nuclear co-location agreement, while Amazon, Vistra and X-energy announced a 960 MW small-modular-reactor project in Pennsylvania. Texas will also require large loads to pay transmission costs based on 85% of peak demand. The active interconnection queue remains 2,061 GW, but only 24.2% has reached executed-agreement or construction stages, and 2025 completions took a median five years.\",\"event_ids\":[\"N2\",\"N6\",\"N46\",\"N47\"],\"fact_ids\":[\"F79\",\"F80\",\"F84\"]},{\"text\":\"The financing position is becoming less comfortable even as spending commitments remain large. Lender strain increased materially to 24.8, close to borrower strain of 27.4. Covered issuers\u2019 cash reserves slipped to 0.67 years of current capital spending, while forward commitments remain four times current CapEx. Operating cash flow still covers current CapEx by 1.23 times, but the debt-financing pulse weakened. CNBC also reported that the 10-year Treasury yield remained above 5%, raising the market hurdle facing projects with long construction and payback periods.\",\"event_ids\":[\"N64\"],\"fact_ids\":[\"F10\",\"F11\",\"F12\",\"F13\",\"F14\",\"F15\"]},{\"text\":\"The economic results remain divided between stronger output and limited transmission to workers. Nonfarm-business productivity is growing 2.4% and real output 2.6%, while real hourly compensation is growing only 0.7%. Business AI use has risen 7.4 percentage points over the year to 24.7%, yet 95.7% of AI-using businesses report no AI-related employment change. At the same time, Liberty Street Economics found that people in more AI-exposed occupations assigned a 53% higher probability that U.S. unemployment would be higher in twelve months. The aggregate data do not identify AI as the cause of productivity growth, but adoption and worker expectations are now moving alongside the investment cycle.\",\"event_ids\":[\"N36\"],\"fact_ids\":[\"F121\",\"F124\",\"F147\",\"F163\",\"F164\",\"F165\"]}]}}",
               "type": "output_text"
             }
           ],
-          "id": "msg_0280328ffc61e888006b189c06eb1887d2b2a262367c74e9cf",
+          "id": "msg_0d988f3eceb0ae74006b2ad6e93d0887d1a6d5481058a1b5e0",
           "phase": "final_answer",
           "role": "assistant",
           "status": "completed",
@@ -2424,31 +2306,31 @@
       "top_p": 0.98,
       "truncation": "disabled",
       "usage": {
-        "input_tokens": 8006,
+        "input_tokens": 10753,
         "input_tokens_details": {
-          "cache_write_tokens": 8003,
+          "cache_write_tokens": 10750,
           "cache_write_tokens_details": {
             "ttl_12h_tokens": 0,
-            "ttl_30m_tokens": 8003
+            "ttl_30m_tokens": 10750
           },
           "cached_tokens": 0
         },
-        "output_tokens": 3527,
+        "output_tokens": 4135,
         "output_tokens_details": {
-          "reasoning_tokens": 2556
+          "reasoning_tokens": 1887
         },
-        "total_tokens": 11533
+        "total_tokens": 14888
       },
       "user": null
     }
   },
   "reads": {
     "adoption": {
-      "analysis": "Current AI use is reported by 24.6% of businesses, while 28.3% expect to use it within six months; the gap narrowed slightly to 3.7 percentage points. Deployment remains concentrated: 57% of functional adopters use AI in no more than three business functions. Provider figures nevertheless show substantial reach, including 50 million reported ChatGPT subscribers, 9 million paying OpenAI business users and 8 million paid Gemini enterprise seats; these platform-specific counts are not national adoption rates.",
+      "analysis": "Current AI use among businesses edged up to 24.7%, an increase of 7.4 percentage points over the year. Expected use within six months rose to 29.0%, widening the gap over current use materially to 4.3 percentage points. Deployment remains relatively narrow: 57% of functional adopters use AI in no more than three business functions, while 95.7% of AI-using businesses report no AI-related employment change.",
       "analysis_sentences": [
-        "Current AI use is reported by 24.6% of businesses, while 28.3% expect to use it within six months; the gap narrowed slightly to 3.7 percentage points.",
-        "Deployment remains concentrated: 57% of functional adopters use AI in no more than three business functions.",
-        "Provider figures nevertheless show substantial reach, including 50 million reported ChatGPT subscribers, 9 million paying OpenAI business users and 8 million paid Gemini enterprise seats; these platform-specific counts are not national adoption rates."
+        "Current AI use among businesses edged up to 24.7%, an increase of 7.4 percentage points over the year.",
+        "Expected use within six months rose to 29.0%, widening the gap over current use materially to 4.3 percentage points.",
+        "Deployment remains relatively narrow: 57% of functional adopters use AI in no more than three business functions, while 95.7% of AI-using businesses report no AI-related employment change."
       ],
       "claim_support": [
         {
@@ -2457,12 +2339,10 @@
             "adoption.current_business_use_pct",
             "adoption.expected_business_use_pct",
             "adoption.expected_adoption_gap_ppts",
-            "adoption.chatgpt_subscribers_m",
-            "adoption.openai_paying_business_users_m",
-            "adoption.gemini_enterprise_paid_seats_m"
+            "adoption.annual_change_ppts"
           ],
           "field": "headline",
-          "text": "Business adoption intent edges closer to current use as paid platforms reach millions"
+          "text": "Business AI use rises, but near-term adoption intentions pull further ahead"
         },
         {
           "event_ids": [],
@@ -2470,20 +2350,19 @@
             "adoption.current_business_use_pct",
             "adoption.expected_business_use_pct",
             "adoption.expected_adoption_gap_ppts",
+            "adoption.annual_change_ppts",
             "adoption.function_le3_share_pct",
-            "adoption.chatgpt_subscribers_m",
-            "adoption.openai_paying_business_users_m",
-            "adoption.gemini_enterprise_paid_seats_m"
+            "adoption.employment_unchanged_pct"
           ],
           "field": "body",
-          "text": "Current AI use is reported by 24.6% of businesses, while 28.3% expect to use it within six months; the gap narrowed slightly to 3.7 percentage points. Deployment remains concentrated: 57% of functional adopters use AI in no more than three business functions. Provider figures nevertheless show substantial reach, including 50 million reported ChatGPT subscribers, 9 million paying OpenAI business users and 8 million paid Gemini enterprise seats; these platform-specific counts are not national adoption rates."
+          "text": "Current AI use among businesses edged up to 24.7%, an increase of 7.4 percentage points over the year. Expected use within six months rose to 29.0%, widening the gap over current use materially to 4.3 percentage points. Deployment remains relatively narrow: 57% of functional adopters use AI in no more than three business functions, while 95.7% of AI-using businesses report no AI-related employment change."
         }
       ],
       "domain": "adoption",
-      "evidence_snapshot_id": "aac7f610dcacb5cb873bfba2",
-      "generated_at": "2026-12-08T03:00:50.983985+00:00",
+      "evidence_snapshot_id": "ac9a038ca8d581bb28ef41e9",
+      "generated_at": "2026-12-22T20:00:59.056317+00:00",
       "generator": "openai",
-      "headline": "Business adoption intent edges closer to current use as paid platforms reach millions",
+      "headline": "Business AI use rises, but near-term adoption intentions pull further ahead",
       "label": "Adoption",
       "references": [
         {
@@ -2506,45 +2385,45 @@
       "version": "6.3.0"
     },
     "compute": {
-      "analysis": "CNBC reported that TSMC is adding $100 billion to its Arizona chipmaking buildout. Across the tracked U.S. pipeline, 17 announced compute-manufacturing sites represent $362 billion of expected investment, including $348 billion across 11 core-AI manufacturing projects. The commitment arrives as computer and peripheral-equipment output grows 22.9% and semiconductor and electronic-component output grows 13.5%; announced investment does not establish when the new capacity will enter service.",
+      "analysis": "CNBC reported that Samsung increased its planned Texas investment to $133 billion, including three additional chip fabs, while Data Center Dynamics reported a separate $22.6 billion TSMC manufacturing hub in Brazos County. The tracked U.S. compute-manufacturing pipeline already contains 17 announced sites representing $362 billion of expected investment, though announcements do not establish operating capacity. Current production signals are mixed: computer and peripheral-equipment output growth slowed materially to 19.5%, while semiconductor and electronic-component output growth edged up to 13.7%.",
       "analysis_sentences": [
-        "CNBC reported that TSMC is adding $100 billion to its Arizona chipmaking buildout.",
-        "Across the tracked U.S.",
-        "pipeline, 17 announced compute-manufacturing sites represent $362 billion of expected investment, including $348 billion across 11 core-AI manufacturing projects.",
-        "The commitment arrives as computer and peripheral-equipment output grows 22.9% and semiconductor and electronic-component output grows 13.5%; announced investment does not establish when the new capacity will enter service."
+        "CNBC reported that Samsung increased its planned Texas investment to $133 billion, including three additional chip fabs, while Data Center Dynamics reported a separate $22.6 billion TSMC manufacturing hub in Brazos County.",
+        "The tracked U.S.",
+        "compute-manufacturing pipeline already contains 17 announced sites representing $362 billion of expected investment, though announcements do not establish operating capacity.",
+        "Current production signals are mixed: computer and peripheral-equipment output growth slowed materially to 19.5%, while semiconductor and electronic-component output growth edged up to 13.7%."
       ],
       "claim_support": [
         {
           "event_ids": [
-            "auto-2026-12-04-ea489e8b0742"
+            "auto-2026-12-16-3b0a73e03588",
+            "auto-2026-12-16-93a24ad244bc"
           ],
           "fact_ids": [
-            "compute.project_capex_b"
+            "compute.computer_output_growth"
           ],
           "field": "headline",
-          "text": "TSMC adds $100 billion to an already large U.S. compute-manufacturing pipeline"
+          "text": "Samsung and TSMC announce major Texas chip investments as computer-output growth slows"
         },
         {
           "event_ids": [
-            "auto-2026-12-04-ea489e8b0742"
+            "auto-2026-12-16-3b0a73e03588",
+            "auto-2026-12-16-93a24ad244bc"
           ],
           "fact_ids": [
             "compute.computer_output_growth",
             "compute.semiconductor_output_growth",
             "compute.project_capex_b",
-            "compute.project_sites",
-            "compute.core_ai_sites",
-            "compute.core_ai_capex_b"
+            "compute.project_sites"
           ],
           "field": "body",
-          "text": "CNBC reported that TSMC is adding $100 billion to its Arizona chipmaking buildout. Across the tracked U.S. pipeline, 17 announced compute-manufacturing sites represent $362 billion of expected investment, including $348 billion across 11 core-AI manufacturing projects. The commitment arrives as computer and peripheral-equipment output grows 22.9% and semiconductor and electronic-component output grows 13.5%; announced investment does not establish when the new capacity will enter service."
+          "text": "CNBC reported that Samsung increased its planned Texas investment to $133 billion, including three additional chip fabs, while Data Center Dynamics reported a separate $22.6 billion TSMC manufacturing hub in Brazos County. The tracked U.S. compute-manufacturing pipeline already contains 17 announced sites representing $362 billion of expected investment, though announcements do not establish operating capacity. Current production signals are mixed: computer and peripheral-equipment output growth slowed materially to 19.5%, while semiconductor and electronic-component output growth edged up to 13.7%."
         }
       ],
       "domain": "compute",
-      "evidence_snapshot_id": "aac7f610dcacb5cb873bfba2",
-      "generated_at": "2026-12-08T03:00:50.983985+00:00",
+      "evidence_snapshot_id": "ac9a038ca8d581bb28ef41e9",
+      "generated_at": "2026-12-22T20:00:59.056317+00:00",
       "generator": "openai",
-      "headline": "TSMC adds $100 billion to an already large U.S. compute-manufacturing pipeline",
+      "headline": "Samsung and TSMC announce major Texas chip investments as computer-output growth slows",
       "label": "Compute",
       "references": [
         {
@@ -2572,9 +2451,14 @@
           "source_url": "https://abc.xyz/investor/events/event-details/2026/2025-Q4-Earnings-Call-2026-Dr_C033hS6/default.aspx"
         },
         {
-          "event_id": "auto-2026-12-04-ea489e8b0742",
+          "event_id": "auto-2026-12-16-3b0a73e03588",
           "source_label": "CNBC",
-          "source_url": "https://www.cnbc.com/2026/12/04/tsmc-arizona-groundbreaking-trump-su.html"
+          "source_url": "https://www.cnbc.com/2026/12/16/samsung-texas-chip-fab-expansion.html"
+        },
+        {
+          "event_id": "auto-2026-12-16-93a24ad244bc",
+          "source_label": "Data Center Dynamics",
+          "source_url": "https://www.datacenterdynamics.com/en/news/tsmc-to-invest-226bn-in-chip-manufacturing-hub-in-brazos-county-texas/"
         }
       ],
       "version": "6.3.0"
@@ -2648,47 +2532,42 @@
       "version": "6.3.0"
     },
     "data_center": {
-      "analysis": "Development records contain 1,556 sites and 287.2 GW of associated published capacity, compared with 3,068 operating sites and 22.9 GW of published operating capacity. Capacity is disclosed for only 41.3% of active campus records, limiting that comparison. Outside the U.S. registry, Data Center Dynamics reported that AirTrunk plans to invest $20 billion in 900 MW of Japanese capacity, while a Norwegian state administrator voided the permit for GreenScale\u2019s proposed \u20ac2.4 billion Tonstad project.",
+      "analysis": "Project execution remains uneven. Data Center Dynamics reported that TeraWulf completed a 168 MW data-center building at its New York campus, but completion does not by itself establish energized load. In Virginia, Loudoun County rejected a proposed substation for Stack\u2019s planned 144 MW campus, demonstrating how supporting infrastructure can constrain development. The broader registry contains 1,556 development sites associated with 287.2 GW of published capacity, although capacity is available for only 41.3% of active campus records.",
       "analysis_sentences": [
-        "Development records contain 1,556 sites and 287.2 GW of associated published capacity, compared with 3,068 operating sites and 22.9 GW of published operating capacity.",
-        "Capacity is disclosed for only 41.3% of active campus records, limiting that comparison.",
-        "Outside the U.S.",
-        "registry, Data Center Dynamics reported that AirTrunk plans to invest $20 billion in 900 MW of Japanese capacity, while a Norwegian state administrator voided the permit for GreenScale\u2019s proposed \u20ac2.4 billion Tonstad project."
+        "Project execution remains uneven.",
+        "Data Center Dynamics reported that TeraWulf completed a 168 MW data-center building at its New York campus, but completion does not by itself establish energized load.",
+        "In Virginia, Loudoun County rejected a proposed substation for Stack\u2019s planned 144 MW campus, demonstrating how supporting infrastructure can constrain development.",
+        "The broader registry contains 1,556 development sites associated with 287.2 GW of published capacity, although capacity is available for only 41.3% of active campus records."
       ],
       "claim_support": [
         {
           "event_ids": [
-            "auto-2026-12-07-4a80f95ae7bd"
+            "auto-2026-12-17-9431c604e74d",
+            "auto-2026-12-17-5d15f8c9ed54"
           ],
-          "fact_ids": [
-            "data_center.development_sites",
-            "data_center.pipeline_capacity_gw",
-            "data_center.published_capacity_coverage"
-          ],
+          "fact_ids": [],
           "field": "headline",
-          "text": "The development pipeline remains large, but disclosure and permitting constrain visibility"
+          "text": "A 168 MW building is completed as a Virginia substation rejection exposes delivery risk"
         },
         {
           "event_ids": [
-            "auto-2026-12-04-9ab441606821",
-            "auto-2026-12-07-4a80f95ae7bd"
+            "auto-2026-12-17-9431c604e74d",
+            "auto-2026-12-17-5d15f8c9ed54"
           ],
           "fact_ids": [
-            "data_center.operating_sites",
             "data_center.development_sites",
             "data_center.pipeline_capacity_gw",
-            "data_center.operating_capacity_gw",
             "data_center.published_capacity_coverage"
           ],
           "field": "body",
-          "text": "Development records contain 1,556 sites and 287.2 GW of associated published capacity, compared with 3,068 operating sites and 22.9 GW of published operating capacity. Capacity is disclosed for only 41.3% of active campus records, limiting that comparison. Outside the U.S. registry, Data Center Dynamics reported that AirTrunk plans to invest $20 billion in 900 MW of Japanese capacity, while a Norwegian state administrator voided the permit for GreenScale\u2019s proposed \u20ac2.4 billion Tonstad project."
+          "text": "Project execution remains uneven. Data Center Dynamics reported that TeraWulf completed a 168 MW data-center building at its New York campus, but completion does not by itself establish energized load. In Virginia, Loudoun County rejected a proposed substation for Stack\u2019s planned 144 MW campus, demonstrating how supporting infrastructure can constrain development. The broader registry contains 1,556 development sites associated with 287.2 GW of published capacity, although capacity is available for only 41.3% of active campus records."
         }
       ],
       "domain": "data_center",
-      "evidence_snapshot_id": "aac7f610dcacb5cb873bfba2",
-      "generated_at": "2026-12-08T03:00:50.983985+00:00",
+      "evidence_snapshot_id": "ac9a038ca8d581bb28ef41e9",
+      "generated_at": "2026-12-22T20:00:59.056317+00:00",
       "generator": "openai",
-      "headline": "The development pipeline remains large, but disclosure and permitting constrain visibility",
+      "headline": "A 168 MW building is completed as a Virginia substation rejection exposes delivery risk",
       "label": "Data Centers",
       "references": [
         {
@@ -2712,14 +2591,14 @@
           "source_url": ""
         },
         {
-          "event_id": "auto-2026-12-07-4a80f95ae7bd",
+          "event_id": "auto-2026-12-17-9431c604e74d",
           "source_label": "Data Center Dynamics",
-          "source_url": "https://www.datacenterdynamics.com/en/news/norwegian-state-administrator-voids-environmental-permit-for-greenscales-24bn-tonstad-data-center/"
+          "source_url": "https://www.datacenterdynamics.com/en/news/terawulf-completes-168mw-data-center-building-at-new-york-campus/"
         },
         {
-          "event_id": "auto-2026-12-04-9ab441606821",
+          "event_id": "auto-2026-12-17-5d15f8c9ed54",
           "source_label": "Data Center Dynamics",
-          "source_url": "https://www.datacenterdynamics.com/en/news/airtrunk-to-invest-20bn-adding-900mw-of-data-center-capacity-in-japan/"
+          "source_url": "https://www.datacenterdynamics.com/en/news/loudoun-county-rejects-proposed-substation-for-stacks-planned-144mw-data-center-campus-in-virginia/"
         }
       ],
       "version": "6.3.0"
@@ -2797,44 +2676,46 @@
       "version": "6.3.0"
     },
     "finance": {
-      "analysis": "Covered issuers\u2019 cash reserves fell materially to the equivalent of 0.69 years of current capital spending, while forward commitments stand at 4.12 times current CapEx. Lender strain increased slightly to 18.1, although it remains below borrower strain of 25.8. Financing remains available for selected companies: Data Center Dynamics reported a $3 billion Series G round for Baseten following a recent $1.5 billion raise, and said NTT Data is turning to debt and equity markets to fund data-center projects.",
+      "analysis": "Lender strain increased materially to 24.8, approaching borrower strain of 27.4. Covered issuers hold cash reserves equivalent to 0.67 years of current capital spending, down slightly, while forward commitments remain four times current CapEx. Operating cash flow coverage improved slightly to 1.23 times current CapEx, but the definition-matched debt-financing pulse weakened. CNBC separately reported that the 10-year Treasury yield remained above 5%, adding a demanding market backdrop for long-lived investment.",
       "analysis_sentences": [
-        "Covered issuers\u2019 cash reserves fell materially to the equivalent of 0.69 years of current capital spending, while forward commitments stand at 4.12 times current CapEx.",
-        "Lender strain increased slightly to 18.1, although it remains below borrower strain of 25.8.",
-        "Financing remains available for selected companies: Data Center Dynamics reported a $3 billion Series G round for Baseten following a recent $1.5 billion raise, and said NTT Data is turning to debt and equity markets to fund data-center projects."
+        "Lender strain increased materially to 24.8, approaching borrower strain of 27.4.",
+        "Covered issuers hold cash reserves equivalent to 0.67 years of current capital spending, down slightly, while forward commitments remain four times current CapEx.",
+        "Operating cash flow coverage improved slightly to 1.23 times current CapEx, but the definition-matched debt-financing pulse weakened.",
+        "CNBC separately reported that the 10-year Treasury yield remained above 5%, adding a demanding market backdrop for long-lived investment."
       ],
       "claim_support": [
         {
           "event_ids": [
-            "auto-2026-12-05-224d40c361e1",
-            "auto-2026-12-07-a3762e4120ca"
+            "auto-2026-12-22-2f6c218c858d"
           ],
           "fact_ids": [
+            "finance.lender_strain",
             "finance.cash_reserve_coverage_years"
           ],
           "field": "headline",
-          "text": "Cash coverage declines as large AI financings continue"
+          "text": "Lender strain rises as cash reserves recede and long yields exceed 5%"
         },
         {
           "event_ids": [
-            "auto-2026-12-05-224d40c361e1",
-            "auto-2026-12-07-a3762e4120ca"
+            "auto-2026-12-22-2f6c218c858d"
           ],
           "fact_ids": [
             "finance.borrower_strain",
             "finance.lender_strain",
+            "finance.internal_funding_coverage",
             "finance.cash_reserve_coverage_years",
-            "finance.forward_commitment_load"
+            "finance.forward_commitment_load",
+            "finance.debt_financing_pulse"
           ],
           "field": "body",
-          "text": "Covered issuers\u2019 cash reserves fell materially to the equivalent of 0.69 years of current capital spending, while forward commitments stand at 4.12 times current CapEx. Lender strain increased slightly to 18.1, although it remains below borrower strain of 25.8. Financing remains available for selected companies: Data Center Dynamics reported a $3 billion Series G round for Baseten following a recent $1.5 billion raise, and said NTT Data is turning to debt and equity markets to fund data-center projects."
+          "text": "Lender strain increased materially to 24.8, approaching borrower strain of 27.4. Covered issuers hold cash reserves equivalent to 0.67 years of current capital spending, down slightly, while forward commitments remain four times current CapEx. Operating cash flow coverage improved slightly to 1.23 times current CapEx, but the definition-matched debt-financing pulse weakened. CNBC separately reported that the 10-year Treasury yield remained above 5%, adding a demanding market backdrop for long-lived investment."
         }
       ],
       "domain": "finance",
-      "evidence_snapshot_id": "aac7f610dcacb5cb873bfba2",
-      "generated_at": "2026-12-08T03:00:50.983985+00:00",
+      "evidence_snapshot_id": "ac9a038ca8d581bb28ef41e9",
+      "generated_at": "2026-12-22T20:00:59.056317+00:00",
       "generator": "openai",
-      "headline": "Cash coverage declines as large AI financings continue",
+      "headline": "Lender strain rises as cash reserves recede and long yields exceed 5%",
       "label": "Finance",
       "references": [
         {
@@ -2886,56 +2767,50 @@
           "source_url": "https://www.acg.org/news-trends/news/gf-data-reports-show-steady-middle-market-deal-flow-amid-more-selective"
         },
         {
-          "event_id": "auto-2026-12-05-224d40c361e1",
-          "source_label": "Data Center Dynamics",
-          "source_url": "https://www.datacenterdynamics.com/en/news/ai-workload-platform-baseten-secures-3bn-in-series-g-funding-round-following-recent-15bn-raise/"
-        },
-        {
-          "event_id": "auto-2026-12-07-a3762e4120ca",
-          "source_label": "Data Center Dynamics",
-          "source_url": "https://www.datacenterdynamics.com/en/news/ntt-data-data-center-financing-debt-equity/"
+          "event_id": "auto-2026-12-22-2f6c218c858d",
+          "source_label": "CNBC",
+          "source_url": "https://www.cnbc.com/2026/12/22/us-treasury-yields-investors-key-inflation-gauge.html"
         }
       ],
       "version": "6.3.0"
     },
     "grid_storage": {
-      "analysis": "The 2,061 GW active interconnection queue is far larger than near-term deliverable supply: 24.2% is in executed-agreement or construction stages, and only 13% of capacity entering the queue from 2000 through 2020 ultimately reached operation. Data Center Dynamics reported that the U.S. House passed legislation to overhaul federal permitting and require data centers to cover generation and transmission costs. The measure has passed the House; the supplied evidence does not establish enactment.",
+      "analysis": "Utility Dive reported that Texas will require large loads to pay transmission costs based on 85% of peak demand, shifting more network costs toward facilities that drive system requirements. The rule arrives while the active interconnection queue stands at 2,061 GW, but only 24.2% is in executed-agreement or construction stages. Historical conversion remains low, and projects completed in 2025 took a median five years from request to commercial operation.",
       "analysis_sentences": [
-        "The 2,061 GW active interconnection queue is far larger than near-term deliverable supply: 24.2% is in executed-agreement or construction stages, and only 13% of capacity entering the queue from 2000 through 2020 ultimately reached operation.",
-        "Data Center Dynamics reported that the U.S.",
-        "House passed legislation to overhaul federal permitting and require data centers to cover generation and transmission costs.",
-        "The measure has passed the House; the supplied evidence does not establish enactment."
+        "Utility Dive reported that Texas will require large loads to pay transmission costs based on 85% of peak demand, shifting more network costs toward facilities that drive system requirements.",
+        "The rule arrives while the active interconnection queue stands at 2,061 GW, but only 24.2% is in executed-agreement or construction stages.",
+        "Historical conversion remains low, and projects completed in 2025 took a median five years from request to commercial operation."
       ],
       "claim_support": [
         {
           "event_ids": [
-            "auto-2026-12-02-f2b2961a4fe0"
+            "auto-2026-12-21-85111c00a13e"
           ],
           "fact_ids": [
-            "grid_storage.queue_gw",
-            "grid_storage.advanced_share"
+            "grid_storage.median_request_to_cod_years"
           ],
           "field": "headline",
-          "text": "The House advances permitting and cost-allocation changes as grid queues remain immature"
+          "text": "Texas assigns more transmission costs to large loads as grid delays persist"
         },
         {
           "event_ids": [
-            "auto-2026-12-02-f2b2961a4fe0"
+            "auto-2026-12-21-85111c00a13e"
           ],
           "fact_ids": [
             "grid_storage.queue_gw",
             "grid_storage.advanced_share",
-            "grid_storage.historical_operational_pct"
+            "grid_storage.historical_operational_pct",
+            "grid_storage.median_request_to_cod_years"
           ],
           "field": "body",
-          "text": "The 2,061 GW active interconnection queue is far larger than near-term deliverable supply: 24.2% is in executed-agreement or construction stages, and only 13% of capacity entering the queue from 2000 through 2020 ultimately reached operation. Data Center Dynamics reported that the U.S. House passed legislation to overhaul federal permitting and require data centers to cover generation and transmission costs. The measure has passed the House; the supplied evidence does not establish enactment."
+          "text": "Utility Dive reported that Texas will require large loads to pay transmission costs based on 85% of peak demand, shifting more network costs toward facilities that drive system requirements. The rule arrives while the active interconnection queue stands at 2,061 GW, but only 24.2% is in executed-agreement or construction stages. Historical conversion remains low, and projects completed in 2025 took a median five years from request to commercial operation."
         }
       ],
       "domain": "grid_storage",
-      "evidence_snapshot_id": "aac7f610dcacb5cb873bfba2",
-      "generated_at": "2026-12-08T03:00:50.983985+00:00",
+      "evidence_snapshot_id": "ac9a038ca8d581bb28ef41e9",
+      "generated_at": "2026-12-22T20:00:59.056317+00:00",
       "generator": "openai",
-      "headline": "The House advances permitting and cost-allocation changes as grid queues remain immature",
+      "headline": "Texas assigns more transmission costs to large loads as grid delays persist",
       "label": "Grid & Storage",
       "references": [
         {
@@ -2955,223 +2830,256 @@
           "source_url": "https://www.census.gov/constructionspending"
         },
         {
-          "event_id": "auto-2026-12-02-f2b2961a4fe0",
-          "source_label": "Data Center Dynamics",
-          "source_url": "https://www.datacenterdynamics.com/en/news/us-house-passes-bill-to-overhaul-federal-permitting-and-make-data-centers-cover-generation-and-transmission-costs/"
+          "event_id": "auto-2026-12-21-85111c00a13e",
+          "source_label": "Utility Dive",
+          "source_url": "https://www.utilitydive.com/news/texas-to-require-large-loads-to-pay-transmission-costs-based-on-85-of-peak/886432/"
         }
       ],
       "version": "6.3.0"
     },
     "macro": {
-      "analysis": "The strongest measured change is an acceleration in economy-wide productivity, accompanied by weaker real pay growth. Nonfarm-business productivity grew 2.4%, while real output rose 2.6%; both increased materially. Real hourly compensation growth fell materially to 0.7%, and unit labor cost growth eased to 1.8%. Since 2020, productivity has risen 16.8% against 4.9% for real hourly compensation, widening the cumulative gap to 12.0 percentage points. These are aggregate measures and do not isolate AI\u2019s contribution, but they sharpen the central question of how gains from the investment cycle are distributed. The investment cycle itself remains forceful. Information-processing investment is growing 22.7%, and computer and peripheral-equipment output is up 22.9%. CNBC reported that TSMC is adding $100 billion to its Arizona chipmaking buildout, within a tracked U.S. compute-manufacturing pipeline representing $362 billion of expected investment. Capital is also moving toward supporting systems: CNBC reported that Samsung plans to acquire Modexus Solutions for $14.5 billion in an AI-cooling push. The proposed deal remains an announcement, while the manufacturing figures describe commitments rather than operating capacity. Physical delivery remains the harder test. Data-center development records carry 287.2 GW of published capacity, compared with 22.9 GW at operating sites, although only 41.3% of active campus records disclose capacity. The active interconnection queue totals 2,061 GW, but just 24.2% is in executed-agreement or construction stages, and projects completed in 2025 took a median five years from request to commercial operation. New England\u2019s extreme-conditions reserve margin is already negative at 0.9%. Large project inventories therefore say more about demand for infrastructure than about the timing of usable power and compute. Markets are sending a less uniformly negative signal than recent selloff headlines suggest. The covered universe\u2019s equal-weight one-year return increased materially to 9.5%, while the median edged up to 11.3%; 59.1% of companies remain positive over one year. Reuters nevertheless reported a Wall Street decline as worries about AI growth mounted. Improving breadth does not resolve concern over whether current capital commitments will earn durable returns.",
+      "analysis": "The latest investment commitments place Texas at the center of another large expansion in domestic chipmaking. CNBC reported that Samsung increased its planned Texas investment to $133 billion and intends to build three more fabs; Data Center Dynamics reported a separate $22.6 billion TSMC manufacturing hub in Brazos County. The tracked U.S. compute-manufacturing pipeline already comprises 17 announced sites and $362 billion of expected investment. These remain commitments rather than operating capacity, and computer and peripheral-equipment output growth slowed materially to 19.5%, even as semiconductor output growth edged up to 13.7%. Power access is increasingly determining where that capital can become productive. FERC approved a natural-gas pipeline intended to supply Oracle\u2019s 2.5 GW Project Jupiter in New Mexico, according to Data Center Dynamics. Texas approved an Amazon\u2013Vistra nuclear co-location agreement, while Amazon, Vistra and X-energy announced a 960 MW small-modular-reactor project in Pennsylvania. Texas will also require large loads to pay transmission costs based on 85% of peak demand. The active interconnection queue remains 2,061 GW, but only 24.2% has reached executed-agreement or construction stages, and 2025 completions took a median five years. The financing position is becoming less comfortable even as spending commitments remain large. Lender strain increased materially to 24.8, close to borrower strain of 27.4. Covered issuers\u2019 cash reserves slipped to 0.67 years of current capital spending, while forward commitments remain four times current CapEx. Operating cash flow still covers current CapEx by 1.23 times, but the debt-financing pulse weakened. CNBC also reported that the 10-year Treasury yield remained above 5%, raising the market hurdle facing projects with long construction and payback periods. The economic results remain divided between stronger output and limited transmission to workers. Nonfarm-business productivity is growing 2.4% and real output 2.6%, while real hourly compensation is growing only 0.7%. Business AI use has risen 7.4 percentage points over the year to 24.7%, yet 95.7% of AI-using businesses report no AI-related employment change. At the same time, Liberty Street Economics found that people in more AI-exposed occupations assigned a 53% higher probability that U.S. unemployment would be higher in twelve months. The aggregate data do not identify AI as the cause of productivity growth, but adoption and worker expectations are now moving alongside the investment cycle.",
       "analysis_paragraphs": [
-        "The strongest measured change is an acceleration in economy-wide productivity, accompanied by weaker real pay growth. Nonfarm-business productivity grew 2.4%, while real output rose 2.6%; both increased materially. Real hourly compensation growth fell materially to 0.7%, and unit labor cost growth eased to 1.8%. Since 2020, productivity has risen 16.8% against 4.9% for real hourly compensation, widening the cumulative gap to 12.0 percentage points. These are aggregate measures and do not isolate AI\u2019s contribution, but they sharpen the central question of how gains from the investment cycle are distributed.",
-        "The investment cycle itself remains forceful. Information-processing investment is growing 22.7%, and computer and peripheral-equipment output is up 22.9%. CNBC reported that TSMC is adding $100 billion to its Arizona chipmaking buildout, within a tracked U.S. compute-manufacturing pipeline representing $362 billion of expected investment. Capital is also moving toward supporting systems: CNBC reported that Samsung plans to acquire Modexus Solutions for $14.5 billion in an AI-cooling push. The proposed deal remains an announcement, while the manufacturing figures describe commitments rather than operating capacity.",
-        "Physical delivery remains the harder test. Data-center development records carry 287.2 GW of published capacity, compared with 22.9 GW at operating sites, although only 41.3% of active campus records disclose capacity. The active interconnection queue totals 2,061 GW, but just 24.2% is in executed-agreement or construction stages, and projects completed in 2025 took a median five years from request to commercial operation. New England\u2019s extreme-conditions reserve margin is already negative at 0.9%. Large project inventories therefore say more about demand for infrastructure than about the timing of usable power and compute.",
-        "Markets are sending a less uniformly negative signal than recent selloff headlines suggest. The covered universe\u2019s equal-weight one-year return increased materially to 9.5%, while the median edged up to 11.3%; 59.1% of companies remain positive over one year. Reuters nevertheless reported a Wall Street decline as worries about AI growth mounted. Improving breadth does not resolve concern over whether current capital commitments will earn durable returns."
+        "The latest investment commitments place Texas at the center of another large expansion in domestic chipmaking. CNBC reported that Samsung increased its planned Texas investment to $133 billion and intends to build three more fabs; Data Center Dynamics reported a separate $22.6 billion TSMC manufacturing hub in Brazos County. The tracked U.S. compute-manufacturing pipeline already comprises 17 announced sites and $362 billion of expected investment. These remain commitments rather than operating capacity, and computer and peripheral-equipment output growth slowed materially to 19.5%, even as semiconductor output growth edged up to 13.7%.",
+        "Power access is increasingly determining where that capital can become productive. FERC approved a natural-gas pipeline intended to supply Oracle\u2019s 2.5 GW Project Jupiter in New Mexico, according to Data Center Dynamics. Texas approved an Amazon\u2013Vistra nuclear co-location agreement, while Amazon, Vistra and X-energy announced a 960 MW small-modular-reactor project in Pennsylvania. Texas will also require large loads to pay transmission costs based on 85% of peak demand. The active interconnection queue remains 2,061 GW, but only 24.2% has reached executed-agreement or construction stages, and 2025 completions took a median five years.",
+        "The financing position is becoming less comfortable even as spending commitments remain large. Lender strain increased materially to 24.8, close to borrower strain of 27.4. Covered issuers\u2019 cash reserves slipped to 0.67 years of current capital spending, while forward commitments remain four times current CapEx. Operating cash flow still covers current CapEx by 1.23 times, but the debt-financing pulse weakened. CNBC also reported that the 10-year Treasury yield remained above 5%, raising the market hurdle facing projects with long construction and payback periods.",
+        "The economic results remain divided between stronger output and limited transmission to workers. Nonfarm-business productivity is growing 2.4% and real output 2.6%, while real hourly compensation is growing only 0.7%. Business AI use has risen 7.4 percentage points over the year to 24.7%, yet 95.7% of AI-using businesses report no AI-related employment change. At the same time, Liberty Street Economics found that people in more AI-exposed occupations assigned a 53% higher probability that U.S. unemployment would be higher in twelve months. The aggregate data do not identify AI as the cause of productivity growth, but adoption and worker expectations are now moving alongside the investment cycle."
       ],
       "analysis_sentences": [
-        "The strongest measured change is an acceleration in economy-wide productivity, accompanied by weaker real pay growth.",
-        "Nonfarm-business productivity grew 2.4%, while real output rose 2.6%; both increased materially.",
-        "Real hourly compensation growth fell materially to 0.7%, and unit labor cost growth eased to 1.8%.",
-        "Since 2020, productivity has risen 16.8% against 4.9% for real hourly compensation, widening the cumulative gap to 12.0 percentage points.",
-        "These are aggregate measures and do not isolate AI\u2019s contribution, but they sharpen the central question of how gains from the investment cycle are distributed.",
-        "The investment cycle itself remains forceful.",
-        "Information-processing investment is growing 22.7%, and computer and peripheral-equipment output is up 22.9%.",
-        "CNBC reported that TSMC is adding $100 billion to its Arizona chipmaking buildout, within a tracked U.S.",
-        "compute-manufacturing pipeline representing $362 billion of expected investment.",
-        "Capital is also moving toward supporting systems: CNBC reported that Samsung plans to acquire Modexus Solutions for $14.5 billion in an AI-cooling push.",
-        "The proposed deal remains an announcement, while the manufacturing figures describe commitments rather than operating capacity.",
-        "Physical delivery remains the harder test.",
-        "Data-center development records carry 287.2 GW of published capacity, compared with 22.9 GW at operating sites, although only 41.3% of active campus records disclose capacity.",
-        "The active interconnection queue totals 2,061 GW, but just 24.2% is in executed-agreement or construction stages, and projects completed in 2025 took a median five years from request to commercial operation.",
-        "New England\u2019s extreme-conditions reserve margin is already negative at 0.9%.",
-        "Large project inventories therefore say more about demand for infrastructure than about the timing of usable power and compute.",
-        "Markets are sending a less uniformly negative signal than recent selloff headlines suggest.",
-        "The covered universe\u2019s equal-weight one-year return increased materially to 9.5%, while the median edged up to 11.3%; 59.1% of companies remain positive over one year.",
-        "Reuters nevertheless reported a Wall Street decline as worries about AI growth mounted.",
-        "Improving breadth does not resolve concern over whether current capital commitments will earn durable returns."
+        "The latest investment commitments place Texas at the center of another large expansion in domestic chipmaking.",
+        "CNBC reported that Samsung increased its planned Texas investment to $133 billion and intends to build three more fabs; Data Center Dynamics reported a separate $22.6 billion TSMC manufacturing hub in Brazos County.",
+        "The tracked U.S.",
+        "compute-manufacturing pipeline already comprises 17 announced sites and $362 billion of expected investment.",
+        "These remain commitments rather than operating capacity, and computer and peripheral-equipment output growth slowed materially to 19.5%, even as semiconductor output growth edged up to 13.7%.",
+        "Power access is increasingly determining where that capital can become productive.",
+        "FERC approved a natural-gas pipeline intended to supply Oracle\u2019s 2.5 GW Project Jupiter in New Mexico, according to Data Center Dynamics.",
+        "Texas approved an Amazon\u2013Vistra nuclear co-location agreement, while Amazon, Vistra and X-energy announced a 960 MW small-modular-reactor project in Pennsylvania.",
+        "Texas will also require large loads to pay transmission costs based on 85% of peak demand.",
+        "The active interconnection queue remains 2,061 GW, but only 24.2% has reached executed-agreement or construction stages, and 2025 completions took a median five years.",
+        "The financing position is becoming less comfortable even as spending commitments remain large.",
+        "Lender strain increased materially to 24.8, close to borrower strain of 27.4.",
+        "Covered issuers\u2019 cash reserves slipped to 0.67 years of current capital spending, while forward commitments remain four times current CapEx.",
+        "Operating cash flow still covers current CapEx by 1.23 times, but the debt-financing pulse weakened.",
+        "CNBC also reported that the 10-year Treasury yield remained above 5%, raising the market hurdle facing projects with long construction and payback periods.",
+        "The economic results remain divided between stronger output and limited transmission to workers.",
+        "Nonfarm-business productivity is growing 2.4% and real output 2.6%, while real hourly compensation is growing only 0.7%.",
+        "Business AI use has risen 7.4 percentage points over the year to 24.7%, yet 95.7% of AI-using businesses report no AI-related employment change.",
+        "At the same time, Liberty Street Economics found that people in more AI-exposed occupations assigned a 53% higher probability that U.S.",
+        "unemployment would be higher in twelve months.",
+        "The aggregate data do not identify AI as the cause of productivity growth, but adoption and worker expectations are now moving alongside the investment cycle."
       ],
       "claim_support": [
         {
-          "event_ids": [],
+          "event_ids": [
+            "auto-2026-12-16-3b0a73e03588",
+            "auto-2026-12-16-93a24ad244bc",
+            "auto-2026-12-21-85111c00a13e"
+          ],
           "fact_ids": [
-            "economic_impact.productivity_growth",
-            "economic_impact.real_compensation_growth",
-            "economic_impact.productivity_real_comp_gap",
             "compute.project_capex_b"
           ],
           "field": "headline",
-          "text": "Productivity accelerates, but real pay lags as the infrastructure wager grows"
-        },
-        {
-          "event_ids": [],
-          "fact_ids": [
-            "economic_impact.productivity_growth",
-            "economic_impact.real_output_growth",
-            "economic_impact.real_compensation_growth",
-            "economic_impact.unit_labor_cost_growth",
-            "economic_impact.productivity_since_2020",
-            "economic_impact.real_compensation_since_2020",
-            "economic_impact.productivity_real_comp_gap"
-          ],
-          "field": "paragraphs[0]",
-          "text": "The strongest measured change is an acceleration in economy-wide productivity, accompanied by weaker real pay growth. Nonfarm-business productivity grew 2.4%, while real output rose 2.6%; both increased materially. Real hourly compensation growth fell materially to 0.7%, and unit labor cost growth eased to 1.8%. Since 2020, productivity has risen 16.8% against 4.9% for real hourly compensation, widening the cumulative gap to 12.0 percentage points. These are aggregate measures and do not isolate AI\u2019s contribution, but they sharpen the central question of how gains from the investment cycle are distributed."
+          "text": "Chip commitments deepen while power access and cost allocation shape the buildout"
         },
         {
           "event_ids": [
-            "auto-2026-12-04-ea489e8b0742",
-            "auto-2026-12-08-c66c27ed820a"
+            "auto-2026-12-16-3b0a73e03588",
+            "auto-2026-12-16-93a24ad244bc"
           ],
           "fact_ids": [
             "compute.computer_output_growth",
-            "compute.information_processing_investment_growth",
-            "compute.project_capex_b"
+            "compute.semiconductor_output_growth",
+            "compute.project_capex_b",
+            "compute.project_sites"
           ],
-          "field": "paragraphs[1]",
-          "text": "The investment cycle itself remains forceful. Information-processing investment is growing 22.7%, and computer and peripheral-equipment output is up 22.9%. CNBC reported that TSMC is adding $100 billion to its Arizona chipmaking buildout, within a tracked U.S. compute-manufacturing pipeline representing $362 billion of expected investment. Capital is also moving toward supporting systems: CNBC reported that Samsung plans to acquire Modexus Solutions for $14.5 billion in an AI-cooling push. The proposed deal remains an announcement, while the manufacturing figures describe commitments rather than operating capacity."
-        },
-        {
-          "event_ids": [],
-          "fact_ids": [
-            "data_center.pipeline_capacity_gw",
-            "data_center.operating_capacity_gw",
-            "data_center.published_capacity_coverage",
-            "grid_storage.queue_gw",
-            "grid_storage.advanced_share",
-            "grid_storage.median_request_to_cod_years",
-            "grid_storage.lowest_extreme_margin_pct",
-            "grid_storage.lowest_extreme_margin_area"
-          ],
-          "field": "paragraphs[2]",
-          "text": "Physical delivery remains the harder test. Data-center development records carry 287.2 GW of published capacity, compared with 22.9 GW at operating sites, although only 41.3% of active campus records disclose capacity. The active interconnection queue totals 2,061 GW, but just 24.2% is in executed-agreement or construction stages, and projects completed in 2025 took a median five years from request to commercial operation. New England\u2019s extreme-conditions reserve margin is already negative at 0.9%. Large project inventories therefore say more about demand for infrastructure than about the timing of usable power and compute."
+          "field": "paragraphs[0]",
+          "text": "The latest investment commitments place Texas at the center of another large expansion in domestic chipmaking. CNBC reported that Samsung increased its planned Texas investment to $133 billion and intends to build three more fabs; Data Center Dynamics reported a separate $22.6 billion TSMC manufacturing hub in Brazos County. The tracked U.S. compute-manufacturing pipeline already comprises 17 announced sites and $362 billion of expected investment. These remain commitments rather than operating capacity, and computer and peripheral-equipment output growth slowed materially to 19.5%, even as semiconductor output growth edged up to 13.7%."
         },
         {
           "event_ids": [
-            "auto-2026-12-07-346682171b54"
+            "auto-2026-12-21-3e69e53ddcbc",
+            "auto-2026-12-22-69ad46405f1a",
+            "auto-2026-12-21-85111c00a13e",
+            "auto-2026-12-21-8135115995ac"
           ],
           "fact_ids": [
-            "market.positive_breadth",
-            "market.median_return",
-            "market.equal_weight_return"
+            "grid_storage.queue_gw",
+            "grid_storage.advanced_share",
+            "grid_storage.median_request_to_cod_years"
+          ],
+          "field": "paragraphs[1]",
+          "text": "Power access is increasingly determining where that capital can become productive. FERC approved a natural-gas pipeline intended to supply Oracle\u2019s 2.5 GW Project Jupiter in New Mexico, according to Data Center Dynamics. Texas approved an Amazon\u2013Vistra nuclear co-location agreement, while Amazon, Vistra and X-energy announced a 960 MW small-modular-reactor project in Pennsylvania. Texas will also require large loads to pay transmission costs based on 85% of peak demand. The active interconnection queue remains 2,061 GW, but only 24.2% has reached executed-agreement or construction stages, and 2025 completions took a median five years."
+        },
+        {
+          "event_ids": [
+            "auto-2026-12-22-2f6c218c858d"
+          ],
+          "fact_ids": [
+            "finance.borrower_strain",
+            "finance.lender_strain",
+            "finance.internal_funding_coverage",
+            "finance.cash_reserve_coverage_years",
+            "finance.forward_commitment_load",
+            "finance.debt_financing_pulse"
+          ],
+          "field": "paragraphs[2]",
+          "text": "The financing position is becoming less comfortable even as spending commitments remain large. Lender strain increased materially to 24.8, close to borrower strain of 27.4. Covered issuers\u2019 cash reserves slipped to 0.67 years of current capital spending, while forward commitments remain four times current CapEx. Operating cash flow still covers current CapEx by 1.23 times, but the debt-financing pulse weakened. CNBC also reported that the 10-year Treasury yield remained above 5%, raising the market hurdle facing projects with long construction and payback periods."
+        },
+        {
+          "event_ids": [
+            "auto-2026-12-16-349cafd809ee"
+          ],
+          "fact_ids": [
+            "adoption.current_business_use_pct",
+            "adoption.annual_change_ppts",
+            "adoption.employment_unchanged_pct",
+            "economic_impact.productivity_growth",
+            "economic_impact.real_output_growth",
+            "economic_impact.real_compensation_growth"
           ],
           "field": "paragraphs[3]",
-          "text": "Markets are sending a less uniformly negative signal than recent selloff headlines suggest. The covered universe\u2019s equal-weight one-year return increased materially to 9.5%, while the median edged up to 11.3%; 59.1% of companies remain positive over one year. Reuters nevertheless reported a Wall Street decline as worries about AI growth mounted. Improving breadth does not resolve concern over whether current capital commitments will earn durable returns."
+          "text": "The economic results remain divided between stronger output and limited transmission to workers. Nonfarm-business productivity is growing 2.4% and real output 2.6%, while real hourly compensation is growing only 0.7%. Business AI use has risen 7.4 percentage points over the year to 24.7%, yet 95.7% of AI-using businesses report no AI-related employment change. At the same time, Liberty Street Economics found that people in more AI-exposed occupations assigned a 53% higher probability that U.S. unemployment would be higher in twelve months. The aggregate data do not identify AI as the cause of productivity growth, but adoption and worker expectations are now moving alongside the investment cycle."
         }
       ],
       "domain": "macro",
       "evidence": [
         {
           "context": "",
-          "fact_id": "economic_impact.productivity_growth",
-          "label": "Nonfarm-business productivity growth",
-          "value": "2.4%"
+          "fact_id": "compute.project_capex_b",
+          "label": "Expected investment in announced U.S. compute-manufacturing projects",
+          "value": "$362.0B"
         },
         {
           "context": "",
-          "fact_id": "economic_impact.real_compensation_growth",
-          "label": "Real hourly compensation growth",
-          "value": "0.7%"
+          "fact_id": "compute.computer_output_growth",
+          "label": "Computer and peripheral equipment output growth",
+          "value": "19.5%"
         },
         {
           "context": "",
-          "fact_id": "economic_impact.productivity_real_comp_gap",
-          "label": "Productivity minus real-compensation change since 2020",
-          "value": "12.0 percentage points"
+          "fact_id": "compute.semiconductor_output_growth",
+          "label": "Semiconductor and electronic component output growth",
+          "value": "13.7%"
         }
       ],
-      "evidence_snapshot_id": "0c7de7b3316ee48c07645d52",
-      "generated_at": "2026-12-09T00:08:46.636216+00:00",
+      "evidence_snapshot_id": "ac9a038ca8d581bb28ef41e9",
+      "generated_at": "2026-12-22T20:00:59.056317+00:00",
       "generator": "openai",
-      "headline": "Productivity accelerates, but real pay lags as the infrastructure wager grows",
+      "headline": "Chip commitments deepen while power access and cost allocation shape the buildout",
       "label": "AI Macro",
       "references": [
         {
-          "source_label": "YFinance",
-          "source_url": "https://finance.yahoo.com/"
+          "source_label": "FRED",
+          "source_url": "https://fred.stlouisfed.org/"
+        },
+        {
+          "source_label": "Chicago Fed NFCI",
+          "source_url": "https://www.chicagofed.org/research/data/nfci/current-data"
+        },
+        {
+          "source_label": "New York Fed CMDI",
+          "source_url": "https://www.newyorkfed.org/research/policy/cmdi"
         },
         {
           "source_label": "SEC EDGAR",
           "source_url": "https://www.sec.gov/edgar/search/"
         },
         {
-          "source_label": "Federal Reserve G.17",
-          "source_url": "https://www.federalreserve.gov/releases/g17/current/"
+          "source_label": "Microsoft FY2026 Q3 AI disclosure",
+          "source_url": "https://www.microsoft.com/en-us/investor/earnings/FY-2026-Q3/press-release-webcast"
         },
         {
-          "source_label": "BEA Fixed Assets",
-          "source_url": "https://www.bea.gov/data/investment-fixed-assets"
+          "source_label": "OpenAI business scale disclosure",
+          "source_url": "https://openai.com/index/a-business-that-scales-with-the-value-of-intelligence/"
         },
         {
-          "source_label": "Census Construction Spending",
-          "source_url": "https://www.census.gov/constructionspending"
-        },
-        {
-          "source_label": "Primary project disclosures",
-          "source_url": ""
-        },
-        {
-          "event_id": "auto-2026-12-04-ea489e8b0742",
+          "event_id": "auto-2026-12-16-3b0a73e03588",
           "source_label": "CNBC",
-          "source_url": "https://www.cnbc.com/2026/12/04/tsmc-arizona-groundbreaking-trump-su.html"
+          "source_url": "https://www.cnbc.com/2026/12/16/samsung-texas-chip-fab-expansion.html"
         },
         {
-          "event_id": "auto-2026-12-08-c66c27ed820a",
+          "event_id": "auto-2026-12-16-93a24ad244bc",
+          "source_label": "Data Center Dynamics",
+          "source_url": "https://www.datacenterdynamics.com/en/news/tsmc-to-invest-226bn-in-chip-manufacturing-hub-in-brazos-county-texas/"
+        },
+        {
+          "event_id": "auto-2026-12-21-85111c00a13e",
+          "source_label": "Utility Dive",
+          "source_url": "https://www.utilitydive.com/news/texas-to-require-large-loads-to-pay-transmission-costs-based-on-85-of-peak/886432/"
+        },
+        {
+          "event_id": "auto-2026-12-21-3e69e53ddcbc",
+          "source_label": "Data Center Dynamics",
+          "source_url": "https://www.datacenterdynamics.com/en/news/ferc-approves-natural-gas-pipeline-set-to-power-oracles-25gw-project-jupiter-data-center-in-new-mexico/"
+        },
+        {
+          "event_id": "auto-2026-12-22-69ad46405f1a",
+          "source_label": "Utility Dive",
+          "source_url": "https://www.utilitydive.com/news/texas-approves-amazon-vistra-nuclear-co-location-deal/886468/"
+        },
+        {
+          "event_id": "auto-2026-12-21-8135115995ac",
+          "source_label": "Data Center Dynamics",
+          "source_url": "https://www.datacenterdynamics.com/en/news/amazon-partners-with-vistra-and-x-energy-on-960mw-smr-project-at-beaver-valley-nuclear-plant-in-pennsylvania/"
+        },
+        {
+          "event_id": "auto-2026-12-22-2f6c218c858d",
           "source_label": "CNBC",
-          "source_url": "https://www.cnbc.com/2026/12/09/samsung-modexus-data-center-ai-cooling-.html"
+          "source_url": "https://www.cnbc.com/2026/12/22/us-treasury-yields-investors-key-inflation-gauge.html"
         },
         {
-          "event_id": "auto-2026-12-07-346682171b54",
-          "source_label": "Reuters",
-          "source_url": "https://finance.yahoo.com/markets/stocks/articles/p-dow-futures-drift-investors-110354057.html"
+          "event_id": "auto-2026-12-16-349cafd809ee",
+          "source_label": "Liberty Street Economics",
+          "source_url": "https://libertystreeteconomics.newyorkfed.org/2026/12/ai-exposure-and-the-rise-of-labor-market-pessimism/"
         }
       ],
       "selected_domains": [
-        "market",
+        "finance",
         "compute",
-        "data_center",
         "grid_storage",
+        "adoption",
         "economic_impact"
       ],
       "version": "6.3.0"
     },
     "market": {
-      "analysis": "AI equity breadth improved after the prior retreat. The equal-weight one-year return increased materially to 9.5%, and the median edged up to 11.3%, with 59.1% of covered companies positive over one year. Concentration signals remain mixed: the top ten companies\u2019 share of covered market value declined slightly to 62.3%, while the effective firm count also slipped to 19.",
+      "analysis": "Congressional action has become a more immediate constraint on the chip market: CNBC reported that the House passed legislation tightening AI export controls and sent it to the president. Meanwhile, market participation improved, with 61.6% of covered companies posting positive one-year returns and the equal-weight return rising materially to 12.9%. Yet only one sector exceeds the strong-equity threshold, while two exceed the high-pressure threshold, indicating that broader gains have not produced uniformly strong conditions.",
       "analysis_sentences": [
-        "AI equity breadth improved after the prior retreat.",
-        "The equal-weight one-year return increased materially to 9.5%, and the median edged up to 11.3%, with 59.1% of covered companies positive over one year.",
-        "Concentration signals remain mixed: the top ten companies\u2019 share of covered market value declined slightly to 62.3%, while the effective firm count also slipped to 19."
+        "Congressional action has become a more immediate constraint on the chip market: CNBC reported that the House passed legislation tightening AI export controls and sent it to the president.",
+        "Meanwhile, market participation improved, with 61.6% of covered companies posting positive one-year returns and the equal-weight return rising materially to 12.9%.",
+        "Yet only one sector exceeds the strong-equity threshold, while two exceed the high-pressure threshold, indicating that broader gains have not produced uniformly strong conditions."
       ],
       "claim_support": [
         {
-          "event_ids": [],
-          "fact_ids": [
-            "market.median_return",
-            "market.equal_weight_return",
-            "market.top_10_share",
-            "market.effective_firms"
+          "event_ids": [
+            "auto-2026-12-21-4eb2b3d0a8a8"
           ],
-          "field": "headline",
-          "text": "Equal-weight returns rebound, though concentration signals remain mixed"
-        },
-        {
-          "event_ids": [],
           "fact_ids": [
             "market.positive_breadth",
-            "market.median_return",
+            "market.equal_weight_return"
+          ],
+          "field": "headline",
+          "text": "Export-control legislation advances as AI equity breadth improves"
+        },
+        {
+          "event_ids": [
+            "auto-2026-12-21-4eb2b3d0a8a8"
+          ],
+          "fact_ids": [
+            "market.positive_breadth",
             "market.equal_weight_return",
-            "market.top_10_share",
-            "market.effective_firms"
+            "market.strong_sector_count",
+            "market.crowded_sector_count"
           ],
           "field": "body",
-          "text": "AI equity breadth improved after the prior retreat. The equal-weight one-year return increased materially to 9.5%, and the median edged up to 11.3%, with 59.1% of covered companies positive over one year. Concentration signals remain mixed: the top ten companies\u2019 share of covered market value declined slightly to 62.3%, while the effective firm count also slipped to 19."
+          "text": "Congressional action has become a more immediate constraint on the chip market: CNBC reported that the House passed legislation tightening AI export controls and sent it to the president. Meanwhile, market participation improved, with 61.6% of covered companies posting positive one-year returns and the equal-weight return rising materially to 12.9%. Yet only one sector exceeds the strong-equity threshold, while two exceed the high-pressure threshold, indicating that broader gains have not produced uniformly strong conditions."
         }
       ],
       "domain": "market",
-      "evidence_snapshot_id": "0c7de7b3316ee48c07645d52",
-      "generated_at": "2026-12-09T00:08:46.636216+00:00",
+      "evidence_snapshot_id": "ac9a038ca8d581bb28ef41e9",
+      "generated_at": "2026-12-22T20:00:59.056317+00:00",
       "generator": "openai",
-      "headline": "Equal-weight returns rebound, though concentration signals remain mixed",
+      "headline": "Export-control legislation advances as AI equity breadth improves",
       "label": "Market",
       "references": [
         {
@@ -3181,47 +3089,54 @@
         {
           "source_label": "SEC EDGAR",
           "source_url": "https://www.sec.gov/edgar/search/"
+        },
+        {
+          "event_id": "auto-2026-12-21-4eb2b3d0a8a8",
+          "source_label": "CNBC",
+          "source_url": "https://www.cnbc.com/2026/12/21/house-ai-chip-export-control-nvidia.html"
         }
       ],
       "version": "6.3.0"
     },
     "power": {
-      "analysis": "Commercial electricity demand is growing 4.1%, faster than the 2.5% increase in total retail demand, although both growth readings decreased slightly. Net planned generation additions edged up to 227.4 GW through 2030, but this is a development pipeline rather than available supply. Utility Dive reported that ISO New England is seeking market reforms intended to enable power-plant investment, illustrating the continuing effort to convert prospective generation into deliverable capacity.",
+      "analysis": "Large technology companies are pursuing several routes to firm power. Utility Dive reported Texas approval of an Amazon\u2013Vistra nuclear co-location agreement, while Data Center Dynamics reported that Amazon, Vistra and X-energy are partnering on a 960 MW small-modular-reactor project at Pennsylvania\u2019s Beaver Valley plant. The U.S. Energy Information Administration said nuclear uprates in PJM are largely driven by power-purchase agreements between utilities and large technology companies. These initiatives remain distinct from the 227.4 GW planned-generation pipeline through 2030, which does not represent capacity already in service.",
       "analysis_sentences": [
-        "Commercial electricity demand is growing 4.1%, faster than the 2.5% increase in total retail demand, although both growth readings decreased slightly.",
-        "Net planned generation additions edged up to 227.4 GW through 2030, but this is a development pipeline rather than available supply.",
-        "Utility Dive reported that ISO New England is seeking market reforms intended to enable power-plant investment, illustrating the continuing effort to convert prospective generation into deliverable capacity."
+        "Large technology companies are pursuing several routes to firm power.",
+        "Utility Dive reported Texas approval of an Amazon\u2013Vistra nuclear co-location agreement, while Data Center Dynamics reported that Amazon, Vistra and X-energy are partnering on a 960 MW small-modular-reactor project at Pennsylvania\u2019s Beaver Valley plant.",
+        "The U.S.",
+        "Energy Information Administration said nuclear uprates in PJM are largely driven by power-purchase agreements between utilities and large technology companies.",
+        "These initiatives remain distinct from the 227.4 GW planned-generation pipeline through 2030, which does not represent capacity already in service."
       ],
       "claim_support": [
         {
-          "event_ids": [],
-          "fact_ids": [
-            "power.demand_growth",
-            "power.commercial_growth",
-            "power.planned_net_gw"
+          "event_ids": [
+            "auto-2026-12-22-69ad46405f1a",
+            "auto-2026-12-18-5ebbadd7ce38",
+            "auto-2026-12-21-8135115995ac"
           ],
+          "fact_ids": [],
           "field": "headline",
-          "text": "Electricity-demand growth moderates while planned generation edges higher"
+          "text": "Technology companies pursue nuclear capacity as large-load power needs grow"
         },
         {
           "event_ids": [
-            "auto-2026-12-03-a6d462edf2e8"
+            "auto-2026-12-22-69ad46405f1a",
+            "auto-2026-12-18-5ebbadd7ce38",
+            "auto-2026-12-21-8135115995ac"
           ],
           "fact_ids": [
-            "power.demand_growth",
-            "power.commercial_growth",
             "power.planned_net_gw",
             "power.pipeline_end_year"
           ],
           "field": "body",
-          "text": "Commercial electricity demand is growing 4.1%, faster than the 2.5% increase in total retail demand, although both growth readings decreased slightly. Net planned generation additions edged up to 227.4 GW through 2030, but this is a development pipeline rather than available supply. Utility Dive reported that ISO New England is seeking market reforms intended to enable power-plant investment, illustrating the continuing effort to convert prospective generation into deliverable capacity."
+          "text": "Large technology companies are pursuing several routes to firm power. Utility Dive reported Texas approval of an Amazon\u2013Vistra nuclear co-location agreement, while Data Center Dynamics reported that Amazon, Vistra and X-energy are partnering on a 960 MW small-modular-reactor project at Pennsylvania\u2019s Beaver Valley plant. The U.S. Energy Information Administration said nuclear uprates in PJM are largely driven by power-purchase agreements between utilities and large technology companies. These initiatives remain distinct from the 227.4 GW planned-generation pipeline through 2030, which does not represent capacity already in service."
         }
       ],
       "domain": "power",
-      "evidence_snapshot_id": "aac7f610dcacb5cb873bfba2",
-      "generated_at": "2026-12-08T03:00:50.983985+00:00",
+      "evidence_snapshot_id": "ac9a038ca8d581bb28ef41e9",
+      "generated_at": "2026-12-22T20:00:59.056317+00:00",
       "generator": "openai",
-      "headline": "Electricity-demand growth moderates while planned generation edges higher",
+      "headline": "Technology companies pursue nuclear capacity as large-load power needs grow",
       "label": "Power",
       "references": [
         {
@@ -3237,31 +3152,40 @@
           "source_url": ""
         },
         {
-          "event_id": "auto-2026-12-03-a6d462edf2e8",
+          "event_id": "auto-2026-12-22-69ad46405f1a",
           "source_label": "Utility Dive",
-          "source_url": "https://www.utilitydive.com/news/iso-ne-capacity-market-reforms-power-plants/876254/"
+          "source_url": "https://www.utilitydive.com/news/texas-approves-amazon-vistra-nuclear-co-location-deal/886468/"
+        },
+        {
+          "event_id": "auto-2026-12-18-5ebbadd7ce38",
+          "source_label": "U.S. Energy Information Administration",
+          "source_url": "https://www.eia.gov/todayinenergy/detail.php?id=68644"
+        },
+        {
+          "event_id": "auto-2026-12-21-8135115995ac",
+          "source_label": "Data Center Dynamics",
+          "source_url": "https://www.datacenterdynamics.com/en/news/amazon-partners-with-vistra-and-x-energy-on-960mw-smr-project-at-beaver-valley-nuclear-plant-in-pennsylvania/"
         }
       ],
       "version": "6.3.0"
     },
     "water": {
-      "analysis": "Among campuses with current county drought data, 218, or 14.6%, are in counties containing some D2-or-worse drought area. The stricter screen\u2014counties with at least one-quarter of their area at D2 or worse\u2014covers 114 campuses, or 7.7%. Yet direct water evidence exists for only 34 campuses, and the records contain no quantified campus withdrawal or consumption figures, leaving actual water demand largely unmeasured.",
+      "analysis": "Drought exposure moved in opposite directions depending on severity. Among campuses with current county data, 12.3% are in counties containing some D2-or-worse drought area, down materially, but 9.3% are in counties where at least one-quarter of the area is at D2 or worse, up materially. Published capacity in the latter counties totals 32.3 GW. Direct water evidence still exists for only 34 campuses, with no quantified withdrawal or consumption records, leaving actual demand largely unmeasured.",
       "analysis_sentences": [
-        "Among campuses with current county drought data, 218, or 14.6%, are in counties containing some D2-or-worse drought area.",
-        "The stricter screen\u2014counties with at least one-quarter of their area at D2 or worse\u2014covers 114 campuses, or 7.7%.",
-        "Yet direct water evidence exists for only 34 campuses, and the records contain no quantified campus withdrawal or consumption figures, leaving actual water demand largely unmeasured."
+        "Drought exposure moved in opposite directions depending on severity.",
+        "Among campuses with current county data, 12.3% are in counties containing some D2-or-worse drought area, down materially, but 9.3% are in counties where at least one-quarter of the area is at D2 or worse, up materially.",
+        "Published capacity in the latter counties totals 32.3 GW.",
+        "Direct water evidence still exists for only 34 campuses, with no quantified withdrawal or consumption records, leaving actual demand largely unmeasured."
       ],
       "claim_support": [
         {
           "event_ids": [],
           "fact_ids": [
-            "water.campuses_in_counties_with_d2_area",
-            "water.campuses_in_counties_with_25pct_d2_area",
-            "water.direct_evidence_campuses",
-            "water.quantified_use_campuses"
+            "water.campuses_in_counties_with_d2_share_pct",
+            "water.campuses_in_counties_with_25pct_d2_share_pct"
           ],
           "field": "headline",
-          "text": "Mapped drought exposure declines, but campus water use remains largely undisclosed"
+          "text": "Broader drought exposure declines, but more campuses face concentrated severe drought"
         },
         {
           "event_ids": [],
@@ -3271,20 +3195,19 @@
             "water.campuses_in_counties_with_25pct_d2_area",
             "water.campuses_in_counties_with_25pct_d2_share_pct",
             "water.direct_evidence_campuses",
-            "water.direct_evidence_share_pct",
             "water.quantified_withdrawal_campuses",
             "water.quantified_consumption_campuses",
-            "water.quantified_use_campuses"
+            "water.published_capacity_in_counties_with_25pct_d2_gw"
           ],
           "field": "body",
-          "text": "Among campuses with current county drought data, 218, or 14.6%, are in counties containing some D2-or-worse drought area. The stricter screen\u2014counties with at least one-quarter of their area at D2 or worse\u2014covers 114 campuses, or 7.7%. Yet direct water evidence exists for only 34 campuses, and the records contain no quantified campus withdrawal or consumption figures, leaving actual water demand largely unmeasured."
+          "text": "Drought exposure moved in opposite directions depending on severity. Among campuses with current county data, 12.3% are in counties containing some D2-or-worse drought area, down materially, but 9.3% are in counties where at least one-quarter of the area is at D2 or worse, up materially. Published capacity in the latter counties totals 32.3 GW. Direct water evidence still exists for only 34 campuses, with no quantified withdrawal or consumption records, leaving actual demand largely unmeasured."
         }
       ],
       "domain": "water",
-      "evidence_snapshot_id": "aac7f610dcacb5cb873bfba2",
-      "generated_at": "2026-12-08T03:00:50.983985+00:00",
+      "evidence_snapshot_id": "ac9a038ca8d581bb28ef41e9",
+      "generated_at": "2026-12-22T20:00:59.056317+00:00",
       "generator": "openai",
-      "headline": "Mapped drought exposure declines, but campus water use remains largely undisclosed",
+      "headline": "Broader drought exposure declines, but more campuses face concentrated severe drought",
       "label": "Water",
       "references": [
         {
@@ -3311,28 +3234,30 @@
       "version": "6.3.0"
     },
     "workforce": {
-      "analysis": "Only one tracked AI-linked labor channel now has positive employment growth, down materially. Semiconductor manufacturing remains that pocket of expansion, with employment up 2.2%, while computing-infrastructure employment is down 5.4%. CNBC separately reported that the U.S. data-center boom is straining construction labor, indicating a project-delivery constraint rather than broad labor-market strength.",
+      "analysis": "Actual employment remains weak across most tracked AI-linked channels: semiconductor manufacturing is the only channel with positive growth, at 2.2%, while computing-infrastructure employment is down 5.4%. Perceptions are also shifting. Liberty Street Economics reported that people in more AI-exposed occupations assigned a 53% higher probability that U.S. unemployment would be higher in twelve months. That expectation does not establish realized displacement, but it shows that exposure is affecting workers\u2019 assessment of labor-market risk.",
       "analysis_sentences": [
-        "Only one tracked AI-linked labor channel now has positive employment growth, down materially.",
-        "Semiconductor manufacturing remains that pocket of expansion, with employment up 2.2%, while computing-infrastructure employment is down 5.4%.",
-        "CNBC separately reported that the U.S.",
-        "data-center boom is straining construction labor, indicating a project-delivery constraint rather than broad labor-market strength."
+        "Actual employment remains weak across most tracked AI-linked channels: semiconductor manufacturing is the only channel with positive growth, at 2.2%, while computing-infrastructure employment is down 5.4%.",
+        "Perceptions are also shifting.",
+        "Liberty Street Economics reported that people in more AI-exposed occupations assigned a 53% higher probability that U.S.",
+        "unemployment would be higher in twelve months.",
+        "That expectation does not establish realized displacement, but it shows that exposure is affecting workers\u2019 assessment of labor-market risk."
       ],
       "claim_support": [
         {
           "event_ids": [
-            "auto-2026-11-28-5d5a891688eb"
+            "auto-2026-12-16-349cafd809ee"
           ],
           "fact_ids": [
             "workforce.employment_breadth",
-            "workforce.strongest_channel"
+            "workforce.strongest_channel_growth",
+            "workforce.weakest_channel_growth"
           ],
           "field": "headline",
-          "text": "Employment growth narrows to semiconductors as data-center construction strains labor supply"
+          "text": "Employment growth remains narrow as AI-exposed workers report greater unemployment concern"
         },
         {
           "event_ids": [
-            "auto-2026-11-28-5d5a891688eb"
+            "auto-2026-12-16-349cafd809ee"
           ],
           "fact_ids": [
             "workforce.employment_breadth",
@@ -3342,14 +3267,14 @@
             "workforce.weakest_channel_growth"
           ],
           "field": "body",
-          "text": "Only one tracked AI-linked labor channel now has positive employment growth, down materially. Semiconductor manufacturing remains that pocket of expansion, with employment up 2.2%, while computing-infrastructure employment is down 5.4%. CNBC separately reported that the U.S. data-center boom is straining construction labor, indicating a project-delivery constraint rather than broad labor-market strength."
+          "text": "Actual employment remains weak across most tracked AI-linked channels: semiconductor manufacturing is the only channel with positive growth, at 2.2%, while computing-infrastructure employment is down 5.4%. Perceptions are also shifting. Liberty Street Economics reported that people in more AI-exposed occupations assigned a 53% higher probability that U.S. unemployment would be higher in twelve months. That expectation does not establish realized displacement, but it shows that exposure is affecting workers\u2019 assessment of labor-market risk."
         }
       ],
       "domain": "workforce",
-      "evidence_snapshot_id": "aac7f610dcacb5cb873bfba2",
-      "generated_at": "2026-12-08T03:00:50.983985+00:00",
+      "evidence_snapshot_id": "ac9a038ca8d581bb28ef41e9",
+      "generated_at": "2026-12-22T20:00:59.056317+00:00",
       "generator": "openai",
-      "headline": "Employment growth narrows to semiconductors as data-center construction strains labor supply",
+      "headline": "Employment growth remains narrow as AI-exposed workers report greater unemployment concern",
       "label": "Workforce",
       "references": [
         {
@@ -3365,9 +3290,9 @@
           "source_url": "https://www.bls.gov/jlt/"
         },
         {
-          "event_id": "auto-2026-11-28-5d5a891688eb",
-          "source_label": "CNBC",
-          "source_url": "https://www.cnbc.com/2026/11/28/ai-data-center-construction-worker-shortage-texas.html"
+          "event_id": "auto-2026-12-16-349cafd809ee",
+          "source_label": "Liberty Street Economics",
+          "source_url": "https://libertystreeteconomics.newyorkfed.org/2026/12/ai-exposure-and-the-rise-of-labor-market-pessimism/"
         }
       ],
       "version": "6.3.0"
@@ -3380,7 +3305,7 @@
   },
   "status": "validated",
   "validation": {
-    "checked_passages": 9,
+    "checked_passages": 23,
     "diagnostics": [],
     "hard_errors": [],
     "hard_failures": [],
