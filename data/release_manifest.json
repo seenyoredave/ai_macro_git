@@ -142,47 +142,47 @@
       "date_max": "2026-12-24",
       "date_min": "2026-06-12",
       "rows": 105,
-      "sha256": "55fb5bcd1d8430cfd6f3e9ee5d73057031527b109158bce372b47ea058c9ac9d"
+      "sha256": "df1ddefde707c8844f7dab9355d8b4f3324804b543e4b0e318fe3810e1610a9e"
     },
     "archive/edgar_history.csv": {
-      "bytes": 4834486,
+      "bytes": 4884730,
       "date_column": "Date",
-      "date_max": "2026-12-24",
+      "date_max": "2026-12-25",
       "date_min": "2026-06-14",
-      "rows": 21583,
-      "sha256": "102a28844f9924565966552254bbab36a05ec7c89286dd63d0850bbfb6893ae8"
+      "rows": 21608,
+      "sha256": "8792ed2327b8993c7b90bd6051180290f390b5c2523629bfc5a8fbd09897cebc"
     },
     "archive/fred_history.csv": {
-      "bytes": 75923,
+      "bytes": 76678,
       "date_column": "Date",
-      "date_max": "2026-12-24",
+      "date_max": "2026-12-25",
       "date_min": "2026-06-14",
-      "rows": 109,
-      "sha256": "abfb67212aec9f6a4a9347c71efd74d9441cc56f999154b241de9155c1fe6fff"
+      "rows": 110,
+      "sha256": "a4fd36846234dcfc557ea4765adf963c966026b980026c63f6914ae30374cc62"
     },
     "archive/macro_history.csv": {
-      "bytes": 103390,
+      "bytes": 103391,
       "date_column": "Date",
       "date_max": "2026-12-24",
       "date_min": "2026-06-12",
       "rows": 105,
-      "sha256": "8caf7686efe6a3c341823754e3cec476d314323063e565e342d9f88628933457"
+      "sha256": "93f862cc9a8b8bb2ce0c521475ecb63939e7c9bb62a478aa69c19ebe3d72baee"
     },
     "archive/sector_history.csv": {
-      "bytes": 275735,
+      "bytes": 275732,
       "date_column": "Date",
       "date_max": "2026-12-24",
       "date_min": "2026-06-12",
       "rows": 1575,
-      "sha256": "46130020f5c5132dfe9ac5c1dcbdddb34e0db8bf30184aeebe5397729b2977e2"
+      "sha256": "1319f9b132887b6690c7f247f7a28632d3da841487835cc9b76c42a1ef5a66c6"
     },
     "archive/yf_history.csv": {
-      "bytes": 24607741,
+      "bytes": 25612577,
       "date_column": "Date",
-      "date_max": "2026-12-24",
+      "date_max": "2026-12-25",
       "date_min": "2026-06-12",
-      "rows": 23037,
-      "sha256": "7fb39775580858c5ee832249a474160445a1a5e0f1188bed3766e7e57734aa2e"
+      "rows": 23240,
+      "sha256": "6da46bbfcf905e1c698b91f6c4c46a9ff592cfa2751b3b4070a207a5f0c74d94"
     },
     "assets/geo/us_counties.geojson": {
       "bytes": 2563127,
@@ -279,7 +279,7 @@
       "date_max": "2026-10-01",
       "date_min": "2025-01-01",
       "rows": 40,
-      "sha256": "f3459b6dcc6f3f50b5f65cfa2b2691d38d66e13212c7c59002e41da03d8e99d3"
+      "sha256": "da7e474e5dd180a0f65af3bcca51d1c82ff605d1be671f451ae97da17d36788c"
     },
     "data/adoption_national_history.csv": {
       "bytes": 5140,
@@ -298,12 +298,12 @@
       "sha256": "1a005ff56d7ead36e0ee4bdbee6436b7934e7d727fdfdf2353a72e9e947c1d8a"
     },
     "data/borrower_strain_fundamentals_history.csv": {
-      "bytes": 395046,
+      "bytes": 399107,
       "date_column": "Date",
-      "date_max": "2026-12-24",
+      "date_max": "2026-12-25",
       "date_min": "2014-12-31",
-      "rows": 1050,
-      "sha256": "c3d7340a1003a268d316198e9fff32dcb3764e5bdf52556103e16ee16b953d7c"
+      "rows": 1060,
+      "sha256": "840ee0dc02453b258fb999923c1cafbcbb9bd7f3316867e696d7d57dc0c534c9"
     },
     "data/canonical/metric_sources.parquet": {
       "bytes": 5905,
@@ -560,6 +560,10 @@
     "data/canonical/observations/2026/12/0a9eb8da1c4510559f3662ea.parquet": {
       "bytes": 10166,
       "sha256": "2bfc4f8043c9244e56729370c2939b53e4c692b66aa52a4e346851356cf90752"
+    },
+    "data/canonical/observations/2026/12/1ad13333cc5e2ad0ab988077.parquet": {
+      "bytes": 10165,
+      "sha256": "2d609e97fdcca5d9b2dba31344a7f33164a85a9c49c2848f1d085d2e336cff4e"
     },
     "data/canonical/observations/2026/12/3c1e003ce5e58d9036652932.parquet": {
       "bytes": 10157,
@@ -873,6 +877,10 @@
       "bytes": 17583,
       "sha256": "9ed53449722debbecdfb84c130199082b1c5e77136744cd9b0fb1accbf1d0e42"
     },
+    "data/canonical/snapshots/2026/12/1ad13333cc5e2ad0ab988077.parquet": {
+      "bytes": 17275,
+      "sha256": "fcabfa28618f43cb569fa2bce250a1113e3d2252a36af4e3d0de153050ffe053"
+    },
     "data/canonical/snapshots/2026/12/3c1e003ce5e58d9036652932.parquet": {
       "bytes": 18164,
       "sha256": "959d3393529844b01740b3ab563a986315d34991ed319dd3ea2ee1364f145afd"
@@ -1035,7 +1043,7 @@
     "data/infrastructure/source_manifest.csv": {
       "bytes": 11524,
       "rows": 11,
-      "sha256": "8a5eed78a572e7668b5708f127dd9449391ccb43259a933d421f33a82fbc603b"
+      "sha256": "03f8fb9d530477a5fc03c3383177183922ebdd5db96a531ef649a951438e6bc8"
     },
     "data/market_valuation_context.csv": {
       "bytes": 323,
@@ -1061,12 +1069,12 @@
       "sha256": "8d6c46fbc07a25a1c97c20d12e4d77882f0a02c63cd7dedb4084b97938dda38f"
     },
     "data/refresh_graph_state.json": {
-      "bytes": 10590,
-      "sha256": "9ec4da204065fe9276c8989a6540375172b484128ad8194430a1048ee4a577ae"
+      "bytes": 10663,
+      "sha256": "cd4a8c1dd0bfe3075cd053d4cd790339e43480f812b435e625435501fd2acb9e"
     },
     "data/retained_state_manifest.json": {
-      "bytes": 101966,
-      "sha256": "2526320c8fa53ef8929877cbcc35025f74a9e78aa667085e8dfa9c626907a38a"
+      "bytes": 102624,
+      "sha256": "996a380801abdb1e5525db1c5110520a0a40795d8fb25f18aed462b3283cca04"
     },
     "data/weekly_context_events.csv": {
       "bytes": 411916,
@@ -1450,7 +1458,7 @@
       "sha256": "2b9ae0161f752c70e05eddc4525626db07eb90da724270ce0d2adacd61b00966"
     }
   },
-  "generated_at_utc": "2026-12-24T19:34:37+00:00",
+  "generated_at_utc": "2026-12-25T19:23:37+00:00",
   "manifest_version": "1.0",
   "metric_versions": {
     "adi": "1.0",
@@ -1461,6 +1469,6 @@
     "power_stress": "3.0",
     "trading_pressure": "4.0"
   },
-  "release_id": "061a0d4844cf917c811d",
+  "release_id": "16d7047712beb9518a16",
   "scope": "Critical retained archives, analytical contracts, and identity decisions"
 }

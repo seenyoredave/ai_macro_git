@@ -1867,13 +1867,78 @@
     "generator": "8.0.2"
   },
   "publication": {
-    "current_evidence_snapshot_id": "a3af650bff2f9713bae235d6",
-    "expires_at": "2026-12-25T19:35:01.588055+00:00",
+    "current_evidence_snapshot_id": "c563b1577ff8f51684fd020e",
+    "expires_at": "2026-12-26T19:23:37.882739+00:00",
     "lease_hours": 24,
-    "materiality": {},
-    "published_at": "2026-12-24T19:35:01.588055+00:00",
-    "renewal_count": 0,
-    "source": "generation"
+    "materiality": {
+      "baseline_available": true,
+      "change_count": 5,
+      "changes": [
+        {
+          "domain": "market",
+          "fact_id": "market.aei",
+          "kind": "numeric_change",
+          "material": false,
+          "new_value": 40.445909230638286,
+          "old_value": 40.43815612556612,
+          "percentage_point_change": 0.0,
+          "relative_change": 0.0
+        },
+        {
+          "domain": "market",
+          "fact_id": "market.effective_firms",
+          "kind": "numeric_change",
+          "material": false,
+          "new_value": 19.715895065247462,
+          "old_value": 19.716018460800697,
+          "percentage_point_change": null,
+          "relative_change": 6.258644638635481e-06
+        },
+        {
+          "domain": "market",
+          "fact_id": "market.equal_weight_return",
+          "kind": "numeric_change",
+          "material": false,
+          "new_value": 0.14640233240930903,
+          "old_value": 0.14632215284214553,
+          "percentage_point_change": 0.0,
+          "relative_change": 0.0
+        },
+        {
+          "domain": "market",
+          "fact_id": "market.pressure",
+          "kind": "numeric_change",
+          "material": false,
+          "new_value": 44.96013960723638,
+          "old_value": 44.95509684489829,
+          "percentage_point_change": 0.0,
+          "relative_change": 0.0
+        },
+        {
+          "domain": "market",
+          "fact_id": "market.top_10_share",
+          "kind": "numeric_change",
+          "material": false,
+          "new_value": 0.624554729470668,
+          "old_value": 0.6245525586721818,
+          "percentage_point_change": 0.0,
+          "relative_change": 0.0
+        }
+      ],
+      "current_snapshot_id": "c563b1577ff8f51684fd020e",
+      "decision": "reuse_immaterial_change",
+      "exact_match": false,
+      "immaterial_change_count": 5,
+      "material": false,
+      "material_change_count": 0,
+      "percentage_point_threshold": 2.0,
+      "previous_snapshot_id": "a3af650bff2f9713bae235d6",
+      "relative_change_threshold": 0.1,
+      "version": "1.2.0"
+    },
+    "published_at": "2026-12-25T19:23:37.882739+00:00",
+    "renewal_count": 1,
+    "source": "automation_immaterial_reapply"
   },
   "raw_responses": {
     "editorial_synthesis": {
