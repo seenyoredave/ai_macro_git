@@ -2,17 +2,25 @@
   "auto_publish": true,
   "automation_enabled": true,
   "canonical_schema_version": "1.0.0",
-  "canonical_snapshot_id": "1ad13333cc5e2ad0ab988077",
+  "canonical_snapshot_id": "45a5b8e9daf64175a0189d2e",
   "changed_paths": [
     "archive/benchmark_history.csv",
     "archive/edgar_history.csv",
+    "archive/energy_history.csv",
     "archive/fred_history.csv",
     "archive/macro_history.csv",
     "archive/sector_history.csv",
     "archive/yf_history.csv",
+    "automation_artifacts/call_journal.jsonl",
     "automation_artifacts/status.json",
     "data/adoption_consumer_history.csv",
     "data/borrower_strain_fundamentals_history.csv",
+    "data/connectivity/interconnection_facilities.csv",
+    "data/connectivity/interconnection_market_summary.csv",
+    "data/connectivity/ixp_snapshot.csv",
+    "data/connectivity/national_summary.csv",
+    "data/connectivity/source_manifest.csv",
+    "data/connectivity/submarine_cable_systems.csv",
     "data/current_context_candidate_audit.csv",
     "data/current_context_refresh_manifest.json",
     "data/edgar_filing_state.json",
@@ -25,28 +33,31 @@
     "data/structured_sources/ercot_day_ahead.csv",
     "data/structured_sources/ercot_load.csv",
     "data/structured_sources/ercot_real_time.csv",
+    "data/structured_sources/fred_fx.csv",
     "data/structured_sources/fred_initial_vintages.csv",
     "data/structured_sources/usgs_water.csv",
     "data/water/derived/epa_pws_facility_matches.csv.gz",
     "data/water/derived/usdm_county_drought_snapshot.csv.gz",
     "data/water/source_manifest.csv",
+    "data/weekly_context_events.csv",
     "data/yahoo_statement_state.json",
     "openai_artifacts/current.json",
-    "data/canonical/observations/2026/12/1ad13333cc5e2ad0ab988077.parquet",
-    "data/canonical/snapshots/2026/12/1ad13333cc5e2ad0ab988077.parquet"
+    "data/canonical/observations/2026/12/45a5b8e9daf64175a0189d2e.parquet",
+    "data/canonical/snapshots/2026/12/45a5b8e9daf64175a0189d2e.parquet",
+    "openai_artifacts/attempts/20261228T232611470799Z_c20f100e_1dccea23.json"
   ],
-  "current_context_snapshot_id": "05c4b9f09941cd25",
+  "current_context_snapshot_id": "2dc5c8e745837fdf",
   "errors": [],
-  "evidence_snapshot_id": "c563b1577ff8f51684fd020e",
-  "finished_at_utc": "2026-12-25T19:23:38.168590+00:00",
+  "evidence_snapshot_id": "c20f100ee4d436075561d6af",
+  "finished_at_utc": "2026-12-28T23:26:43.446709+00:00",
   "openai_enabled": true,
   "paid_calls": {
     "daily_ceiling": 2,
-    "request_attempts_this_run": 0,
+    "request_attempts_this_run": 1,
     "run_ceiling": 1,
-    "submitted_requests_this_run": 0,
-    "this_run": 0,
-    "today_after_run": 0,
+    "submitted_requests_this_run": 1,
+    "this_run": 1,
+    "today_after_run": 1,
     "today_before_run": 0
   },
   "phases": {
@@ -61,7 +72,7 @@
               "errors": 1,
               "host": "fc.yahoo.com",
               "route": "other",
-              "seconds": 0.113,
+              "seconds": 0.045,
               "status_counts": {
                 "404": 1
               }
@@ -73,7 +84,7 @@
               "errors": 0,
               "host": "query1.finance.yahoo.com",
               "route": "fundamentals-timeseries",
-              "seconds": 21.471,
+              "seconds": 13.09,
               "status_counts": {
                 "200": 204
               }
@@ -85,45 +96,21 @@
               "errors": 0,
               "host": "query1.finance.yahoo.com",
               "route": "getcrumb",
-              "seconds": 0.161,
+              "seconds": 0.062,
               "status_counts": {
                 "200": 1
               }
             },
             {
-              "calls": 205,
+              "calls": 207,
               "client": "curl_cffi",
-              "duplicates": 2,
+              "duplicates": 4,
               "errors": 0,
               "host": "query1.finance.yahoo.com",
               "route": "quote",
-              "seconds": 22.553,
+              "seconds": 14.502,
               "status_counts": {
-                "200": 205
-              }
-            },
-            {
-              "calls": 408,
-              "client": "curl_cffi",
-              "duplicates": 2,
-              "errors": 0,
-              "host": "query2.finance.yahoo.com",
-              "route": "chart",
-              "seconds": 47.153,
-              "status_counts": {
-                "200": 408
-              }
-            },
-            {
-              "calls": 132,
-              "client": "curl_cffi",
-              "duplicates": 0,
-              "errors": 0,
-              "host": "query2.finance.yahoo.com",
-              "route": "fundamentals-timeseries",
-              "seconds": 26.035,
-              "status_counts": {
-                "200": 132
+                "200": 207
               }
             },
             {
@@ -132,10 +119,46 @@
               "duplicates": 4,
               "errors": 0,
               "host": "query2.finance.yahoo.com",
-              "route": "quoteSummary",
-              "seconds": 39.793,
+              "route": "chart",
+              "seconds": 34.125,
               "status_counts": {
                 "200": 410
+              }
+            },
+            {
+              "calls": 227,
+              "client": "curl_cffi",
+              "duplicates": 0,
+              "errors": 0,
+              "host": "query2.finance.yahoo.com",
+              "route": "fundamentals-timeseries",
+              "seconds": 40.106,
+              "status_counts": {
+                "200": 227
+              }
+            },
+            {
+              "calls": 414,
+              "client": "curl_cffi",
+              "duplicates": 8,
+              "errors": 0,
+              "host": "query2.finance.yahoo.com",
+              "route": "quoteSummary",
+              "seconds": 34.548,
+              "status_counts": {
+                "200": 414
+              }
+            },
+            {
+              "calls": 3,
+              "client": "requests",
+              "duplicates": 0,
+              "errors": 0,
+              "host": "abc.xyz",
+              "route": "other",
+              "seconds": 0.299,
+              "status_counts": {
+                "200": 3
               }
             },
             {
@@ -145,7 +168,7 @@
               "errors": 0,
               "host": "api.bls.gov",
               "route": "other",
-              "seconds": 0.607,
+              "seconds": 0.698,
               "status_counts": {
                 "200": 1
               }
@@ -157,7 +180,7 @@
               "errors": 0,
               "host": "api.census.gov",
               "route": "VIP",
-              "seconds": 3.716,
+              "seconds": 2.96,
               "status_counts": {
                 "200": 1
               }
@@ -169,7 +192,7 @@
               "errors": 4,
               "host": "api.eia.gov",
               "route": "other",
-              "seconds": 1.019,
+              "seconds": 1.598,
               "status_counts": {
                 "403": 4
               }
@@ -181,7 +204,7 @@
               "errors": 0,
               "host": "api.eia.gov",
               "route": "v2/electricity/electric-power-operational-data",
-              "seconds": 1.756,
+              "seconds": 1.124,
               "status_counts": {
                 "200": 2
               }
@@ -193,7 +216,7 @@
               "errors": 0,
               "host": "api.eia.gov",
               "route": "v2/electricity/retail-sales",
-              "seconds": 1.51,
+              "seconds": 1.928,
               "status_counts": {
                 "200": 2
               }
@@ -205,7 +228,7 @@
               "errors": 0,
               "host": "api.ercot.com",
               "route": "other",
-              "seconds": 5.337,
+              "seconds": 2.319,
               "status_counts": {
                 "200": 9
               }
@@ -217,7 +240,7 @@
               "errors": 0,
               "host": "api.stlouisfed.org",
               "route": "observations",
-              "seconds": 26.012,
+              "seconds": 26.784,
               "status_counts": {
                 "200": 74
               }
@@ -229,33 +252,45 @@
               "errors": 0,
               "host": "api.waterdata.usgs.gov",
               "route": "other",
-              "seconds": 13.973,
+              "seconds": 16.464,
               "status_counts": {
                 "200": 36
               }
             },
             {
-              "calls": 3,
+              "calls": 10,
+              "client": "requests",
+              "duplicates": 0,
+              "errors": 0,
+              "host": "blog.google",
+              "route": "other",
+              "seconds": 1.202,
+              "status_counts": {
+                "200": 10
+              }
+            },
+            {
+              "calls": 4,
               "client": "requests",
               "duplicates": 0,
               "errors": 0,
               "host": "ca.finance.yahoo.com",
               "route": "other",
-              "seconds": 1.348,
+              "seconds": 1.009,
               "status_counts": {
-                "200": 3
+                "200": 4
               }
             },
             {
-              "calls": 33,
+              "calls": 53,
               "client": "requests",
               "duplicates": 0,
               "errors": 0,
               "host": "data.sec.gov",
               "route": "companyfacts",
-              "seconds": 9.892,
+              "seconds": 18.953,
               "status_counts": {
-                "200": 33
+                "200": 53
               }
             },
             {
@@ -265,7 +300,7 @@
               "errors": 0,
               "host": "data.sec.gov",
               "route": "submissions",
-              "seconds": 26.993,
+              "seconds": 13.499,
               "status_counts": {
                 "200": 208
               }
@@ -277,7 +312,7 @@
               "errors": 1,
               "host": "emp.lbl.gov",
               "route": "other",
-              "seconds": 0.093,
+              "seconds": 0.122,
               "status_counts": {
                 "403": 1
               }
@@ -289,7 +324,7 @@
               "errors": 0,
               "host": "ercotb2c.b2clogin.com",
               "route": "other",
-              "seconds": 0.387,
+              "seconds": 0.903,
               "status_counts": {
                 "200": 1
               }
@@ -301,7 +336,7 @@
               "errors": 0,
               "host": "eta-publications.lbl.gov",
               "route": "other",
-              "seconds": 0.322,
+              "seconds": 0.261,
               "status_counts": {
                 "200": 2
               }
@@ -313,33 +348,33 @@
               "errors": 1,
               "host": "eta.lbl.gov",
               "route": "other",
-              "seconds": 0.087,
+              "seconds": 0.107,
               "status_counts": {
                 "403": 1
               }
             },
             {
-              "calls": 38,
+              "calls": 37,
               "client": "requests",
               "duplicates": 0,
               "errors": 0,
               "host": "finance.yahoo.com",
               "route": "other",
-              "seconds": 18.289,
+              "seconds": 9.975,
               "status_counts": {
-                "200": 38
+                "200": 37
               }
             },
             {
-              "calls": 1,
+              "calls": 2,
               "client": "requests",
               "duplicates": 0,
               "errors": 0,
               "host": "global.morningstar.com",
               "route": "other",
-              "seconds": 1.267,
+              "seconds": 1.151,
               "status_counts": {
-                "200": 1
+                "200": 2
               }
             },
             {
@@ -349,21 +384,34 @@
               "errors": 0,
               "host": "malaysia.news.yahoo.com",
               "route": "other",
-              "seconds": 0.529,
+              "seconds": 0.285,
               "status_counts": {
                 "200": 1
               }
             },
             {
-              "calls": 222,
+              "calls": 239,
               "client": "requests",
-              "duplicates": 6,
-              "errors": 0,
+              "duplicates": 7,
+              "errors": 4,
               "host": "news.google.com",
               "route": "other",
-              "seconds": 34.142,
+              "seconds": 24.035,
               "status_counts": {
-                "200": 222
+                "200": 235,
+                "429": 4
+              }
+            },
+            {
+              "calls": 58,
+              "client": "requests",
+              "duplicates": 0,
+              "errors": 0,
+              "host": "openai.com",
+              "route": "other",
+              "seconds": 6.6,
+              "status_counts": {
+                "200": 58
               }
             },
             {
@@ -373,7 +421,31 @@
               "errors": 0,
               "host": "pub-f870d3776f47481494c1c9936733d6c1.r2.dev",
               "route": "other",
-              "seconds": 0.234,
+              "seconds": 0.149,
+              "status_counts": {
+                "200": 1
+              }
+            },
+            {
+              "calls": 3,
+              "client": "requests",
+              "duplicates": 0,
+              "errors": 0,
+              "host": "pulse-api.internetsociety.org",
+              "route": "other",
+              "seconds": 7.622,
+              "status_counts": {
+                "200": 3
+              }
+            },
+            {
+              "calls": 1,
+              "client": "requests",
+              "duplicates": 0,
+              "errors": 0,
+              "host": "pulse.internetsociety.org",
+              "route": "other",
+              "seconds": 0.759,
               "status_counts": {
                 "200": 1
               }
@@ -385,21 +457,21 @@
               "errors": 0,
               "host": "raw.githubusercontent.com",
               "route": "other",
-              "seconds": 0.173,
+              "seconds": 0.121,
               "status_counts": {
                 "200": 1
               }
             },
             {
-              "calls": 1,
+              "calls": 9,
               "client": "requests",
               "duplicates": 0,
               "errors": 0,
               "host": "semiengineering.com",
               "route": "other",
-              "seconds": 1.297,
+              "seconds": 11.786,
               "status_counts": {
-                "200": 1
+                "200": 9
               }
             },
             {
@@ -409,7 +481,7 @@
               "errors": 0,
               "host": "services.arcgis.com",
               "route": "other",
-              "seconds": 0.294,
+              "seconds": 1.543,
               "status_counts": {
                 "200": 2
               }
@@ -421,33 +493,21 @@
               "errors": 0,
               "host": "services1.arcgis.com",
               "route": "other",
-              "seconds": 0.731,
+              "seconds": 0.505,
               "status_counts": {
                 "200": 2
               }
             },
             {
-              "calls": 1,
-              "client": "requests",
-              "duplicates": 0,
-              "errors": 0,
-              "host": "tech.yahoo.com",
-              "route": "other",
-              "seconds": 0.446,
-              "status_counts": {
-                "200": 1
-              }
-            },
-            {
-              "calls": 1,
+              "calls": 2,
               "client": "requests",
               "duplicates": 0,
               "errors": 0,
               "host": "uk.finance.yahoo.com",
               "route": "other",
-              "seconds": 0.485,
+              "seconds": 0.484,
               "status_counts": {
-                "200": 1
+                "200": 2
               }
             },
             {
@@ -457,57 +517,57 @@
               "errors": 0,
               "host": "usdmdataservices.unl.edu",
               "route": "other",
-              "seconds": 8.202,
+              "seconds": 4.765,
               "status_counts": {
                 "200": 48
               }
             },
             {
-              "calls": 19,
+              "calls": 9,
               "client": "requests",
               "duplicates": 0,
               "errors": 0,
               "host": "www.aol.com",
               "route": "other",
-              "seconds": 6.997,
+              "seconds": 3.169,
               "status_counts": {
-                "200": 19
+                "200": 9
               }
             },
             {
-              "calls": 3,
+              "calls": 2,
               "client": "requests",
               "duplicates": 0,
-              "errors": 3,
+              "errors": 2,
               "host": "www.axios.com",
               "route": "other",
-              "seconds": 0.327,
+              "seconds": 0.138,
               "status_counts": {
-                "403": 3
+                "403": 2
               }
             },
             {
-              "calls": 3,
+              "calls": 2,
               "client": "requests",
               "duplicates": 0,
-              "errors": 3,
+              "errors": 2,
+              "host": "www.barrons.com",
+              "route": "other",
+              "seconds": 0.225,
+              "status_counts": {
+                "401": 2
+              }
+            },
+            {
+              "calls": 4,
+              "client": "requests",
+              "duplicates": 0,
+              "errors": 4,
               "host": "www.bloomberg.com",
               "route": "other",
-              "seconds": 0.392,
+              "seconds": 0.223,
               "status_counts": {
-                "403": 3
-              }
-            },
-            {
-              "calls": 1,
-              "client": "requests",
-              "duplicates": 0,
-              "errors": 1,
-              "host": "www.businesswire.com",
-              "route": "other",
-              "seconds": 0.153,
-              "status_counts": {
-                "403": 1
+                "403": 4
               }
             },
             {
@@ -517,9 +577,33 @@
               "errors": 0,
               "host": "www.census.gov",
               "route": "other",
-              "seconds": 0.17,
+              "seconds": 0.148,
               "status_counts": {
                 "200": 1
+              }
+            },
+            {
+              "calls": 11,
+              "client": "requests",
+              "duplicates": 0,
+              "errors": 0,
+              "host": "www.cnbc.com",
+              "route": "other",
+              "seconds": 5.306,
+              "status_counts": {
+                "200": 11
+              }
+            },
+            {
+              "calls": 1,
+              "client": "requests",
+              "duplicates": 0,
+              "errors": 1,
+              "host": "www.constructiondive.com",
+              "route": "other",
+              "seconds": 0.044,
+              "status_counts": {
+                "403": 1
               }
             },
             {
@@ -527,47 +611,35 @@
               "client": "requests",
               "duplicates": 0,
               "errors": 0,
-              "host": "www.cnbc.com",
+              "host": "www.datacenterdynamics.com",
               "route": "other",
-              "seconds": 3.584,
+              "seconds": 0.423,
               "status_counts": {
                 "200": 9
               }
             },
             {
-              "calls": 6,
+              "calls": 7,
               "client": "requests",
               "duplicates": 0,
-              "errors": 0,
-              "host": "www.datacenterdynamics.com",
-              "route": "other",
-              "seconds": 2.69,
-              "status_counts": {
-                "200": 6
-              }
-            },
-            {
-              "calls": 4,
-              "client": "requests",
-              "duplicates": 0,
-              "errors": 4,
+              "errors": 7,
               "host": "www.eetimes.com",
               "route": "other",
-              "seconds": 36.443,
+              "seconds": 63.366,
               "status_counts": {
-                "exception": 4
+                "exception": 7
               }
             },
             {
-              "calls": 8,
+              "calls": 7,
               "client": "requests",
               "duplicates": 0,
-              "errors": 8,
+              "errors": 7,
               "host": "www.eia.gov",
               "route": "other",
-              "seconds": 0.59,
+              "seconds": 0.223,
               "status_counts": {
-                "403": 8
+                "403": 7
               }
             },
             {
@@ -575,35 +647,59 @@
               "client": "requests",
               "duplicates": 0,
               "errors": 0,
-              "host": "www.houstonchronicle.com",
+              "host": "www.energy.gov",
               "route": "other",
-              "seconds": 0.186,
+              "seconds": 0.125,
               "status_counts": {
                 "200": 1
               }
             },
             {
-              "calls": 3,
+              "calls": 10,
+              "client": "requests",
+              "duplicates": 0,
+              "errors": 0,
+              "host": "www.microsoft.com",
+              "route": "other",
+              "seconds": 1.519,
+              "status_counts": {
+                "200": 10
+              }
+            },
+            {
+              "calls": 2,
               "client": "requests",
               "duplicates": 0,
               "errors": 0,
               "host": "www.msn.com",
               "route": "other",
-              "seconds": 0.75,
+              "seconds": 0.667,
               "status_counts": {
-                "200": 3
+                "200": 2
               }
             },
             {
-              "calls": 3,
+              "calls": 6,
               "client": "requests",
               "duplicates": 0,
-              "errors": 3,
+              "errors": 0,
+              "host": "www.peeringdb.com",
+              "route": "other",
+              "seconds": 0.711,
+              "status_counts": {
+                "200": 6
+              }
+            },
+            {
+              "calls": 2,
+              "client": "requests",
+              "duplicates": 0,
+              "errors": 2,
               "host": "www.reuters.com",
               "route": "other",
-              "seconds": 0.435,
+              "seconds": 0.392,
               "status_counts": {
-                "401": 3
+                "401": 2
               }
             },
             {
@@ -613,7 +709,7 @@
               "errors": 0,
               "host": "www.sec.gov",
               "route": "other",
-              "seconds": 0.152,
+              "seconds": 0.132,
               "status_counts": {
                 "200": 1
               }
@@ -623,9 +719,33 @@
               "client": "requests",
               "duplicates": 0,
               "errors": 0,
+              "host": "www.statesman.com",
+              "route": "other",
+              "seconds": 0.254,
+              "status_counts": {
+                "200": 1
+              }
+            },
+            {
+              "calls": 124,
+              "client": "requests",
+              "duplicates": 0,
+              "errors": 0,
+              "host": "www.submarinecablemap.com",
+              "route": "other",
+              "seconds": 5.461,
+              "status_counts": {
+                "200": 124
+              }
+            },
+            {
+              "calls": 1,
+              "client": "requests",
+              "duplicates": 0,
+              "errors": 0,
               "host": "www.texastribune.org",
               "route": "other",
-              "seconds": 0.117,
+              "seconds": 0.087,
               "status_counts": {
                 "200": 1
               }
@@ -637,7 +757,7 @@
               "errors": 1,
               "host": "www.utilitydive.com",
               "route": "other",
-              "seconds": 0.07,
+              "seconds": 0.057,
               "status_counts": {
                 "403": 1
               }
@@ -649,21 +769,21 @@
               "errors": 2,
               "host": "www.wsj.com",
               "route": "other",
-              "seconds": 0.268,
+              "seconds": 0.304,
               "status_counts": {
                 "401": 2
               }
             },
             {
-              "calls": 2,
+              "calls": 6,
               "client": "requests",
               "duplicates": 0,
               "errors": 0,
               "host": "www.yahoo.com",
               "route": "other",
-              "seconds": 0.959,
+              "seconds": 3.876,
               "status_counts": {
-                "200": 2
+                "200": 6
               }
             },
             {
@@ -673,7 +793,7 @@
               "errors": 0,
               "host": "abnormalreturns.com",
               "route": "other",
-              "seconds": 0.219,
+              "seconds": 0.143,
               "status_counts": {
                 "200": 1,
                 "301": 1
@@ -686,7 +806,7 @@
               "errors": 0,
               "host": "feeds.finance.yahoo.com",
               "route": "other",
-              "seconds": 0.18,
+              "seconds": 0.27,
               "status_counts": {
                 "200": 1
               }
@@ -698,7 +818,7 @@
               "errors": 0,
               "host": "feeds.texastribune.org",
               "route": "other",
-              "seconds": 0.478,
+              "seconds": 0.479,
               "status_counts": {
                 "200": 1
               }
@@ -707,13 +827,12 @@
               "calls": 62,
               "client": "urllib",
               "duplicates": 0,
-              "errors": 9,
+              "errors": 0,
               "host": "news.google.com",
               "route": "other",
-              "seconds": 25.485,
+              "seconds": 24.902,
               "status_counts": {
-                "200": 53,
-                "429": 9
+                "200": 62
               }
             },
             {
@@ -723,22 +842,21 @@
               "errors": 0,
               "host": "semiengineering.com",
               "route": "other",
-              "seconds": 0.958,
+              "seconds": 1.122,
               "status_counts": {
                 "200": 1
               }
             },
             {
-              "calls": 20,
+              "calls": 19,
               "client": "urllib",
               "duplicates": 0,
               "errors": 0,
               "host": "www.bing.com",
               "route": "other",
-              "seconds": 4.618,
+              "seconds": 6.469,
               "status_counts": {
-                "200": 19,
-                "307": 1
+                "200": 19
               }
             },
             {
@@ -748,7 +866,7 @@
               "errors": 0,
               "host": "www.bls.gov",
               "route": "other",
-              "seconds": 0.267,
+              "seconds": 0.051,
               "status_counts": {
                 "200": 1
               }
@@ -760,7 +878,7 @@
               "errors": 0,
               "host": "www.census.gov",
               "route": "other",
-              "seconds": 0.15,
+              "seconds": 0.085,
               "status_counts": {
                 "200": 1
               }
@@ -772,7 +890,7 @@
               "errors": 0,
               "host": "www.cnbc.com",
               "route": "other",
-              "seconds": 0.478,
+              "seconds": 0.216,
               "status_counts": {
                 "200": 2
               }
@@ -784,7 +902,7 @@
               "errors": 0,
               "host": "www.constructiondive.com",
               "route": "other",
-              "seconds": 0.168,
+              "seconds": 0.09,
               "status_counts": {
                 "200": 1
               }
@@ -796,7 +914,7 @@
               "errors": 0,
               "host": "www.datacenterdynamics.com",
               "route": "other",
-              "seconds": 0.338,
+              "seconds": 0.264,
               "status_counts": {
                 "200": 1,
                 "302": 1
@@ -809,7 +927,7 @@
               "errors": 0,
               "host": "www.eia.gov",
               "route": "other",
-              "seconds": 0.183,
+              "seconds": 0.071,
               "status_counts": {
                 "200": 1
               }
@@ -821,7 +939,7 @@
               "errors": 0,
               "host": "www.federalreserve.gov",
               "route": "other",
-              "seconds": 0.1,
+              "seconds": 0.048,
               "status_counts": {
                 "200": 1
               }
@@ -833,7 +951,7 @@
               "errors": 0,
               "host": "www.sec.gov",
               "route": "other",
-              "seconds": 0.07,
+              "seconds": 0.036,
               "status_counts": {
                 "200": 1
               }
@@ -845,7 +963,7 @@
               "errors": 0,
               "host": "www.techmeme.com",
               "route": "other",
-              "seconds": 0.358,
+              "seconds": 0.319,
               "status_counts": {
                 "200": 1
               }
@@ -857,20 +975,20 @@
               "errors": 0,
               "host": "www.utilitydive.com",
               "route": "other",
-              "seconds": 0.061,
+              "seconds": 0.062,
               "status_counts": {
                 "200": 1
               }
             }
           ],
-          "calls": 2225,
+          "calls": 2590,
           "clients": [
             "requests",
             "urllib",
             "curl_cffi"
           ],
-          "duplicate_calls": 15,
-          "errors": 41,
+          "duplicate_calls": 24,
+          "errors": 39,
           "measurement": "HTTP client operations; latency sums overlap; duplicate identities include retries"
         },
         "shared_acquisition": {
@@ -886,8 +1004,8 @@
           },
           "Current Context": {
             "failed": 0,
-            "shared": 16,
-            "unique": 176
+            "shared": 24,
+            "unique": 195
           },
           "EIA": {
             "failed": 0,
@@ -901,13 +1019,13 @@
           },
           "FRED": {
             "failed": 0,
-            "shared": 19,
+            "shared": 17,
             "unique": 71
           },
           "SEC": {
             "failed": 0,
-            "shared": 208,
-            "unique": 242
+            "shared": 211,
+            "unique": 262
           }
         },
         "source_details": {
@@ -935,28 +1053,13 @@
               "source_host": "feeds.texastribune.org"
             },
             {
-              "domain": "grid_storage",
-              "http_status": 429,
-              "provider": "google_news"
-            },
-            {
-              "domain": "grid_storage",
-              "http_status": 429,
-              "provider": "google_news"
-            },
-            {
-              "domain": "power",
+              "domain": "water",
               "http_status": null,
               "provider": "publisher_feed",
               "source_host": "feeds.texastribune.org"
             },
             {
               "domain": "power",
-              "http_status": 429,
-              "provider": "google_news"
-            },
-            {
-              "domain": "water",
               "http_status": null,
               "provider": "publisher_feed",
               "source_host": "feeds.texastribune.org"
@@ -966,41 +1069,6 @@
               "http_status": null,
               "provider": "publisher_feed",
               "source_host": "feeds.texastribune.org"
-            },
-            {
-              "domain": "finance",
-              "http_status": 429,
-              "provider": "google_news"
-            },
-            {
-              "domain": "finance",
-              "http_status": 429,
-              "provider": "google_news"
-            },
-            {
-              "domain": "finance",
-              "http_status": 429,
-              "provider": "google_news"
-            },
-            {
-              "domain": "workforce",
-              "http_status": 429,
-              "provider": "google_news"
-            },
-            {
-              "domain": "workforce",
-              "http_status": 429,
-              "provider": "google_news"
-            },
-            {
-              "domain": "economic_impact",
-              "http_status": 429,
-              "provider": "google_news"
-            },
-            {
-              "domain": "approved_sources",
-              "http_status": null,
-              "provider": "bing_news"
             }
           ],
           "edgar": {
@@ -1008,75 +1076,116 @@
             "filing_failure_details": {},
             "live_attempted_tickers": [
               "ABNB",
-              "ACLS",
-              "ADBE",
-              "AMD",
-              "ATS",
-              "CB",
-              "CDNS",
-              "CGNX",
-              "COHR",
-              "CSX",
-              "ELV",
-              "FORM",
-              "GOOG",
-              "HUBS",
-              "HUM",
-              "KLIC",
-              "MPWR",
-              "NEE",
-              "NTNX",
-              "NXPI",
-              "ONTO",
-              "PH",
-              "PWR",
-              "RCAT",
-              "TWLO"
+              "AFL",
+              "AKAM",
+              "BEPC",
+              "CI",
+              "CIEN",
+              "CRDO",
+              "DDOG",
+              "DLR",
+              "GD",
+              "GFS",
+              "GTLB",
+              "GWRE",
+              "HON",
+              "HPE",
+              "HSAI",
+              "INTU",
+              "KLAC",
+              "LDOS",
+              "LHX",
+              "LSCC",
+              "LYFT",
+              "MET",
+              "META",
+              "MRCY",
+              "NVDA",
+              "ON",
+              "PANW",
+              "PGR",
+              "QCOM",
+              "RDDT",
+              "S",
+              "SHOP",
+              "SNOW",
+              "TEAM",
+              "TEM",
+              "TER",
+              "TSLA",
+              "TSM",
+              "UNP",
+              "VRNS",
+              "VRT",
+              "WDAY",
+              "XPO",
+              "ZS"
             ],
             "live_failed_tickers": [],
             "live_failure_details": {},
             "live_rejected_quality_tickers": [],
             "live_succeeded_tickers": [
               "ABNB",
-              "ACLS",
-              "ADBE",
-              "AMD",
-              "ATS",
-              "CB",
-              "CDNS",
-              "CGNX",
-              "COHR",
-              "CSX",
-              "ELV",
-              "FORM",
-              "GOOG",
-              "HUBS",
-              "HUM",
-              "KLIC",
-              "MPWR",
-              "NEE",
-              "NTNX",
-              "NXPI",
-              "ONTO",
-              "PH",
-              "PWR",
-              "RCAT",
-              "TWLO"
+              "AFL",
+              "AKAM",
+              "BEPC",
+              "CI",
+              "CIEN",
+              "CRDO",
+              "DDOG",
+              "DLR",
+              "GD",
+              "GFS",
+              "GTLB",
+              "GWRE",
+              "HON",
+              "HPE",
+              "HSAI",
+              "INTU",
+              "KLAC",
+              "LDOS",
+              "LHX",
+              "LSCC",
+              "LYFT",
+              "MET",
+              "META",
+              "MRCY",
+              "NVDA",
+              "ON",
+              "PANW",
+              "PGR",
+              "QCOM",
+              "RDDT",
+              "S",
+              "SHOP",
+              "SNOW",
+              "TEAM",
+              "TEM",
+              "TER",
+              "TSLA",
+              "TSM",
+              "UNP",
+              "VRNS",
+              "VRT",
+              "WDAY",
+              "XPO",
+              "ZS"
             ],
             "quality_rejection_details": {},
             "verified_unchanged_tickers": [
               "AAPL",
               "ABBNY",
+              "ACLS",
+              "ADBE",
               "ADI",
               "ADSK",
               "AEIS",
               "AEP",
-              "AFL",
               "AI",
-              "AKAM",
               "ALAB",
               "ALL",
               "AMAT",
+              "AMD",
               "AMKR",
               "AMZN",
               "ANET",
@@ -1084,37 +1193,38 @@
               "APP",
               "ARM",
               "ASML",
+              "ATS",
               "AUR",
               "AVAV",
               "AVGO",
               "BA",
               "BABA",
-              "BEPC",
               "BFLY",
               "BWXT",
               "CACI",
               "CAMT",
+              "CB",
               "CCC",
+              "CDNS",
               "CEG",
               "CERT",
+              "CGNX",
               "CHKP",
               "CHRW",
-              "CI",
-              "CIEN",
+              "COHR",
               "CORZ",
-              "CRDO",
               "CRM",
               "CRWD",
               "CRWV",
               "CSCO",
+              "CSX",
               "DASH",
-              "DDOG",
               "DE",
               "DELL",
-              "DLR",
               "DOCN",
               "DUK",
               "DUOL",
+              "ELV",
               "EME",
               "EMR",
               "ENTG",
@@ -1125,78 +1235,69 @@
               "FANUY",
               "FDX",
               "FLNC",
+              "FORM",
               "FTNT",
-              "GD",
               "GEHC",
               "GEV",
-              "GFS",
               "GH",
               "GNRC",
-              "GTLB",
-              "GWRE",
+              "GOOG",
               "GXO",
               "HII",
-              "HON",
-              "HPE",
-              "HSAI",
               "HUBB",
+              "HUBS",
+              "HUM",
               "IBM",
               "ICHR",
               "INTC",
-              "INTU",
               "IQV",
               "IREN",
               "ISRG",
               "JBHT",
-              "KLAC",
+              "KLIC",
               "KTOS",
-              "LDOS",
-              "LHX",
               "LITE",
               "LMND",
               "LMT",
               "LRCX",
-              "LSCC",
-              "LYFT",
               "MBLY",
               "MCHP",
               "MDB",
-              "MET",
-              "META",
               "MKSI",
               "MOD",
-              "MRCY",
+              "MPWR",
               "MRVL",
               "MSFT",
               "MU",
               "NBIS",
+              "NEE",
               "NET",
               "NFLX",
               "NOC",
               "NOW",
               "NRG",
+              "NTNX",
               "NTRA",
-              "NVDA",
               "NVT",
+              "NXPI",
               "OKTA",
               "OMRNY",
-              "ON",
+              "ONTO",
               "ORCL",
               "OSCR",
               "OUST",
               "P",
-              "PANW",
               "PATH",
-              "PGR",
+              "PH",
               "PINS",
               "PLTR",
               "POWL",
               "PRU",
-              "QCOM",
+              "PWR",
               "QLYS",
               "RBLX",
               "RBRK",
-              "RDDT",
+              "RCAT",
               "RDWR",
               "ROK",
               "ROOT",
@@ -1205,44 +1306,31 @@
               "RRX",
               "RTX",
               "RXRX",
-              "S",
               "SAIC",
               "SAIL",
               "SAP",
               "SDGR",
               "SERV",
-              "SHOP",
               "SMCI",
               "SNAP",
-              "SNOW",
               "SNPS",
               "SO",
               "SOUN",
               "SPOT",
               "SYM",
               "TDY",
-              "TEAM",
-              "TEM",
               "TENB",
-              "TER",
               "TLN",
               "TRV",
-              "TSLA",
-              "TSM",
+              "TWLO",
               "UBER",
               "UCTT",
               "UNH",
-              "UNP",
               "UPS",
               "VEEV",
-              "VRNS",
               "VRSK",
-              "VRT",
               "VST",
-              "WDAY",
-              "XPO",
-              "ZBRA",
-              "ZS"
+              "ZBRA"
             ]
           },
           "private_equity": {
@@ -1295,14 +1383,15 @@
                 "USGS: 72019: missing or non-finite measurement (1 rows)"
               ],
               "outcome": "partial_refresh",
-              "retained_rows": 6737
+              "retained_rows": 7246
             }
           ],
           "yfinance": {
             "provider_failed_tickers": [
-              "BEPC"
+              "BEPC",
+              "VRNS"
             ],
-            "provider_fetch_attempts": 205,
+            "provider_fetch_attempts": 207,
             "provider_rate_limit_events": 0,
             "provider_retry_rounds": 2,
             "returned_tickers": 203,
@@ -1319,17 +1408,17 @@
               }
             ],
             "statements_failed": 2,
-            "statements_fetched": 132,
-            "statements_reused": 893
+            "statements_fetched": 227,
+            "statements_reused": 808
           }
         }
       },
-      "elapsed_sec": 431.773,
+      "elapsed_sec": 452.271,
       "refresh_graph": {
         "changed_nodes": [
           "compute",
-          "data_centers",
           "connectivity",
+          "power_supply",
           "grid_storage",
           "water",
           "adoption",
@@ -1345,51 +1434,51 @@
           "adoption": {
             "attempted_live": true,
             "changed": true,
-            "elapsed_sec": 4.062,
+            "elapsed_sec": 3.991,
             "error": "",
             "first_signature": false,
-            "output_signature": "469dce8ba7b2d9812c8c52e3",
+            "output_signature": "81d0a4a4d82b4b252373d95a",
             "reason": "cadence_elapsed",
             "refresh": true,
             "status": "success"
           },
           "commercialization": {
-            "attempted_live": false,
+            "attempted_live": true,
             "changed": false,
-            "elapsed_sec": 0.032,
+            "elapsed_sec": 10.907,
             "error": "",
             "first_signature": false,
             "output_signature": "2cdf9ee4bd220f0da1960920",
-            "reason": "retained_not_due",
-            "refresh": false,
-            "status": "retained"
+            "reason": "cadence_elapsed",
+            "refresh": true,
+            "status": "success"
           },
           "compute": {
             "attempted_live": true,
             "changed": true,
-            "elapsed_sec": 7.745,
+            "elapsed_sec": 7.487,
             "error": "",
             "first_signature": false,
-            "output_signature": "a34193c4296795a94751aae8",
+            "output_signature": "ded11db4c166cb82df00728c",
             "reason": "cadence_elapsed",
             "refresh": true,
             "status": "success"
           },
           "connectivity": {
-            "attempted_live": false,
+            "attempted_live": true,
             "changed": true,
-            "elapsed_sec": 0.109,
+            "elapsed_sec": 10.805,
             "error": "",
             "first_signature": false,
-            "output_signature": "2e84a53c02671f99cf5daea5",
-            "reason": "retained_not_due",
-            "refresh": false,
-            "status": "retained"
+            "output_signature": "4d820cd184cb4e791cf111ef",
+            "reason": "cadence_elapsed",
+            "refresh": true,
+            "status": "success"
           },
           "construction": {
             "attempted_live": true,
             "changed": false,
-            "elapsed_sec": 4.153,
+            "elapsed_sec": 3.385,
             "error": "",
             "first_signature": false,
             "output_signature": "035858b86cf4fb4f814c79e1",
@@ -1400,18 +1489,18 @@
           "current_context": {
             "attempted_live": true,
             "changed": true,
-            "elapsed_sec": 137.832,
-            "error": "Publisher feed contains no attributable article links; HTTPError: HTTP Error 429: Too Many Requests; Unreadable XML feed: not well-formed (invalid token): line 1, column 41",
+            "elapsed_sec": 155.53,
+            "error": "Publisher feed contains no attributable article links",
             "first_signature": false,
-            "output_signature": "1f3c46001e72bfa07c3f260d",
+            "output_signature": "25b0fbd47933f977a1c36dce",
             "reason": "retry_after_partial",
             "refresh": true,
             "status": "partial"
           },
           "data_centers": {
             "attempted_live": true,
-            "changed": true,
-            "elapsed_sec": 70.858,
+            "changed": false,
+            "elapsed_sec": 70.38,
             "error": "",
             "first_signature": false,
             "output_signature": "6ca96c1865a16f94b5fcb596",
@@ -1422,7 +1511,7 @@
           "economic_outcomes": {
             "attempted_live": true,
             "changed": false,
-            "elapsed_sec": 8.93,
+            "elapsed_sec": 8.885,
             "error": "",
             "first_signature": false,
             "output_signature": "df900f0865a8712f22a1d93f",
@@ -1433,10 +1522,10 @@
           "edgar": {
             "attempted_live": true,
             "changed": true,
-            "elapsed_sec": 57.824,
+            "elapsed_sec": 73.294,
             "error": "",
             "first_signature": false,
-            "output_signature": "48b4567d42c671b7bda46b41",
+            "output_signature": "63ad595d2d33741160cf4e57",
             "reason": "release_trigger_changed",
             "refresh": true,
             "status": "success"
@@ -1444,10 +1533,10 @@
           "fred": {
             "attempted_live": true,
             "changed": true,
-            "elapsed_sec": 15.859,
+            "elapsed_sec": 16.539,
             "error": "",
             "first_signature": false,
-            "output_signature": "848a59676312409d96df25b9",
+            "output_signature": "2a19acecbef6025732309463",
             "reason": "release_trigger_changed",
             "refresh": true,
             "status": "success"
@@ -1455,10 +1544,10 @@
           "grid_storage": {
             "attempted_live": true,
             "changed": true,
-            "elapsed_sec": 11.699,
+            "elapsed_sec": 10.806,
             "error": "HTTPError: 403 Client Error: Forbidden for url: https://www.eia.gov/electricity/data/eia860m/; HTTPError: 403 Client Error: Forbidden for url: https://www.eia.gov/electricity/monthly/xls/table_6_03.xlsx; HTTPError: 403 Client Error: Forbidden for url: https://www.eia.gov/electricity/wholesale/xls/archive/ice_electric-2025final.xlsx; HTTPError: 403 Client Error: Forbidden for url: https://www.eia.gov/naturalgas/data.php; HTTPError: 403 Client Error: Forbidden for url: https://www.eia.gov/naturalgas/importsexports/liquefactioncapacity/U.S.liquefactioncapacity.xlsx; HTTPError: 403 Client Error: Forbidden for url: https://www.eia.gov/naturalgas/storage/EIA-StoragePlan.xlsx; generators: HTTPError: 403 Client Error: Forbidden for url: https://www.eia.gov/electricity/data/eia860m/; capacity_changes: HTTPError: 403 Client Error: Forbidden for url: https://www.eia.gov/electricity/monthly/xls/table_6_03.xlsx; wholesale_prices: HTTPError: 403 Client Error: Forbidden for url: https://www.eia.gov/electricity/wholesale/xls/archive/ice_electric-2025final.xlsx; gas_pipeline: HTTPError: 403 Client Error: Forbidden for url: https://www.eia.gov/naturalgas/data.php; lng_projects: HTTPError: 403 Client Error: Forbidden for url: https://www.eia.gov/naturalgas/importsexports/liquefactioncapacity/U.S.liquefactioncapacity.xlsx; gas_storage_projects: HTTPError: 403 Client Error: Forbidden for url: https://www.eia.gov/naturalgas/storage/EIA-StoragePlan.xlsx",
             "first_signature": false,
-            "output_signature": "74bda3bd3e6e0b1411ec66e2",
+            "output_signature": "a1bd77e2ce6662f46f51f70e",
             "reason": "retry_after_partial",
             "refresh": true,
             "status": "partial"
@@ -1498,11 +1587,11 @@
           },
           "power_supply": {
             "attempted_live": true,
-            "changed": false,
-            "elapsed_sec": 11.699,
+            "changed": true,
+            "elapsed_sec": 10.806,
             "error": "generators: HTTPError: 403 Client Error: Forbidden for url: https://www.eia.gov/electricity/data/eia860m/; capacity_changes: HTTPError: 403 Client Error: Forbidden for url: https://www.eia.gov/electricity/monthly/xls/table_6_03.xlsx; wholesale_prices: HTTPError: 403 Client Error: Forbidden for url: https://www.eia.gov/electricity/wholesale/xls/archive/ice_electric-2025final.xlsx; gas_pipeline: HTTPError: 403 Client Error: Forbidden for url: https://www.eia.gov/naturalgas/data.php; lng_projects: HTTPError: 403 Client Error: Forbidden for url: https://www.eia.gov/naturalgas/importsexports/liquefactioncapacity/U.S.liquefactioncapacity.xlsx; gas_storage_projects: HTTPError: 403 Client Error: Forbidden for url: https://www.eia.gov/naturalgas/storage/EIA-StoragePlan.xlsx",
             "first_signature": false,
-            "output_signature": "13accbc39f84bae40d68a587",
+            "output_signature": "cdf11182985e7e643e639ee6",
             "reason": "retry_after_partial",
             "refresh": true,
             "status": "partial"
@@ -1510,7 +1599,7 @@
           "private_capital": {
             "attempted_live": false,
             "changed": false,
-            "elapsed_sec": 0.029,
+            "elapsed_sec": 0.028,
             "error": "",
             "first_signature": false,
             "output_signature": "79472be7a564c800b0c7a33c",
@@ -1521,10 +1610,10 @@
           "water": {
             "attempted_live": true,
             "changed": true,
-            "elapsed_sec": 27.769,
+            "elapsed_sec": 27.691,
             "error": "HTTPError: 403 Client Error: Forbidden for url: https://www.eia.gov/electricity/data/water/",
             "first_signature": false,
-            "output_signature": "ac592e790bc3a20bb930e833",
+            "output_signature": "10ccdf1e78bc858c7ccd15bb",
             "reason": "retry_after_partial",
             "refresh": true,
             "status": "partial"
@@ -1532,7 +1621,7 @@
           "workforce": {
             "attempted_live": true,
             "changed": false,
-            "elapsed_sec": 3.881,
+            "elapsed_sec": 3.495,
             "error": "",
             "first_signature": false,
             "output_signature": "ce0f7cc167463dcd79df1828",
@@ -1543,10 +1632,10 @@
           "yfinance": {
             "attempted_live": true,
             "changed": true,
-            "elapsed_sec": 99.95,
+            "elapsed_sec": 92.727,
             "error": "Incomplete market/issuer coverage",
             "first_signature": false,
-            "output_signature": "2c69616d080cf8d6b4a9e1fb",
+            "output_signature": "89fdbdeb91e3491db55ffbfe",
             "reason": "retry_after_partial",
             "refresh": true,
             "status": "partial"
@@ -1563,20 +1652,20 @@
           "construction",
           "compute",
           "data_centers",
+          "connectivity",
           "power_supply",
           "grid_storage",
           "water",
           "adoption",
           "workforce",
           "economic_outcomes",
+          "commercialization",
           "yfinance",
           "edgar",
           "fred",
           "current_context"
         ],
         "retained_nodes": [
-          "connectivity",
-          "commercialization",
           "private_capital",
           "pe_industry",
           "pe_us_liquidity",
@@ -1586,98 +1675,124 @@
       },
       "status": "passed",
       "subphases": {
-        "assemble + persist": 7.714,
-        "current context": 137.839,
-        "domain sources": 155.582,
-        "market sources": 130.558
+        "assemble + persist": 7.212,
+        "current context": 155.535,
+        "domain sources": 166.623,
+        "market sources": 122.818
       }
     },
     "evidence": {
       "artifact_current": false,
-      "artifact_editorially_current": true,
+      "artifact_editorially_current": false,
       "artifact_status": "validated",
       "editorial_refresh": {
-        "candidate_domains": [],
+        "candidate_domains": [
+          "market",
+          "finance",
+          "compute"
+        ],
         "current_event_ids": [
           "auto-2026-12-23-de61919e315f",
-          "auto-2026-12-21-3e69e53ddcbc",
           "auto-2026-12-22-69ad46405f1a",
-          "auto-2026-12-20-49800ff59556",
-          "auto-2026-12-21-cd31e0575394",
+          "auto-2026-12-20-6c372da10e07",
+          "auto-2026-12-28-ea092a1f8c7a",
           "auto-2026-12-22-8ec6baab9659",
-          "auto-2026-12-17-47d0460defc3",
           "auto-2026-12-22-ab733041ab18",
-          "auto-2026-12-21-f2f11543ce7b",
-          "auto-2026-12-17-31a1ffdfe5e0",
+          "auto-2026-12-28-97dbb72399bd",
           "auto-2026-12-22-b38ae8c81df2",
           "auto-2026-12-22-b0500f366e03",
-          "auto-2026-12-21-4eb2b3d0a8a8",
-          "auto-2026-12-21-9314289af7cc",
-          "auto-2026-12-21-601feaa2135e",
-          "auto-2026-12-21-9a74e6838411",
           "auto-2026-12-22-f507b7922917",
           "auto-2026-12-22-d183672dcbb8",
           "auto-2026-12-22-2b9b4de15145",
           "auto-2026-12-23-443214fc4d95",
           "auto-2026-12-22-e400d5f01d8c",
-          "auto-2026-12-21-1a0d2633cf0b",
+          "auto-2026-12-22-9d267afbe438",
+          "auto-2026-12-22-0baef153f603",
           "auto-2026-12-23-5c6136e58514",
-          "auto-2026-12-21-9ddcf0e13d41",
           "auto-2026-12-23-1882dc914f92",
           "auto-2026-12-23-0a855bd60a6f",
           "auto-2026-12-22-44097c3e9a3c",
-          "auto-2026-12-21-e7b6a37515a0",
-          "auto-2026-12-21-966ec58562de",
-          "auto-2026-12-21-85111c00a13e",
-          "auto-2026-12-21-8135115995ac",
-          "auto-2026-12-21-2c1d7e98390f",
-          "auto-2026-12-19-8893793c3ddc",
+          "auto-2026-12-28-c682c246fa1f",
+          "auto-2026-12-28-4fba167ba220",
+          "auto-2026-12-28-337961904f3e",
+          "auto-2026-12-27-c39585faa32a",
           "auto-2026-12-24-d51e892f8d3e",
           "auto-2026-12-23-c724251c4e62",
           "auto-2026-12-23-b9720f16be65",
+          "auto-2026-12-23-b87b33f4ad21",
           "auto-2026-12-23-b7243a25b74c",
           "auto-2026-12-23-96f1c768faf0",
           "auto-2026-12-23-695404c7c4f7",
           "auto-2026-12-23-1a5b68ea1a6e",
           "auto-2026-12-22-302f4f3f0827",
           "auto-2026-12-22-2f6c218c858d",
-          "auto-2026-12-22-fc0fd1503a5d",
-          "auto-2026-12-21-79408eea5cf7",
-          "auto-2026-12-21-461616c3bcbc",
-          "auto-2026-12-21-2f82965c8f52",
-          "auto-2026-12-21-1b2a3736d437",
-          "auto-2026-12-21-0db6da0001bb",
-          "auto-2026-12-20-aff5a3750861",
-          "auto-2026-12-17-b2d59ca51b49",
-          "auto-2026-12-16-10104ff2c9c2",
+          "auto-2026-12-28-f464084f6d47",
+          "auto-2026-12-28-e2f94e7392a6",
+          "auto-2026-12-28-a83f3505c0b7",
+          "auto-2026-12-28-6251dcfdea9a",
+          "auto-2026-12-28-61d88c92eada",
+          "auto-2026-12-28-374112ca320f",
+          "auto-2026-12-28-0bb351876663",
           "auto-2026-12-23-ea254888870e",
           "auto-2026-12-23-577984e25167",
+          "auto-2026-12-22-ee16ddd86672",
           "auto-2026-12-22-4bc7c9bf2959",
-          "auto-2026-12-21-cbe2bd6292fb",
-          "auto-2026-12-21-ba4047db7c87",
           "auto-2026-12-21-a6b57f87eb3b",
-          "auto-2026-12-21-8dbee7932d9b",
-          "auto-2026-12-21-133f3b62db6f",
-          "auto-2026-12-17-ee2885b4b7d4",
-          "auto-2026-12-16-de3c67f9c68a"
+          "auto-2026-12-21-8279ad19b820"
         ],
-        "material_domains": [],
-        "new_event_domains": [],
-        "new_event_ids": [],
-        "reason": "no_material_editorial_change",
-        "refresh_needed": false
+        "material_domains": [
+          "finance"
+        ],
+        "new_event_domains": [
+          "market",
+          "finance",
+          "compute"
+        ],
+        "new_event_ids": [
+          "auto-2026-12-20-6c372da10e07",
+          "auto-2026-12-28-ea092a1f8c7a",
+          "auto-2026-12-28-97dbb72399bd",
+          "auto-2026-12-22-9d267afbe438",
+          "auto-2026-12-22-0baef153f603",
+          "auto-2026-12-28-c682c246fa1f",
+          "auto-2026-12-28-4fba167ba220",
+          "auto-2026-12-28-337961904f3e",
+          "auto-2026-12-27-c39585faa32a",
+          "auto-2026-12-23-b87b33f4ad21",
+          "auto-2026-12-28-f464084f6d47",
+          "auto-2026-12-28-e2f94e7392a6",
+          "auto-2026-12-28-a83f3505c0b7",
+          "auto-2026-12-28-6251dcfdea9a",
+          "auto-2026-12-28-61d88c92eada",
+          "auto-2026-12-28-374112ca320f",
+          "auto-2026-12-28-0bb351876663",
+          "auto-2026-12-22-ee16ddd86672",
+          "auto-2026-12-21-8279ad19b820"
+        ],
+        "reason": "material_findings+new_developments",
+        "refresh_needed": true
       },
-      "elapsed_sec": 0.151,
+      "elapsed_sec": 0.13,
       "materiality": {
         "baseline_available": true,
-        "change_count": 5,
+        "change_count": 8,
         "changes": [
+          {
+            "domain": "finance",
+            "fact_id": "finance.lender_strain",
+            "kind": "numeric_change",
+            "material": true,
+            "new_value": 22.37306477347057,
+            "old_value": 24.87306477347057,
+            "percentage_point_change": 2.5,
+            "relative_change": 0.10040160642570281
+          },
           {
             "domain": "market",
             "fact_id": "market.aei",
             "kind": "numeric_change",
             "material": false,
-            "new_value": 40.445909230638286,
+            "new_value": 40.39347689511733,
             "old_value": 40.43815612556612,
             "percentage_point_change": 0.0,
             "relative_change": 0.0
@@ -1687,48 +1802,68 @@
             "fact_id": "market.effective_firms",
             "kind": "numeric_change",
             "material": false,
-            "new_value": 19.715895065247462,
+            "new_value": 19.765988791283725,
             "old_value": 19.716018460800697,
             "percentage_point_change": null,
-            "relative_change": 6.258644638635481e-06
+            "relative_change": 0.0025345041435408714
           },
           {
             "domain": "market",
             "fact_id": "market.equal_weight_return",
             "kind": "numeric_change",
             "material": false,
-            "new_value": 0.14640233240930903,
+            "new_value": 0.1468597886813159,
             "old_value": 0.14632215284214553,
-            "percentage_point_change": 0.0,
-            "relative_change": 0.0
+            "percentage_point_change": 0.09999999999999964,
+            "relative_change": 0.006849315068493127
+          },
+          {
+            "domain": "market",
+            "fact_id": "market.median_return",
+            "kind": "numeric_change",
+            "material": false,
+            "new_value": 0.11901141430375883,
+            "old_value": 0.11266026078634717,
+            "percentage_point_change": 0.5999999999999996,
+            "relative_change": 0.05309734513274333
+          },
+          {
+            "domain": "market",
+            "fact_id": "market.positive_breadth",
+            "kind": "numeric_change",
+            "material": false,
+            "new_value": 0.6305418719211823,
+            "old_value": 0.6354679802955665,
+            "percentage_point_change": 0.3999999999999986,
+            "relative_change": 0.006299212598425174
           },
           {
             "domain": "market",
             "fact_id": "market.pressure",
             "kind": "numeric_change",
             "material": false,
-            "new_value": 44.96013960723638,
+            "new_value": 45.24502723629228,
             "old_value": 44.95509684489829,
-            "percentage_point_change": 0.0,
-            "relative_change": 0.0
+            "percentage_point_change": 0.20000000000000284,
+            "relative_change": 0.004444444444444508
           },
           {
             "domain": "market",
             "fact_id": "market.top_10_share",
             "kind": "numeric_change",
             "material": false,
-            "new_value": 0.624554729470668,
+            "new_value": 0.6232575306128196,
             "old_value": 0.6245525586721818,
-            "percentage_point_change": 0.0,
-            "relative_change": 0.0
+            "percentage_point_change": 0.20000000000000284,
+            "relative_change": 0.0032000000000000457
           }
         ],
-        "current_snapshot_id": "c563b1577ff8f51684fd020e",
-        "decision": "reuse_immaterial_change",
+        "current_snapshot_id": "c20f100ee4d436075561d6af",
+        "decision": "generate_material_change",
         "exact_match": false,
-        "immaterial_change_count": 5,
-        "material": false,
-        "material_change_count": 0,
+        "immaterial_change_count": 7,
+        "material": true,
+        "material_change_count": 1,
         "percentage_point_threshold": 2.0,
         "previous_snapshot_id": "a3af650bff2f9713bae235d6",
         "relative_change_threshold": 0.1,
@@ -1737,30 +1872,37 @@
       "status": "passed"
     },
     "openai": {
-      "reason": "evidence_change_below_materiality_threshold",
-      "status": "skipped"
+      "api_status": "completed",
+      "attempt_id": "20261228T232611470799Z_c20f100e_1dccea23",
+      "elapsed_sec": 31.833,
+      "stage": "",
+      "status": "validated",
+      "validation": {
+        "checked_passages": 11,
+        "diagnostics": [],
+        "hard_errors": [],
+        "hard_failures": [],
+        "passed": true,
+        "publication_policy": "minimal_grounding_and_sanity_gate",
+        "validator_version": "6.0.3"
+      },
+      "validation_status": "passed"
     },
     "publication": {
       "editorial_refresh_status": "current",
       "read_status": "new_or_current_read_ready",
       "status": "ready",
       "transaction_boundary": "git_commit"
-    },
-    "publication_lease": {
-      "expires_at": "2026-12-26T19:23:37.882739+00:00",
-      "published_at": "2026-12-25T19:23:37.882739+00:00",
-      "reason": "publishable_evidence_change_immaterial_no_paid_call",
-      "status": "renewed"
     }
   },
   "publish_ready": true,
   "result": "publish_ready",
-  "run_id": "20261225T191624Z_d4b93009",
+  "run_id": "20261228T231836Z_11afc8c6",
   "schedule": {
     "time": "08:07",
     "timezone": "America/New_York"
   },
-  "started_at_utc": "2026-12-25T19:16:24.074817+00:00",
+  "started_at_utc": "2026-12-28T23:18:36.062365+00:00",
   "trigger": "schedule",
   "warnings": [
     "water: HTTPError: 403 Client Error: Forbidden for url: https://www.eia.gov/electricity/data/water/",
@@ -1768,7 +1910,7 @@
     "refresh node grid_storage: HTTPError: 403 Client Error: Forbidden for url: https://www.eia.gov/electricity/data/eia860m/; HTTPError: 403 Client Error: Forbidden for url: https://www.eia.gov/electricity/monthly/xls/table_6_03.xlsx; HTTPError: 403 Client Error: Forbidden for url: https://www.eia.gov/electricity/wholesale/xls/archive/ice_electric-2025final.xlsx; HTTPError: 403 Client Error: Forbidden for url: https://www.eia.gov/naturalgas/data.php; HTTPError: 403 Client Error: Forbidden for url: https://www.eia.gov/naturalgas/importsexports/liquefactioncapacity/U.S.liquefactioncapacity.xlsx; HTTPError: 403 Client Error: Forbidden for url: https://www.eia.gov/naturalgas/storage/EIA-StoragePlan.xlsx; generators: HTTPError: 403 Client Error: Forbidden for url: https://www.eia.gov/electricity/data/eia860m/; capacity_changes: HTTPError: 403 Client Error: Forbidden for url: https://www.eia.gov/electricity/monthly/xls/table_6_03.xlsx; wholesale_prices: HTTPError: 403 Client Error: Forbidden for url: https://www.eia.gov/electricity/wholesale/xls/archive/ice_electric-2025final.xlsx; gas_pipeline: HTTPError: 403 Client Error: Forbidden for url: https://www.eia.gov/naturalgas/data.php; lng_projects: HTTPError: 403 Client Error: Forbidden for url: https://www.eia.gov/naturalgas/importsexports/liquefactioncapacity/U.S.liquefactioncapacity.xlsx; gas_storage_projects: HTTPError: 403 Client Error: Forbidden for url: https://www.eia.gov/naturalgas/storage/EIA-StoragePlan.xlsx",
     "refresh node water: HTTPError: 403 Client Error: Forbidden for url: https://www.eia.gov/electricity/data/water/",
     "refresh node yfinance: Incomplete market/issuer coverage",
-    "refresh node current_context: Publisher feed contains no attributable article links; HTTPError: HTTP Error 429: Too Many Requests; Unreadable XML feed: not well-formed (invalid token): line 1, column 41",
-    "snapshot yfinance: YFinance refreshed partially and retained current-best market state. Live=202/203; retained ticker rows=1; missing tickers=0; retained field fills=15."
+    "refresh node current_context: Publisher feed contains no attributable article links",
+    "snapshot yfinance: YFinance refreshed partially and retained current-best market state. Live=201/203; retained ticker rows=2; missing tickers=0; retained field fills=15."
   ]
 }
