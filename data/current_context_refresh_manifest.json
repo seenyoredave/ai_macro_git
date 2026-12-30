@@ -1,7 +1,7 @@
 {
-  "as_of": "2026-12-29",
+  "as_of": "2026-12-30",
   "audit_path": "data/current_context_candidate_audit.csv",
-  "candidate_count": 2756,
+  "candidate_count": 2806,
   "continuity": {
     "attempted": 0,
     "domains": [],
@@ -13,23 +13,22 @@
     "available_events_by_tier": {},
     "expanded_discovery_required": true,
     "hard_window_days": 10,
-    "new_selected_domain_count": 5,
+    "new_selected_domain_count": 7,
     "preferred_window_days": 7,
     "reader_domain_count": 7,
     "reader_domains": [
       "compute",
       "data_center",
-      "economic_impact",
       "finance",
       "grid_storage",
       "market",
-      "power"
+      "power",
+      "workforce"
     ],
-    "retained_baseline_domain_count": 7,
+    "retained_baseline_domain_count": 6,
     "retained_baseline_domains": [
       "compute",
       "data_center",
-      "economic_impact",
       "finance",
       "grid_storage",
       "market",
@@ -40,13 +39,15 @@
       "market",
       "finance",
       "compute",
+      "data_center",
       "power",
-      "grid_storage"
+      "grid_storage",
+      "workforce"
     ],
     "selected_domains_by_tier": {},
-    "selected_event_count": 11,
+    "selected_event_count": 9,
     "selected_events_by_tier": {
-      "A": 5,
+      "A": 3,
       "C": 6
     },
     "selection_basis": "all_grounded_events",
@@ -97,7 +98,7 @@
     {
       "domain": "connectivity",
       "error": "",
-      "item_count": 15,
+      "item_count": 20,
       "lookback_days": 10,
       "provider": "google_news",
       "query": "(data center fiber OR AI fiber backbone OR cloud fiber network)",
@@ -106,7 +107,7 @@
     {
       "domain": "connectivity",
       "error": "",
-      "item_count": 15,
+      "item_count": 17,
       "lookback_days": 10,
       "provider": "google_news",
       "query": "(submarine cable cloud OR submarine cable data center OR cable landing station)",
@@ -142,7 +143,7 @@
     {
       "domain": "grid_storage",
       "error": "",
-      "item_count": 22,
+      "item_count": 23,
       "lookback_days": 10,
       "provider": "primary_feed",
       "query": "https://www.eia.gov/rss/todayinenergy.xml",
@@ -178,7 +179,7 @@
     {
       "domain": "grid_storage",
       "error": "",
-      "item_count": 50,
+      "item_count": 48,
       "lookback_days": 10,
       "provider": "google_news",
       "query": "(data center interconnection OR AI interconnection queue OR large load interconnection)",
@@ -259,7 +260,7 @@
     {
       "domain": "water",
       "error": "",
-      "item_count": 67,
+      "item_count": 62,
       "lookback_days": 10,
       "provider": "google_news",
       "query": "(data center water OR data center wastewater OR data center cooling water)",
@@ -268,7 +269,7 @@
     {
       "domain": "water",
       "error": "",
-      "item_count": 5,
+      "item_count": 4,
       "lookback_days": 10,
       "provider": "google_news",
       "query": "(industrial water permit data center OR water reuse data center)",
@@ -331,7 +332,7 @@
     {
       "domain": "data_center",
       "error": "",
-      "item_count": 54,
+      "item_count": 52,
       "lookback_days": 10,
       "provider": "google_news",
       "query": "(data center construction OR data center campus OR hyperscale campus)",
@@ -340,7 +341,7 @@
     {
       "domain": "data_center",
       "error": "",
-      "item_count": 63,
+      "item_count": 60,
       "lookback_days": 10,
       "provider": "google_news",
       "query": "(data center permit OR data center moratorium OR data center zoning)",
@@ -358,7 +359,7 @@
     {
       "domain": "data_center",
       "error": "",
-      "item_count": 65,
+      "item_count": 62,
       "lookback_days": 10,
       "provider": "google_news",
       "query": "(data center project delay OR data center cancellation OR data center approval)",
@@ -376,7 +377,7 @@
     {
       "domain": "power",
       "error": "",
-      "item_count": 22,
+      "item_count": 23,
       "lookback_days": 10,
       "provider": "primary_feed",
       "query": "https://www.eia.gov/rss/todayinenergy.xml",
@@ -412,7 +413,7 @@
     {
       "domain": "power",
       "error": "",
-      "item_count": 64,
+      "item_count": 60,
       "lookback_days": 10,
       "provider": "google_news",
       "query": "(data center electricity demand OR AI electricity demand OR utility load forecast data center)",
@@ -421,7 +422,7 @@
     {
       "domain": "power",
       "error": "",
-      "item_count": 35,
+      "item_count": 46,
       "lookback_days": 10,
       "provider": "google_news",
       "query": "(data center power purchase agreement OR AI power contract OR hyperscaler power)",
@@ -430,7 +431,7 @@
     {
       "domain": "power",
       "error": "",
-      "item_count": 51,
+      "item_count": 54,
       "lookback_days": 10,
       "provider": "google_news",
       "query": "(power generation data center OR gas turbine data center OR nuclear data center)",
@@ -439,7 +440,7 @@
     {
       "domain": "power",
       "error": "",
-      "item_count": 0,
+      "item_count": 1,
       "lookback_days": 10,
       "provider": "google_news",
       "query": "(electricity price data center OR power price industrial load)",
@@ -452,6 +453,78 @@
       "lookback_days": 10,
       "provider": "bing_news",
       "query": "(data center electricity demand OR AI electricity demand OR utility load forecast data center)",
+      "status": "ok"
+    },
+    {
+      "domain": "compute",
+      "error": "",
+      "item_count": 30,
+      "lookback_days": 10,
+      "provider": "publisher_feed",
+      "query": "https://www.cnbc.com/id/19854910/device/rss/rss.html",
+      "status": "ok"
+    },
+    {
+      "domain": "compute",
+      "error": "",
+      "item_count": 10,
+      "lookback_days": 10,
+      "provider": "publisher_feed",
+      "query": "https://semiengineering.com/feed/",
+      "status": "ok"
+    },
+    {
+      "domain": "compute",
+      "error": "",
+      "item_count": 39,
+      "lookback_days": 10,
+      "provider": "google_news",
+      "query": "(AI chips OR GPU supply OR AI accelerator supply OR HBM AI)",
+      "status": "ok"
+    },
+    {
+      "domain": "compute",
+      "error": "",
+      "item_count": 44,
+      "lookback_days": 10,
+      "provider": "google_news",
+      "query": "(semiconductor fab AI OR advanced packaging AI OR foundry AI)",
+      "status": "ok"
+    },
+    {
+      "domain": "compute",
+      "error": "",
+      "item_count": 68,
+      "lookback_days": 10,
+      "provider": "google_news",
+      "query": "(AI chip export controls OR semiconductor export restrictions)",
+      "status": "ok"
+    },
+    {
+      "domain": "compute",
+      "error": "",
+      "item_count": 16,
+      "lookback_days": 10,
+      "provider": "google_news",
+      "query": "(Nvidia AMD Broadcom TSMC AI capacity OR semiconductor capacity AI)",
+      "status": "ok"
+    },
+    {
+      "domain": "compute",
+      "error": "",
+      "item_count": 0,
+      "lookback_days": 10,
+      "provider": "bing_news",
+      "query": "(AI chips OR GPU supply OR AI accelerator supply OR HBM AI)",
+      "status": "ok"
+    },
+    {
+      "domain": "compute",
+      "error": "",
+      "item_count": 20,
+      "lookback_days": 10,
+      "provider": "yahoo_finance",
+      "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=NVDA,MSFT,GOOGL,AMZN,META,AMD,AVGO,TSM&region=US&lang=en-US",
       "status": "ok"
     },
     {
@@ -484,7 +557,7 @@
     {
       "domain": "adoption",
       "error": "",
-      "item_count": 57,
+      "item_count": 58,
       "lookback_days": 10,
       "provider": "google_news",
       "query": "(enterprise AI adoption OR business AI use OR generative AI adoption)",
@@ -493,7 +566,7 @@
     {
       "domain": "adoption",
       "error": "",
-      "item_count": 5,
+      "item_count": 8,
       "lookback_days": 10,
       "provider": "google_news",
       "query": "(AI deployment survey business OR enterprise AI survey)",
@@ -502,7 +575,7 @@
     {
       "domain": "adoption",
       "error": "",
-      "item_count": 8,
+      "item_count": 6,
       "lookback_days": 10,
       "provider": "google_news",
       "query": "(AI agents enterprise deployment OR AI copilots business use)",
@@ -511,7 +584,7 @@
     {
       "domain": "adoption",
       "error": "",
-      "item_count": 6,
+      "item_count": 3,
       "lookback_days": 10,
       "provider": "google_news",
       "query": "(company AI rollout OR AI implementation enterprise)",
@@ -556,7 +629,7 @@
     {
       "domain": "market",
       "error": "",
-      "item_count": 10,
+      "item_count": 9,
       "lookback_days": 10,
       "provider": "tier2_outbound",
       "query": "https://www.techmeme.com/feed.xml",
@@ -574,7 +647,7 @@
     {
       "domain": "market",
       "error": "",
-      "item_count": 30,
+      "item_count": 36,
       "lookback_days": 10,
       "provider": "google_news",
       "query": "(AI earnings OR AI guidance OR semiconductor earnings OR cloud earnings)",
@@ -610,7 +683,7 @@
     {
       "domain": "market",
       "error": "",
-      "item_count": 34,
+      "item_count": 30,
       "lookback_days": 10,
       "provider": "google_news",
       "query": "(AI stocks rally OR AI stocks selloff OR AI valuation OR market breadth technology)",
@@ -619,7 +692,7 @@
     {
       "domain": "market",
       "error": "",
-      "item_count": 54,
+      "item_count": 38,
       "lookback_days": 10,
       "provider": "google_news",
       "query": "((OpenAI OR Anthropic OR xAI OR Google DeepMind) (AI safety OR AI development OR slowdown OR pause OR pacing OR regulation OR risk))",
@@ -628,7 +701,7 @@
     {
       "domain": "market",
       "error": "",
-      "item_count": 45,
+      "item_count": 52,
       "lookback_days": 10,
       "provider": "google_news",
       "query": "((Sam Altman OR Dario Amodei OR Elon Musk OR Demis Hassabis OR Jensen Huang) AI)",
@@ -650,6 +723,168 @@
       "lookback_days": 10,
       "provider": "yahoo_finance",
       "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=NVDA,MSFT,GOOGL,AMZN,META,AMD,AVGO,TSM&region=US&lang=en-US",
+      "status": "ok"
+    },
+    {
+      "domain": "workforce",
+      "error": "",
+      "item_count": 1,
+      "lookback_days": 10,
+      "provider": "primary_feed",
+      "query": "https://www.bls.gov/feed/bls_latest.rss",
+      "status": "ok"
+    },
+    {
+      "domain": "workforce",
+      "error": "",
+      "item_count": 10,
+      "lookback_days": 10,
+      "provider": "primary_feed",
+      "query": "https://www.census.gov/content/census/en/newsroom/press-releases.xml",
+      "status": "ok"
+    },
+    {
+      "domain": "workforce",
+      "error": "",
+      "item_count": 30,
+      "lookback_days": 10,
+      "provider": "publisher_feed",
+      "query": "https://www.cnbc.com/id/100003114/device/rss/rss.html",
+      "status": "ok"
+    },
+    {
+      "domain": "workforce",
+      "error": "",
+      "item_count": 30,
+      "lookback_days": 10,
+      "provider": "publisher_feed",
+      "query": "https://www.cnbc.com/id/19854910/device/rss/rss.html",
+      "status": "ok"
+    },
+    {
+      "domain": "workforce",
+      "error": "",
+      "item_count": 13,
+      "lookback_days": 10,
+      "provider": "google_news",
+      "query": "(AI jobs OR AI employment OR AI layoffs OR AI hiring)",
+      "status": "ok"
+    },
+    {
+      "domain": "workforce",
+      "error": "",
+      "item_count": 0,
+      "lookback_days": 10,
+      "provider": "google_news",
+      "query": "(semiconductor jobs OR data center jobs OR AI infrastructure workforce)",
+      "status": "ok"
+    },
+    {
+      "domain": "workforce",
+      "error": "",
+      "item_count": 69,
+      "lookback_days": 10,
+      "provider": "google_news",
+      "query": "(AI wages OR AI skills OR AI occupations OR labor market AI)",
+      "status": "ok"
+    },
+    {
+      "domain": "workforce",
+      "error": "",
+      "item_count": 6,
+      "lookback_days": 10,
+      "provider": "google_news",
+      "query": "(automation jobs AI OR generative AI labor market)",
+      "status": "ok"
+    },
+    {
+      "domain": "workforce",
+      "error": "",
+      "item_count": 0,
+      "lookback_days": 10,
+      "provider": "bing_news",
+      "query": "(AI jobs OR AI employment OR AI layoffs OR AI hiring)",
+      "status": "ok"
+    },
+    {
+      "domain": "economic_impact",
+      "error": "",
+      "item_count": 1,
+      "lookback_days": 10,
+      "provider": "primary_feed",
+      "query": "https://www.bls.gov/feed/bls_latest.rss",
+      "status": "ok"
+    },
+    {
+      "domain": "economic_impact",
+      "error": "",
+      "item_count": 10,
+      "lookback_days": 10,
+      "provider": "primary_feed",
+      "query": "https://www.census.gov/content/census/en/newsroom/press-releases.xml",
+      "status": "ok"
+    },
+    {
+      "domain": "economic_impact",
+      "error": "",
+      "item_count": 30,
+      "lookback_days": 10,
+      "provider": "publisher_feed",
+      "query": "https://www.cnbc.com/id/100003114/device/rss/rss.html",
+      "status": "ok"
+    },
+    {
+      "domain": "economic_impact",
+      "error": "",
+      "item_count": 30,
+      "lookback_days": 10,
+      "provider": "publisher_feed",
+      "query": "https://www.cnbc.com/id/19854910/device/rss/rss.html",
+      "status": "ok"
+    },
+    {
+      "domain": "economic_impact",
+      "error": "",
+      "item_count": 58,
+      "lookback_days": 10,
+      "provider": "google_news",
+      "query": "(AI productivity OR generative AI productivity OR labor productivity AI)",
+      "status": "ok"
+    },
+    {
+      "domain": "economic_impact",
+      "error": "",
+      "item_count": 3,
+      "lookback_days": 10,
+      "provider": "google_news",
+      "query": "(AI GDP OR AI economic output OR AI value added)",
+      "status": "ok"
+    },
+    {
+      "domain": "economic_impact",
+      "error": "",
+      "item_count": 6,
+      "lookback_days": 10,
+      "provider": "google_news",
+      "query": "(AI investment productivity OR software investment productivity)",
+      "status": "ok"
+    },
+    {
+      "domain": "economic_impact",
+      "error": "",
+      "item_count": 1,
+      "lookback_days": 10,
+      "provider": "google_news",
+      "query": "(AI unit labor cost OR AI compensation OR AI income)",
+      "status": "ok"
+    },
+    {
+      "domain": "economic_impact",
+      "error": "",
+      "item_count": 0,
+      "lookback_days": 10,
+      "provider": "bing_news",
+      "query": "(AI productivity OR generative AI productivity OR labor productivity AI)",
       "status": "ok"
     },
     {
@@ -700,7 +935,7 @@
     {
       "domain": "finance",
       "error": "",
-      "item_count": 59,
+      "item_count": 67,
       "lookback_days": 10,
       "provider": "google_news",
       "query": "(data center debt OR AI infrastructure financing OR project finance data center)",
@@ -709,7 +944,7 @@
     {
       "domain": "finance",
       "error": "",
-      "item_count": 8,
+      "item_count": 7,
       "lookback_days": 10,
       "provider": "google_news",
       "query": "(AI data center leases OR uncommenced leases OR contractual commitments OR forward commitments)",
@@ -718,7 +953,7 @@
     {
       "domain": "finance",
       "error": "",
-      "item_count": 17,
+      "item_count": 15,
       "lookback_days": 10,
       "provider": "google_news",
       "query": "(private credit technology OR private credit data center)",
@@ -727,7 +962,7 @@
     {
       "domain": "finance",
       "error": "",
-      "item_count": 0,
+      "item_count": 2,
       "lookback_days": 10,
       "provider": "google_news",
       "query": "(AI venture funding OR AI private equity OR AI fundraise)",
@@ -788,240 +1023,6 @@
       "status": "ok"
     },
     {
-      "domain": "workforce",
-      "error": "",
-      "item_count": 1,
-      "lookback_days": 10,
-      "provider": "primary_feed",
-      "query": "https://www.bls.gov/feed/bls_latest.rss",
-      "status": "ok"
-    },
-    {
-      "domain": "workforce",
-      "error": "",
-      "item_count": 10,
-      "lookback_days": 10,
-      "provider": "primary_feed",
-      "query": "https://www.census.gov/content/census/en/newsroom/press-releases.xml",
-      "status": "ok"
-    },
-    {
-      "domain": "workforce",
-      "error": "",
-      "item_count": 30,
-      "lookback_days": 10,
-      "provider": "publisher_feed",
-      "query": "https://www.cnbc.com/id/100003114/device/rss/rss.html",
-      "status": "ok"
-    },
-    {
-      "domain": "workforce",
-      "error": "",
-      "item_count": 30,
-      "lookback_days": 10,
-      "provider": "publisher_feed",
-      "query": "https://www.cnbc.com/id/19854910/device/rss/rss.html",
-      "status": "ok"
-    },
-    {
-      "domain": "workforce",
-      "error": "",
-      "item_count": 10,
-      "lookback_days": 10,
-      "provider": "google_news",
-      "query": "(AI jobs OR AI employment OR AI layoffs OR AI hiring)",
-      "status": "ok"
-    },
-    {
-      "domain": "workforce",
-      "error": "",
-      "item_count": 0,
-      "lookback_days": 10,
-      "provider": "google_news",
-      "query": "(semiconductor jobs OR data center jobs OR AI infrastructure workforce)",
-      "status": "ok"
-    },
-    {
-      "domain": "workforce",
-      "error": "",
-      "item_count": 67,
-      "lookback_days": 10,
-      "provider": "google_news",
-      "query": "(AI wages OR AI skills OR AI occupations OR labor market AI)",
-      "status": "ok"
-    },
-    {
-      "domain": "workforce",
-      "error": "",
-      "item_count": 5,
-      "lookback_days": 10,
-      "provider": "google_news",
-      "query": "(automation jobs AI OR generative AI labor market)",
-      "status": "ok"
-    },
-    {
-      "domain": "workforce",
-      "error": "",
-      "item_count": 0,
-      "lookback_days": 10,
-      "provider": "bing_news",
-      "query": "(AI jobs OR AI employment OR AI layoffs OR AI hiring)",
-      "status": "ok"
-    },
-    {
-      "domain": "compute",
-      "error": "",
-      "item_count": 30,
-      "lookback_days": 10,
-      "provider": "publisher_feed",
-      "query": "https://www.cnbc.com/id/19854910/device/rss/rss.html",
-      "status": "ok"
-    },
-    {
-      "domain": "compute",
-      "error": "",
-      "item_count": 10,
-      "lookback_days": 10,
-      "provider": "publisher_feed",
-      "query": "https://semiengineering.com/feed/",
-      "status": "ok"
-    },
-    {
-      "domain": "compute",
-      "error": "",
-      "item_count": 44,
-      "lookback_days": 10,
-      "provider": "google_news",
-      "query": "(AI chips OR GPU supply OR AI accelerator supply OR HBM AI)",
-      "status": "ok"
-    },
-    {
-      "domain": "compute",
-      "error": "",
-      "item_count": 33,
-      "lookback_days": 10,
-      "provider": "google_news",
-      "query": "(semiconductor fab AI OR advanced packaging AI OR foundry AI)",
-      "status": "ok"
-    },
-    {
-      "domain": "compute",
-      "error": "",
-      "item_count": 69,
-      "lookback_days": 10,
-      "provider": "google_news",
-      "query": "(AI chip export controls OR semiconductor export restrictions)",
-      "status": "ok"
-    },
-    {
-      "domain": "compute",
-      "error": "",
-      "item_count": 18,
-      "lookback_days": 10,
-      "provider": "google_news",
-      "query": "(Nvidia AMD Broadcom TSMC AI capacity OR semiconductor capacity AI)",
-      "status": "ok"
-    },
-    {
-      "domain": "compute",
-      "error": "",
-      "item_count": 0,
-      "lookback_days": 10,
-      "provider": "bing_news",
-      "query": "(AI chips OR GPU supply OR AI accelerator supply OR HBM AI)",
-      "status": "ok"
-    },
-    {
-      "domain": "compute",
-      "error": "",
-      "item_count": 20,
-      "lookback_days": 10,
-      "provider": "yahoo_finance",
-      "query": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=NVDA,MSFT,GOOGL,AMZN,META,AMD,AVGO,TSM&region=US&lang=en-US",
-      "status": "ok"
-    },
-    {
-      "domain": "economic_impact",
-      "error": "",
-      "item_count": 1,
-      "lookback_days": 10,
-      "provider": "primary_feed",
-      "query": "https://www.bls.gov/feed/bls_latest.rss",
-      "status": "ok"
-    },
-    {
-      "domain": "economic_impact",
-      "error": "",
-      "item_count": 10,
-      "lookback_days": 10,
-      "provider": "primary_feed",
-      "query": "https://www.census.gov/content/census/en/newsroom/press-releases.xml",
-      "status": "ok"
-    },
-    {
-      "domain": "economic_impact",
-      "error": "",
-      "item_count": 30,
-      "lookback_days": 10,
-      "provider": "publisher_feed",
-      "query": "https://www.cnbc.com/id/100003114/device/rss/rss.html",
-      "status": "ok"
-    },
-    {
-      "domain": "economic_impact",
-      "error": "",
-      "item_count": 30,
-      "lookback_days": 10,
-      "provider": "publisher_feed",
-      "query": "https://www.cnbc.com/id/19854910/device/rss/rss.html",
-      "status": "ok"
-    },
-    {
-      "domain": "economic_impact",
-      "error": "",
-      "item_count": 59,
-      "lookback_days": 10,
-      "provider": "google_news",
-      "query": "(AI productivity OR generative AI productivity OR labor productivity AI)",
-      "status": "ok"
-    },
-    {
-      "domain": "economic_impact",
-      "error": "",
-      "item_count": 2,
-      "lookback_days": 10,
-      "provider": "google_news",
-      "query": "(AI GDP OR AI economic output OR AI value added)",
-      "status": "ok"
-    },
-    {
-      "domain": "economic_impact",
-      "error": "",
-      "item_count": 5,
-      "lookback_days": 10,
-      "provider": "google_news",
-      "query": "(AI investment productivity OR software investment productivity)",
-      "status": "ok"
-    },
-    {
-      "domain": "economic_impact",
-      "error": "",
-      "item_count": 2,
-      "lookback_days": 10,
-      "provider": "google_news",
-      "query": "(AI unit labor cost OR AI compensation OR AI income)",
-      "status": "ok"
-    },
-    {
-      "domain": "economic_impact",
-      "error": "",
-      "item_count": 0,
-      "lookback_days": 10,
-      "provider": "bing_news",
-      "query": "(AI productivity OR generative AI productivity OR labor productivity AI)",
-      "status": "ok"
-    },
-    {
       "domain": "global",
       "error": "",
       "item_count": 0,
@@ -1033,7 +1034,7 @@
     {
       "domain": "global",
       "error": "",
-      "item_count": 55,
+      "item_count": 61,
       "lookback_days": 10,
       "provider": "google_news",
       "query": "(\"Sam Altman\" OR \"Dario Amodei\" OR \"Jensen Huang\" OR \"Satya Nadella\" OR \"Sundar Pichai\" OR \"Mark Zuckerberg\" OR \"Elon Musk\" OR \"Demis Hassabis\") AI",
@@ -1042,7 +1043,7 @@
     {
       "domain": "global",
       "error": "",
-      "item_count": 60,
+      "item_count": 62,
       "lookback_days": 10,
       "provider": "google_news",
       "query": "(AI slowdown OR AI pause OR AI safety OR AI regulation OR AI development pace OR AI race)",
@@ -1051,7 +1052,7 @@
     {
       "domain": "global",
       "error": "",
-      "item_count": 30,
+      "item_count": 62,
       "lookback_days": 10,
       "provider": "google_news",
       "query": "(AI stocks OR semiconductor stocks OR AI infrastructure spending OR AI capex)",
@@ -1060,7 +1061,7 @@
     {
       "domain": "global",
       "error": "",
-      "item_count": 9,
+      "item_count": 10,
       "lookback_days": 10,
       "provider": "bing_news",
       "query": "(OpenAI OR Anthropic OR xAI OR \"Google DeepMind\" OR Nvidia OR Microsoft OR Google OR Meta OR Amazon) AI",
@@ -1177,7 +1178,7 @@
     {
       "domain": "approved_sources",
       "error": "",
-      "item_count": 11,
+      "item_count": 12,
       "lookback_days": 10,
       "provider": "bing_news",
       "query": "(AI OR \"artificial intelligence\" OR \"data center\" OR semiconductor OR electricity OR productivity) site:finance.yahoo.com",
@@ -1213,39 +1214,39 @@
   ],
   "fresh_selected_counts": {
     "adoption": 0,
-    "compute": 1,
+    "compute": 2,
     "connectivity": 0,
-    "data_center": 0,
+    "data_center": 1,
     "economic_impact": 0,
-    "finance": 2,
-    "grid_storage": 2,
-    "market": 5,
+    "finance": 1,
+    "grid_storage": 1,
+    "market": 2,
     "power": 1,
     "water": 0,
-    "workforce": 0
+    "workforce": 1
   },
   "grounding": {
-    "alternate_source_grounded": 5,
-    "approved_evidence_candidates": 170,
+    "alternate_source_grounded": 9,
+    "approved_evidence_candidates": 164,
     "approved_source_sweep_candidates": 0,
     "approved_source_sweep_grounded": 0,
-    "attempted": 103,
+    "attempted": 100,
     "by_domain": {
       "adoption": {
         "alternate_source_grounded": 0,
-        "approved_evidence_candidates": 4,
+        "approved_evidence_candidates": 3,
         "approved_source_sweep_candidates": 0,
-        "attempted": 5,
+        "attempted": 4,
         "direct_source_grounded": 0,
-        "discovered": 149,
-        "discovery_leads": 50,
+        "discovered": 141,
+        "discovery_leads": 41,
         "discovery_leads_resolved": 0,
-        "evidence_resolution_attempts": 1,
-        "failed": 5,
-        "metadata_qualified": 54,
+        "evidence_resolution_attempts": 0,
+        "failed": 4,
+        "metadata_qualified": 44,
         "metadata_rejection_reasons": [
           {
-            "count": 85,
+            "count": 87,
             "reason": "no domain relevance term"
           },
           {
@@ -1257,17 +1258,17 @@
             "reason": "missing traceable HTTPS article URL"
           }
         ],
-        "preground_duplicates_clustered": 1,
+        "preground_duplicates_clustered": 0,
         "preground_retained_duplicates_skipped": 0,
-        "preground_unique_candidates": 5,
+        "preground_unique_candidates": 4,
         "rejection_reasons": [
           {
-            "count": 4,
+            "count": 3,
             "reason": "syndicated source could not be verified"
           },
           {
             "count": 1,
-            "reason": "underlying source could not be established; approved headline metadata was not usable: indexed article requires a verified publisher publication date; alternate eligible evidence did not establish the event"
+            "reason": "underlying source could not be established; approved headline metadata was not usable: indexed article requires a verified publisher publication date"
           }
         ],
         "selected": 0,
@@ -1275,24 +1276,24 @@
         "trusted_headline_grounded": 0
       },
       "compute": {
-        "alternate_source_grounded": 2,
-        "approved_evidence_candidates": 35,
+        "alternate_source_grounded": 4,
+        "approved_evidence_candidates": 26,
         "approved_source_sweep_candidates": 0,
-        "attempted": 13,
+        "attempted": 12,
         "direct_source_grounded": 0,
-        "discovered": 242,
-        "discovery_leads": 58,
-        "discovery_leads_resolved": 0,
-        "evidence_resolution_attempts": 8,
-        "failed": 10,
-        "metadata_qualified": 93,
+        "discovered": 247,
+        "discovery_leads": 70,
+        "discovery_leads_resolved": 2,
+        "evidence_resolution_attempts": 5,
+        "failed": 6,
+        "metadata_qualified": 96,
         "metadata_rejection_reasons": [
           {
-            "count": 81,
+            "count": 80,
             "reason": "insufficient domain materiality"
           },
           {
-            "count": 66,
+            "count": 69,
             "reason": "no domain relevance term"
           },
           {
@@ -1300,30 +1301,22 @@
             "reason": "explicitly excluded"
           }
         ],
-        "preground_duplicates_clustered": 1,
-        "preground_retained_duplicates_skipped": 14,
-        "preground_unique_candidates": 13,
+        "preground_duplicates_clustered": 0,
+        "preground_retained_duplicates_skipped": 11,
+        "preground_unique_candidates": 12,
         "rejection_reasons": [
           {
-            "count": 3,
-            "reason": "underlying source could not be established; approved headline metadata was not usable: indexed article requires a verified publisher publication date"
-          },
-          {
-            "count": 3,
+            "count": 4,
             "reason": "syndicated source could not be verified"
           },
           {
             "count": 2,
-            "reason": "syndicated source could not be verified; alternate eligible evidence did not establish the event"
-          },
-          {
-            "count": 2,
-            "reason": "underlying source could not be established; approved headline metadata was not usable: indexed article requires a verified publisher publication date; alternate eligible evidence did not establish the event"
+            "reason": "underlying source could not be established; approved headline metadata was not usable: indexed article requires a verified publisher publication date"
           }
         ],
-        "selected": 1,
-        "succeeded": 3,
-        "trusted_headline_grounded": 1
+        "selected": 2,
+        "succeeded": 6,
+        "trusted_headline_grounded": 2
       },
       "connectivity": {
         "alternate_source_grounded": 0,
@@ -1331,15 +1324,15 @@
         "approved_source_sweep_candidates": 0,
         "attempted": 0,
         "direct_source_grounded": 0,
-        "discovered": 81,
-        "discovery_leads": 14,
+        "discovered": 88,
+        "discovery_leads": 15,
         "discovery_leads_resolved": 0,
         "evidence_resolution_attempts": 0,
         "failed": 0,
-        "metadata_qualified": 15,
+        "metadata_qualified": 16,
         "metadata_rejection_reasons": [
           {
-            "count": 66,
+            "count": 72,
             "reason": "no domain relevance term"
           }
         ],
@@ -1353,79 +1346,75 @@
       },
       "data_center": {
         "alternate_source_grounded": 1,
-        "approved_evidence_candidates": 26,
+        "approved_evidence_candidates": 15,
         "approved_source_sweep_candidates": 0,
-        "attempted": 14,
+        "attempted": 11,
         "direct_source_grounded": 0,
-        "discovered": 205,
-        "discovery_leads": 71,
+        "discovered": 196,
+        "discovery_leads": 80,
         "discovery_leads_resolved": 0,
-        "evidence_resolution_attempts": 4,
-        "failed": 13,
-        "metadata_qualified": 97,
+        "evidence_resolution_attempts": 3,
+        "failed": 9,
+        "metadata_qualified": 95,
         "metadata_rejection_reasons": [
           {
-            "count": 71,
+            "count": 61,
             "reason": "insufficient domain materiality"
           },
           {
-            "count": 37,
+            "count": 40,
             "reason": "no domain relevance term"
           }
         ],
-        "preground_duplicates_clustered": 2,
-        "preground_retained_duplicates_skipped": 3,
-        "preground_unique_candidates": 14,
+        "preground_duplicates_clustered": 1,
+        "preground_retained_duplicates_skipped": 1,
+        "preground_unique_candidates": 11,
         "rejection_reasons": [
           {
             "count": 5,
             "reason": "syndicated source could not be verified"
           },
           {
-            "count": 4,
+            "count": 2,
             "reason": "publisher page predates the Current Context window; discovery appears to be a recrawl/reindex"
           },
           {
             "count": 2,
-            "reason": "underlying source could not be established; approved headline metadata was not usable: indexed article requires a verified publisher publication date; alternate eligible evidence did not establish the event"
-          },
-          {
-            "count": 1,
-            "reason": "indexed article lacks a current verified publisher publication date"
+            "reason": "syndicated source could not be verified; alternate eligible evidence did not establish the event"
           }
         ],
-        "selected": 0,
-        "succeeded": 1,
-        "trusted_headline_grounded": 0
+        "selected": 1,
+        "succeeded": 2,
+        "trusted_headline_grounded": 1
       },
       "economic_impact": {
         "alternate_source_grounded": 0,
-        "approved_evidence_candidates": 12,
+        "approved_evidence_candidates": 10,
         "approved_source_sweep_candidates": 0,
-        "attempted": 4,
+        "attempted": 5,
         "direct_source_grounded": 0,
-        "discovered": 144,
+        "discovered": 138,
         "discovery_leads": 50,
         "discovery_leads_resolved": 0,
         "evidence_resolution_attempts": 0,
-        "failed": 4,
-        "metadata_qualified": 62,
+        "failed": 5,
+        "metadata_qualified": 60,
         "metadata_rejection_reasons": [
           {
-            "count": 72,
+            "count": 69,
             "reason": "no domain relevance term"
           },
           {
-            "count": 10,
+            "count": 9,
             "reason": "outside tier lookback window"
           }
         ],
-        "preground_duplicates_clustered": 1,
+        "preground_duplicates_clustered": 0,
         "preground_retained_duplicates_skipped": 1,
-        "preground_unique_candidates": 4,
+        "preground_unique_candidates": 5,
         "rejection_reasons": [
           {
-            "count": 4,
+            "count": 5,
             "reason": "syndicated source could not be verified"
           }
         ],
@@ -1435,28 +1424,24 @@
       },
       "finance": {
         "alternate_source_grounded": 1,
-        "approved_evidence_candidates": 26,
+        "approved_evidence_candidates": 24,
         "approved_source_sweep_candidates": 0,
-        "attempted": 12,
+        "attempted": 10,
         "direct_source_grounded": 0,
-        "discovered": 290,
-        "discovery_leads": 56,
+        "discovered": 303,
+        "discovery_leads": 62,
         "discovery_leads_resolved": 0,
         "evidence_resolution_attempts": 4,
-        "failed": 9,
-        "metadata_qualified": 82,
+        "failed": 8,
+        "metadata_qualified": 86,
         "metadata_rejection_reasons": [
           {
-            "count": 164,
+            "count": 176,
             "reason": "no domain relevance term"
           },
           {
-            "count": 40,
+            "count": 38,
             "reason": "outside tier lookback window"
-          },
-          {
-            "count": 2,
-            "reason": "preview/calendar item is not a completed development"
           },
           {
             "count": 1,
@@ -1465,48 +1450,48 @@
           {
             "count": 1,
             "reason": "insufficient domain materiality"
+          },
+          {
+            "count": 1,
+            "reason": "preview/calendar item is not a completed development"
           }
         ],
-        "preground_duplicates_clustered": 0,
-        "preground_retained_duplicates_skipped": 2,
-        "preground_unique_candidates": 12,
+        "preground_duplicates_clustered": 2,
+        "preground_retained_duplicates_skipped": 1,
+        "preground_unique_candidates": 10,
         "rejection_reasons": [
           {
-            "count": 4,
+            "count": 3,
             "reason": "syndicated source could not be verified"
+          },
+          {
+            "count": 3,
+            "reason": "syndicated source could not be verified; alternate eligible evidence did not establish the event"
           },
           {
             "count": 2,
             "reason": "underlying source could not be established; approved headline metadata was not usable: indexed article requires a verified publisher publication date"
-          },
-          {
-            "count": 1,
-            "reason": "central-bank commentary or outlook is not a completed Finance development"
-          },
-          {
-            "count": 1,
-            "reason": "syndicated source could not be verified; alternate eligible evidence did not establish the event"
           }
         ],
-        "selected": 2,
-        "succeeded": 3,
-        "trusted_headline_grounded": 2
+        "selected": 1,
+        "succeeded": 2,
+        "trusted_headline_grounded": 1
       },
       "grid_storage": {
         "alternate_source_grounded": 0,
-        "approved_evidence_candidates": 7,
+        "approved_evidence_candidates": 8,
         "approved_source_sweep_candidates": 0,
-        "attempted": 3,
+        "attempted": 2,
         "direct_source_grounded": 0,
-        "discovered": 143,
-        "discovery_leads": 6,
+        "discovered": 144,
+        "discovery_leads": 7,
         "discovery_leads_resolved": 0,
         "evidence_resolution_attempts": 0,
         "failed": 1,
-        "metadata_qualified": 13,
+        "metadata_qualified": 15,
         "metadata_rejection_reasons": [
           {
-            "count": 87,
+            "count": 86,
             "reason": "no domain relevance term"
           },
           {
@@ -1518,42 +1503,42 @@
             "reason": "outside tier lookback window"
           }
         ],
-        "preground_duplicates_clustered": 0,
+        "preground_duplicates_clustered": 2,
         "preground_retained_duplicates_skipped": 1,
-        "preground_unique_candidates": 3,
+        "preground_unique_candidates": 2,
         "rejection_reasons": [
           {
             "count": 1,
             "reason": "indexed article lacks a current verified publisher publication date"
           }
         ],
-        "selected": 2,
-        "succeeded": 2,
-        "trusted_headline_grounded": 2
+        "selected": 1,
+        "succeeded": 1,
+        "trusted_headline_grounded": 1
       },
       "market": {
-        "alternate_source_grounded": 1,
-        "approved_evidence_candidates": 33,
+        "alternate_source_grounded": 2,
+        "approved_evidence_candidates": 48,
         "approved_source_sweep_candidates": 0,
-        "attempted": 30,
+        "attempted": 31,
         "direct_source_grounded": 0,
-        "discovered": 414,
-        "discovery_leads": 114,
-        "discovery_leads_resolved": 3,
-        "evidence_resolution_attempts": 6,
-        "failed": 24,
-        "metadata_qualified": 147,
+        "discovered": 435,
+        "discovery_leads": 142,
+        "discovery_leads_resolved": 2,
+        "evidence_resolution_attempts": 8,
+        "failed": 27,
+        "metadata_qualified": 190,
         "metadata_rejection_reasons": [
           {
-            "count": 190,
+            "count": 174,
             "reason": "no domain relevance term"
           },
           {
-            "count": 49,
+            "count": 45,
             "reason": "insufficient domain materiality"
           },
           {
-            "count": 25,
+            "count": 24,
             "reason": "outside tier lookback window"
           },
           {
@@ -1563,52 +1548,48 @@
           {
             "count": 1,
             "reason": "preview/calendar item is not a completed development"
-          },
-          {
-            "count": 1,
-            "reason": "social media is excluded from discovery, corroboration, evidence, and citation"
           }
         ],
-        "preground_duplicates_clustered": 3,
-        "preground_retained_duplicates_skipped": 5,
-        "preground_unique_candidates": 30,
+        "preground_duplicates_clustered": 5,
+        "preground_retained_duplicates_skipped": 13,
+        "preground_unique_candidates": 31,
         "rejection_reasons": [
           {
-            "count": 19,
+            "count": 20,
             "reason": "syndicated source could not be verified"
+          },
+          {
+            "count": 4,
+            "reason": "syndicated source could not be verified; alternate eligible evidence did not establish the event"
           },
           {
             "count": 2,
             "reason": "underlying source could not be established; approved headline metadata was not usable: indexed article requires a verified publisher publication date"
           },
           {
-            "count": 2,
-            "reason": "syndicated source could not be verified; alternate eligible evidence did not establish the event"
-          },
-          {
             "count": 1,
             "reason": "underlying source could not be established; approved headline metadata was not usable: indexed article requires a verified publisher publication date; alternate eligible evidence did not establish the event"
           }
         ],
-        "selected": 5,
-        "succeeded": 6,
-        "trusted_headline_grounded": 5
+        "selected": 2,
+        "succeeded": 4,
+        "trusted_headline_grounded": 2
       },
       "power": {
-        "alternate_source_grounded": 0,
+        "alternate_source_grounded": 1,
         "approved_evidence_candidates": 10,
         "approved_source_sweep_candidates": 0,
         "attempted": 9,
         "direct_source_grounded": 0,
-        "discovered": 196,
-        "discovery_leads": 40,
+        "discovered": 208,
+        "discovery_leads": 46,
         "discovery_leads_resolved": 0,
-        "evidence_resolution_attempts": 0,
-        "failed": 8,
-        "metadata_qualified": 50,
+        "evidence_resolution_attempts": 1,
+        "failed": 7,
+        "metadata_qualified": 56,
         "metadata_rejection_reasons": [
           {
-            "count": 125,
+            "count": 130,
             "reason": "no domain relevance term"
           },
           {
@@ -1616,7 +1597,7 @@
             "reason": "outside tier lookback window"
           },
           {
-            "count": 2,
+            "count": 3,
             "reason": "insufficient domain materiality"
           }
         ],
@@ -1625,20 +1606,20 @@
         "preground_unique_candidates": 9,
         "rejection_reasons": [
           {
-            "count": 4,
+            "count": 5,
             "reason": "syndicated source could not be verified"
-          },
-          {
-            "count": 3,
-            "reason": "underlying source could not be established; approved headline metadata was not usable: indexed article requires a verified publisher publication date"
           },
           {
             "count": 1,
             "reason": "publisher page predates the Current Context window; discovery appears to be a recrawl/reindex"
+          },
+          {
+            "count": 1,
+            "reason": "underlying source could not be established; approved headline metadata was not usable: indexed article requires a verified publisher publication date"
           }
         ],
         "selected": 1,
-        "succeeded": 1,
+        "succeeded": 2,
         "trusted_headline_grounded": 1
       },
       "water": {
@@ -1647,24 +1628,20 @@
         "approved_source_sweep_candidates": 0,
         "attempted": 4,
         "direct_source_grounded": 0,
-        "discovered": 134,
-        "discovery_leads": 23,
+        "discovered": 131,
+        "discovery_leads": 21,
         "discovery_leads_resolved": 0,
         "evidence_resolution_attempts": 0,
         "failed": 4,
-        "metadata_qualified": 32,
+        "metadata_qualified": 30,
         "metadata_rejection_reasons": [
           {
-            "count": 88,
+            "count": 90,
             "reason": "no domain relevance term"
           },
           {
-            "count": 13,
+            "count": 11,
             "reason": "insufficient domain materiality"
-          },
-          {
-            "count": 1,
-            "reason": "social media is excluded from discovery, corroboration, evidence, and citation"
           }
         ],
         "preground_duplicates_clustered": 0,
@@ -1690,100 +1667,93 @@
       },
       "workforce": {
         "alternate_source_grounded": 0,
-        "approved_evidence_candidates": 7,
+        "approved_evidence_candidates": 10,
         "approved_source_sweep_candidates": 0,
-        "attempted": 9,
+        "attempted": 12,
         "direct_source_grounded": 0,
-        "discovered": 152,
-        "discovery_leads": 43,
+        "discovered": 153,
+        "discovery_leads": 37,
         "discovery_leads_resolved": 0,
-        "evidence_resolution_attempts": 1,
-        "failed": 9,
-        "metadata_qualified": 50,
+        "evidence_resolution_attempts": 0,
+        "failed": 11,
+        "metadata_qualified": 47,
         "metadata_rejection_reasons": [
           {
-            "count": 92,
+            "count": 97,
             "reason": "no domain relevance term"
           },
           {
-            "count": 10,
+            "count": 9,
             "reason": "outside tier lookback window"
           }
         ],
         "preground_duplicates_clustered": 0,
-        "preground_retained_duplicates_skipped": 0,
-        "preground_unique_candidates": 9,
+        "preground_retained_duplicates_skipped": 1,
+        "preground_unique_candidates": 12,
         "rejection_reasons": [
+          {
+            "count": 6,
+            "reason": "syndicated source could not be verified"
+          },
           {
             "count": 4,
             "reason": "underlying source could not be established; approved headline metadata was not usable: indexed article requires a verified publisher publication date"
           },
           {
-            "count": 3,
-            "reason": "syndicated source could not be verified"
-          },
-          {
             "count": 1,
             "reason": "attributed commentary without a new empirical release is not a Current Context development"
-          },
-          {
-            "count": 1,
-            "reason": "syndicated source could not be verified; alternate eligible evidence did not establish the event"
           }
         ],
-        "selected": 0,
-        "succeeded": 0,
-        "trusted_headline_grounded": 0
+        "selected": 1,
+        "succeeded": 1,
+        "trusted_headline_grounded": 1
       }
     },
-    "discovery_leads": 525,
-    "discovery_leads_resolved": 3,
-    "failed": 87,
-    "preground_duplicates_clustered": 10,
-    "preground_retained_duplicates_skipped": 28,
-    "preground_unique_candidates": 103,
+    "discovery_leads": 571,
+    "discovery_leads_resolved": 4,
+    "failed": 82,
+    "preground_duplicates_clustered": 12,
+    "preground_retained_duplicates_skipped": 31,
+    "preground_unique_candidates": 100,
     "qualified_developments_by_discovery_provider": {
-      "google_news": 4,
-      "publisher_feed": 7
+      "google_news": 1,
+      "publisher_feed": 7,
+      "yahoo_finance": 1
     },
-    "reader_qualified_after_dedup": 11,
+    "reader_qualified_after_dedup": 9,
     "rejection_reasons": [
       {
-        "count": 48,
+        "count": 53,
         "reason": "syndicated source could not be verified"
       },
       {
-        "count": 15,
+        "count": 13,
         "reason": "underlying source could not be established; approved headline metadata was not usable: indexed article requires a verified publisher publication date"
       },
       {
-        "count": 7,
+        "count": 9,
         "reason": "syndicated source could not be verified; alternate eligible evidence did not establish the event"
       },
       {
-        "count": 7,
-        "reason": "underlying source could not be established; approved headline metadata was not usable: indexed article requires a verified publisher publication date; alternate eligible evidence did not establish the event"
-      },
-      {
-        "count": 6,
+        "count": 4,
         "reason": "publisher page predates the Current Context window; discovery appears to be a recrawl/reindex"
-      },
-      {
-        "count": 2,
-        "reason": "indexed article lacks a current verified publisher publication date"
-      },
-      {
-        "count": 1,
-        "reason": "central-bank commentary or outlook is not a completed Finance development"
       },
       {
         "count": 1,
         "reason": "attributed commentary without a new empirical release is not a Current Context development"
+      },
+      {
+        "count": 1,
+        "reason": "underlying source could not be established; approved headline metadata was not usable: indexed article requires a verified publisher publication date; alternate eligible evidence did not establish the event"
+      },
+      {
+        "count": 1,
+        "reason": "indexed article lacks a current verified publisher publication date"
       }
     ],
-    "succeeded": 16,
-    "trusted_headline_grounded": 11,
-    "unique_grounded_after_dedup": 11,
+    "succeeded": 18,
+    "trusted_headline_grounded": 9,
+    "unique_grounded_after_dedup": 9,
     "version": "4.7"
   },
   "providers": [
@@ -1795,126 +1765,110 @@
     "yahoo_finance"
   ],
   "publication_status": "selected_and_merged",
-  "qualified_count": 11,
+  "qualified_count": 9,
   "registry_path": "data/weekly_context_events.csv",
-  "registry_rows_added": 11,
-  "retrieved_at": "2026-12-29T20:48:15+00:00",
+  "registry_rows_added": 9,
+  "retrieved_at": "2026-12-30T23:47:59+00:00",
   "selected": {
     "adoption": [],
     "compute": [
       {
         "event_date": "2026-12-23",
-        "event_id": "auto-2026-12-23-d3fb5af5413d",
-        "qualification_tier": "A",
-        "qualification_tier_label": "Preferred",
-        "rank_score": 9.4,
-        "source_name": "Semiconductor Engineering",
-        "source_url": "https://semiengineering.com/monotonic-machine-learning-for-semiconductor-mask-synthesis/"
+        "event_id": "auto-2026-12-23-96f1c768faf0",
+        "qualification_tier": "C",
+        "qualification_tier_label": "Expanded window",
+        "rank_score": 11.6,
+        "source_name": "CNBC",
+        "source_url": "https://www.cnbc.com/2026/12/23/trump-china-trade-truce-extension-bessent-greer.html"
+      },
+      {
+        "event_date": "2026-12-22",
+        "event_id": "auto-2026-12-22-a8deb73a5413",
+        "qualification_tier": "C",
+        "qualification_tier_label": "Expanded window",
+        "rank_score": 10.6,
+        "source_name": "CNBC",
+        "source_url": "https://www.cnbc.com/2026/12/22/trump-ai-chip-export-controls-bill-china-nvidia.html"
       }
     ],
     "connectivity": [],
-    "data_center": [],
+    "data_center": [
+      {
+        "event_date": "2026-12-23",
+        "event_id": "auto-2026-12-23-577984e25167",
+        "qualification_tier": "C",
+        "qualification_tier_label": "Expanded window",
+        "rank_score": 11.4,
+        "source_name": "Construction Dive",
+        "source_url": "https://www.constructiondive.com/news/8-data-center-projects-with-milestones-in-2027/886621/"
+      }
+    ],
     "economic_impact": [],
     "finance": [
       {
-        "event_date": "2026-12-29",
-        "event_id": "auto-2026-12-29-1303e8f42f38",
+        "event_date": "2026-12-30",
+        "event_id": "auto-2026-12-30-c566840b5141",
         "qualification_tier": "A",
         "qualification_tier_label": "Preferred",
         "rank_score": 13.6,
         "source_name": "CNBC",
-        "source_url": "https://www.cnbc.com/2026/12/29/global-markets-year-in-charts.html"
-      },
-      {
-        "event_date": "2026-12-29",
-        "event_id": "auto-2026-12-29-0f124867419d",
-        "qualification_tier": "A",
-        "qualification_tier_label": "Preferred",
-        "rank_score": 13.4,
-        "source_name": "Reuters",
-        "source_url": "https://finance.yahoo.com/markets/stocks/articles/wall-st-set-muted-open-133414180.html"
+        "source_url": "https://www.cnbc.com/2026/12/30/us-treasurys-bonds-yields.html"
       }
     ],
     "grid_storage": [
       {
-        "event_date": "2026-12-22",
-        "event_id": "auto-2026-12-22-b38ae8c81df2",
-        "qualification_tier": "C",
-        "qualification_tier_label": "Expanded window",
-        "rank_score": 37.7,
-        "source_name": "Utility Dive",
-        "source_url": "https://www.utilitydive.com/news/one-step-forward-two-steps-back-faster-permitting-with-no-hardware-doesn/886011/"
-      },
-      {
-        "event_date": "2026-12-22",
-        "event_id": "auto-2026-12-22-44097c3e9a3c",
+        "event_date": "2026-12-23",
+        "event_id": "auto-2026-12-23-0a855bd60a6f",
         "qualification_tier": "C",
         "qualification_tier_label": "Expanded window",
         "rank_score": 11.7,
         "source_name": "Utility Dive",
-        "source_url": "https://www.utilitydive.com/news/lightshift-dominion-virginia-ink-15-year-contract-for-29-mw-battery-system/886588/"
+        "source_url": "https://www.utilitydive.com/news/ppl-camus-energy-partner-on-flexible-interconnection-for-data-centers/886730/"
       }
     ],
     "market": [
       {
-        "event_date": "2026-12-22",
-        "event_id": "auto-2026-12-22-8ec6baab9659",
+        "event_date": "2026-12-23",
+        "event_id": "auto-2026-12-23-b9720f16be65",
         "qualification_tier": "C",
         "qualification_tier_label": "Expanded window",
-        "rank_score": 42.0,
-        "source_name": "Morningstar",
-        "source_url": "https://global.morningstar.com/en-nd/markets/ai-investment-nearly-doubled-this-year-investors-are-bracing-slowdown-2027"
+        "rank_score": 11.6,
+        "source_name": "CNBC",
+        "source_url": "https://www.cnbc.com/2026/12/23/nvidia-and-coreweave-too-cheap-to-ignore-says-altimeters-gerstner.html"
       },
       {
-        "event_date": "2026-12-29",
-        "event_id": "auto-2026-12-29-8d88efa75e80",
+        "event_date": "2026-12-30",
+        "event_id": "auto-2026-12-30-02f908cea5f8",
         "qualification_tier": "A",
         "qualification_tier_label": "Preferred",
-        "rank_score": 13.6,
-        "source_name": "CNBC",
-        "source_url": "https://www.cnbc.com/investingclub/2026/12/29/cyber-stocks-up-on-alphabet-ai-breach-next-moves-on-anthropic-spacex.html"
-      },
-      {
-        "event_date": "2026-12-22",
-        "event_id": "auto-2026-12-22-eaf45102003e",
-        "qualification_tier": "C",
-        "qualification_tier_label": "Expanded window",
-        "rank_score": 3.0,
-        "source_name": "Reuters",
-        "source_url": "https://uk.finance.yahoo.com/news/anthropic-ai-agents-lied-cheated-190417484.html"
-      },
-      {
-        "event_date": "2026-12-29",
-        "event_id": "auto-2026-12-29-ecc31c9e9195",
-        "qualification_tier": "A",
-        "qualification_tier_label": "Preferred",
-        "rank_score": 13.6,
-        "source_name": "CNBC",
-        "source_url": "https://www.cnbc.com/2026/12/29/anthropic-claude-desktop-fraud-test-privacy-backlash.html"
-      },
-      {
-        "event_date": "2026-12-22",
-        "event_id": "auto-2026-12-22-9d267afbe438",
-        "qualification_tier": "C",
-        "qualification_tier_label": "Expanded window",
-        "rank_score": 3.0,
-        "source_name": "Reuters",
-        "source_url": "https://ca.finance.yahoo.com/news/exclusive-whatsapp-hit-india-antitrust-084003558.html"
+        "rank_score": 5.0,
+        "source_name": "Yahoo Finance",
+        "source_url": "https://finance.yahoo.com/video/openais-chip-bet-could-change-its-ipo-story-220355143.html?.tsrc=rss"
       }
     ],
     "power": [
       {
-        "event_date": "2026-12-22",
-        "event_id": "auto-2026-12-22-4cd2602bd49d",
+        "event_date": "2026-12-23",
+        "event_id": "auto-2026-12-23-1882dc914f92",
         "qualification_tier": "C",
         "qualification_tier_label": "Expanded window",
-        "rank_score": 41.7,
+        "rank_score": 11.7,
         "source_name": "Utility Dive",
-        "source_url": "https://www.utilitydive.com/news/transmission-spending-to-blame-for-20-of-retail-electricity-price-rise-lb/886599/"
+        "source_url": "https://www.utilitydive.com/news/vistra-amazon-eye-960-mw-x-energy-smr-deployment-in-pennsylvania/886568/"
       }
     ],
     "water": [],
-    "workforce": []
+    "workforce": [
+      {
+        "event_date": "2026-12-30",
+        "event_id": "auto-2026-12-30-64ad38c6251d",
+        "qualification_tier": "A",
+        "qualification_tier_label": "Preferred",
+        "rank_score": 13.6,
+        "source_name": "CNBC",
+        "source_url": "https://www.cnbc.com/make-it/2026/12/30/gen-z-college-career-fairs.html"
+      }
+    ]
   },
-  "snapshot_id": "219a914b8b65f989"
+  "snapshot_id": "82cb3422a0c4e8fd"
 }
